@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <!-- 검색 엔진(구글, 네이버 등) 노출 차단: 링크를 가진 사람만 접속 -->
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TOV YOUTH</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Pretendard & Noto Sans KR Web Fonts -->
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <!-- Tailwind Custom Configuration -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+          },
+          colors: {
+            cream: {
+              DEFAULT: '#F5F1E3',
+              light: '#FDFBF5',
+              border: '#E8E2D0',
+            },
+            tov: {
+              DEFAULT: '#84CCD3',
+              dark: '#5BAFB8',
+              deep: '#3D8E96',
+              tint: '#E4F4F6',
+            },
+            ink: {
+              primary: '#232F34',
+              secondary: '#5F6F75',
+              muted: '#8D9B9F',
+            }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(35, 47, 52, 0.06)',
+            'card': '0 2px 10px -1px rgba(35, 47, 52, 0.04)',
+            'nav': '0 -4px 20px rgba(35, 47, 52, 0.06)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #EAE4D3;
+      color: #232F34;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    /* Hide scrollbars cleanly */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Smooth fade-in animation for tab transitions */
+    @keyframes fadeInSlide {
+      from {
+        opacity: 0;
+        transform: translateY(6px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .tab-pane {
+      display: none;
+    }
+    .tab-pane.active {
+      display: block;
+      animation: fadeInSlide 0.22s ease-out forwards;
+    }
+
+    /* Custom Toggle Switch */
+    .toggle-checkbox:checked {
+      right: 0;
+      border-color: #84CCD3;
+    }
+    .toggle-checkbox:checked + .toggle-label {
+      background-color: #84CCD3;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start md:py-6">
+
+  <!-- Mobile App Shell Container (max-w-430px centered on desktop) -->
+  <div id="app-shell" class="w-full max-w-[430px] min-h-screen md:min-h-[844px] md:h-[844px] bg-cream md:rounded-[36px] md:shadow-2xl md:border md:border-cream-border flex flex-col relative overflow-hidden">
+
+    <!-- ========================================================= -->
+    <!-- AUTH GATE 1: LOADING SCREEN                               -->
+    <!-- ========================================================= -->
+    <div id="auth-loading-screen" class="hidden absolute inset-0 z-50 bg-cream flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-10 h-10 border-4 border-tov/30 border-t-tov rounded-full animate-spin mb-4"></div>
+      <p class="text-sm font-bold text-ink-primary">회원 정보를 확인하고 있어요...</p>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- AUTH GATE 2: LOGIN SCREEN (DEFAULT VIEW)                  -->
+    <!-- ========================================================= -->
+    <div id="auth-login-screen" class="flex-1 flex flex-col justify-between p-6 overflow-y-auto no-scrollbar">
+      <div class="pt-10 pb-6 text-center">
+        <div class="inline-flex items-center gap-1.5 mb-2">
+          <span class="text-3xl font-extrabold tracking-tight text-ink-primary">TOV YOUTH</span>
+          <span class="w-2.5 h-2.5 rounded-full bg-tov inline-block -mt-3"></span>
+        </div>
+        <p class="text-xs font-medium text-ink-secondary">
+          등록된 TOV YOUTH 회원만 입장할 수 있는 전용 공간입니다.
+        </p>
+      </div>
+
+      <!-- Login Card -->
+      <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-soft space-y-4">
+        <form id="email-login-form" onsubmit="handleEmailLogin(event)" class="space-y-3">
+          <div>
+            <label for="login-email" class="block text-xs font-bold text-ink-secondary mb-1.5">이메일</label>
+            <input id="login-email" type="email" required placeholder="example@tovyouth.com"
+              class="w-full bg-cream-light border border-cream-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 transition" />
+          </div>
+          <div>
+            <label for="login-password" class="block text-xs font-bold text-ink-secondary mb-1.5">비밀번호</label>
+            <input id="login-password" type="password" required placeholder="비밀번호를 입력하세요"
+              class="w-full bg-cream-light border border-cream-border rounded-xl px-3.5 py-2.5 text-sm text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 transition" />
+          </div>
+
+          <!-- Inline Auth Error Message -->
+          <p id="login-error-msg" class="hidden text-xs font-semibold text-red-500 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
+
+          <button type="submit" class="w-full bg-tov hover:bg-tov-dark text-white text-sm font-bold py-3 rounded-xl shadow-sm active:scale-[0.98] transition">
+            이메일로 로그인
+          </button>
+        </form>
+
+        <div class="relative flex items-center py-1">
+          <div class="flex-grow border-t border-cream-border"></div>
+          <span class="shrink mx-3 text-[11px] font-medium text-ink-muted">또는</span>
+          <div class="flex-grow border-t border-cream-border"></div>
+        </div>
+
+        <!-- Google Sign-In Button -->
+        <button onclick="handleGoogleLogin()" type="button" class="w-full bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-sm font-bold py-3 rounded-xl flex items-center justify-center gap-2.5 shadow-sm active:scale-[0.98] transition">
+          <svg class="w-4 h-4" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          <span>Google 계정으로 로그인</span>
+        </button>
+      </div>
+
+      <!-- Subtle Preview Demo Mode (For immediate testing before Firebase key setup) -->
+      <div class="mt-6 pt-4 border-t border-cream-border/80 text-center space-y-2">
+        <p class="text-[11px] font-semibold text-ink-muted">미리보기 테스트 (Firebase 연동 전 화면 확인용)</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="enterDemoApproved()" type="button" class="bg-tov-tint hover:bg-tov/20 text-tov-deep text-[11.5px] font-bold py-2 px-2.5 rounded-xl border border-tov/30 active:scale-95 transition">
+            등록 회원으로 체험 (안효근님)
+          </button>
+          <button onclick="enterDemoDenied()" type="button" class="bg-white hover:bg-cream-light text-ink-secondary text-[11.5px] font-semibold py-2 px-2.5 rounded-xl border border-cream-border active:scale-95 transition">
+            미등록 회원 차단 화면 보기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- AUTH GATE 3: ACCESS DENIED SCREEN (NOT IN WHITELIST)      -->
+    <!-- ========================================================= -->
+    <div id="auth-denied-screen" class="hidden flex-1 flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-16 h-16 rounded-3xl bg-white border border-cream-border shadow-card flex items-center justify-center text-tov-dark mb-5">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
+        </svg>
+      </div>
+      <h2 class="text-lg font-extrabold text-ink-primary mb-2">접근 권한이 없습니다</h2>
+      <p class="text-xs text-ink-secondary leading-relaxed mb-5 max-w-[280px]">
+        등록된 <strong>TOV YOUTH</strong> 회원만 입장 가능합니다.<br/>
+        회원 등록이 필요하시면 청년부 임원진에게 아래 이메일을 전달해 주세요.
+      </p>
+      <div class="w-full bg-white border border-cream-border rounded-2xl px-4 py-3 mb-6 shadow-card">
+        <p class="text-[11px] font-semibold text-ink-muted mb-0.5">현재 로그인된 이메일</p>
+        <p id="denied-user-email" class="text-sm font-bold text-ink-primary break-all">guest@example.com</p>
+      </div>
+      <button onclick="handleLogout()" class="w-full bg-tov hover:bg-tov-dark text-white text-sm font-bold py-3.5 rounded-2xl shadow-sm active:scale-[0.98] transition">
+        로그아웃
+      </button>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MAIN APP VIEW (VISIBLE ONLY TO APPROVED MEMBERS)          -->
+    <!-- ========================================================= -->
+    <div id="main-app-view" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+
+    <!-- Sticky Top Header -->
+    <header class="sticky top-0 z-30 bg-cream/90 backdrop-blur-md border-b border-cream-border/80 px-5 py-3.5 flex items-center justify-between">
+      <!-- Left: TOV YOUTH Logo Text -->
+      <button onclick="switchTab('home')" class="flex items-center gap-1.5 focus:outline-none group">
+        <span class="text-[20px] font-extrabold tracking-tight text-ink-primary group-active:opacity-75 transition">
+          TOV YOUTH
+        </span>
+        <span class="w-2 h-2 rounded-full bg-tov inline-block -mt-2.5"></span>
+      </button>
+
+      <!-- Right: User Profile -->
+      <button onclick="switchTab('profile')" class="flex items-center gap-2 bg-white/80 hover:bg-white border border-cream-border px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition">
+        <div class="w-6 h-6 rounded-full bg-tov-tint flex items-center justify-center text-tov-dark">
+          <!-- User SVG Icon -->
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+          </svg>
+        </div>
+        <span id="header-user-name" class="text-xs font-semibold text-ink-primary">안효근님</span>
+      </button>
+    </header>
+
+    <!-- Scrollable Main Content Area -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-28">
+
+      <!-- ========================================================= -->
+      <!-- TAB 1: 홈 (HOME)                                           -->
+      <!-- ========================================================= -->
+      <section id="tab-home" class="tab-pane active space-y-4">
+
+        <!-- Dismissible Notification Banner -->
+        <div id="noti-banner" class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card flex items-center justify-between gap-2 transition-all duration-300">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-xl bg-tov-tint text-tov-dark flex items-center justify-center shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
+              </svg>
+            </div>
+            <p class="text-[12.5px] font-medium text-ink-primary leading-snug">
+              알림 켜면 예배·모임 1시간 전에 알려드려요
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button onclick="enableNotification()" class="bg-tov hover:bg-tov-dark text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition">
+              응, 켜 줘
+            </button>
+            <button onclick="dismissBanner()" class="text-ink-muted hover:text-ink-secondary text-xs font-medium px-1.5 py-1.5 transition">
+              나중에
+            </button>
+          </div>
+        </div>
+
+        <!-- Section Header: Upcoming Events within 1 Month -->
+        <div class="flex items-center justify-between pt-1 px-0.5">
+          <h2 class="text-[15px] font-bold text-ink-primary flex items-center gap-1.5">
+            <span class="w-1.5 h-4 bg-tov rounded-full inline-block"></span>
+            앞으로 1달 내 행사 요약
+          </h2>
+          <span class="text-xs font-medium text-ink-muted">2027년 1월</span>
+        </div>
+
+        <!-- Main Hero Event Card -->
+        <div class="relative rounded-3xl overflow-hidden shadow-soft border border-tov/30 bg-gradient-to-br from-[#64BDC6] via-[#84CCD3] to-[#A6DCE1] text-white p-5">
+          <!-- Decorative subtle circles -->
+          <div class="absolute -top-10 -right-10 w-36 h-36 rounded-full bg-white/15 pointer-events-none"></div>
+          <div class="absolute -bottom-8 -left-8 w-28 h-28 rounded-full bg-white/10 pointer-events-none"></div>
+
+          <div class="relative z-10">
+            <!-- Status Badge -->
+            <div class="flex items-center justify-between mb-3">
+              <span class="inline-flex items-center gap-1.5 bg-white/25 backdrop-blur-sm text-white text-[11px] font-bold px-3 py-1 rounded-full border border-white/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-white animate-pulse"></span>
+                D-24 · 신청 중
+              </span>
+              <span class="text-[11px] font-semibold bg-ink-primary/20 px-2.5 py-1 rounded-full">
+                대표 행사
+              </span>
+            </div>
+
+            <!-- Title -->
+            <h1 class="text-[24px] font-extrabold tracking-tight leading-tight mb-2">
+              2027 TOV 동계 수련회
+            </h1>
+
+            <!-- Date & Place -->
+            <p class="text-[13px] font-semibold text-white/95 flex items-center gap-1.5 mb-2">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+              </svg>
+              01/22 (금) ~ 01/24 (일) · 가평 힐링 수양관
+            </p>
+
+            <!-- Summary Text -->
+            <p class="text-[12.5px] text-white/90 leading-relaxed mb-4">
+              회비 5만원 (선착순 얼리버드 4만원) · 함께 예배하고 쉬어가는 2박 3일
+            </p>
+
+            <!-- Action Links & Button -->
+            <div class="flex items-center justify-between pt-2 border-t border-white/25">
+              <div class="flex items-center gap-3">
+                <button onclick="showToast('네이버 지도로 가평 힐링 수양관 위치를 엽니다.')" class="text-xs font-bold underline underline-offset-4 hover:text-cream transition">
+                  네이버 지도
+                </button>
+                <button onclick="showToast('카카오맵으로 가평 힐링 수양관 위치를 엽니다.')" class="text-xs font-bold underline underline-offset-4 hover:text-cream transition">
+                  카카오맵
+                </button>
+              </div>
+              <button onclick="openRetreatModal()" class="bg-white text-tov-deep hover:bg-cream-light text-xs font-bold px-3.5 py-2 rounded-full shadow-sm active:scale-95 transition">
+                자세히 보기
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Other Upcoming Events within 1 Month (Compact List) -->
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-ink-secondary">1월 주요 일정</span>
+            <button onclick="switchTab('events')" class="text-[11px] font-semibold text-tov-dark hover:underline">전체 일정 &gt;</button>
+          </div>
+
+          <div class="divide-y divide-cream-border/70">
+            <!-- Item 1 -->
+            <div onclick="switchTab('events')" class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between cursor-pointer active:opacity-75">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-tov-tint text-tov-deep flex flex-col items-center justify-center shrink-0">
+                  <span class="text-[10px] font-semibold leading-none">1월</span>
+                  <span class="text-sm font-extrabold leading-tight">04</span>
+                </div>
+                <div>
+                  <p class="text-[13.5px] font-bold text-ink-primary">신년 첫 주일예배 & 떡국 나눔</p>
+                  <p class="text-[11.5px] text-ink-secondary">주일 오후 2:00 · 3층 청년부실</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-tov-dark bg-tov-tint px-2 py-0.5 rounded-full">D-6</span>
+            </div>
+
+            <!-- Item 2 -->
+            <div onclick="switchTab('events')" class="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between cursor-pointer active:opacity-75">
+              <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-xl bg-cream text-ink-primary border border-cream-border flex flex-col items-center justify-center shrink-0">
+                  <span class="text-[10px] font-semibold leading-none text-ink-secondary">1월</span>
+                  <span class="text-sm font-extrabold leading-tight">11</span>
+                </div>
+                <div>
+                  <p class="text-[13.5px] font-bold text-ink-primary">겨울 소그룹 OT & 조 편성</p>
+                  <p class="text-[11.5px] text-ink-secondary">주일 오후 3:30 · 비전홀</p>
+                </div>
+              </div>
+              <span class="text-[11px] font-bold text-ink-secondary bg-cream px-2 py-0.5 rounded-full">D-13</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Temporary Lower Section 1: This Week's Worship Info -->
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center gap-1.5 text-ink-secondary">
+              <svg class="w-4 h-4 text-tov-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+              </svg>
+              <span class="text-xs font-bold">이번 주 예배 안내</span>
+            </div>
+            <span class="text-[11px] font-medium text-ink-muted">임시 안내</span>
+          </div>
+          <h3 class="text-[15px] font-bold text-ink-primary mb-1">“새 일을 행하시는 하나님” (사 43:19)</h3>
+          <p class="text-xs text-ink-secondary mb-3.5">주일 오후 2:00 · 본당 3층 청년부실</p>
+          <button onclick="switchTab('bulletin')" class="w-full bg-white hover:bg-tov-tint/40 border border-cream-border text-ink-primary text-xs font-bold py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.98] transition">
+            <span>주보 바로가기</span>
+            <svg class="w-3.5 h-3.5 text-tov-dark" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Temporary Lower Section 2: Recent Announcements Preview -->
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-bold text-ink-secondary">최근 광고</span>
+            <button onclick="switchTab('notices')" class="text-[11px] font-semibold text-tov-dark hover:underline">전체 보기 &gt;</button>
+          </div>
+          <div class="space-y-2.5">
+            <div onclick="switchTab('notices')" class="flex items-center justify-between gap-2 cursor-pointer active:opacity-75">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-bold bg-tov-tint text-tov-deep px-2 py-0.5 rounded-md shrink-0">모집</span>
+                <p class="text-[13px] font-medium text-ink-primary truncate">2027 상반기 찬양팀·미디어팀 신규 모집</p>
+              </div>
+              <span class="text-[11px] text-ink-muted shrink-0">12/28</span>
+            </div>
+            <div onclick="switchTab('notices')" class="flex items-center justify-between gap-2 cursor-pointer active:opacity-75">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="text-[10px] font-bold bg-cream text-ink-secondary px-2 py-0.5 rounded-md shrink-0">공지</span>
+                <p class="text-[13px] font-medium text-ink-primary truncate">1월 생일자 축하 모임 안내 (다과 제공)</p>
+              </div>
+              <span class="text-[11px] text-ink-muted shrink-0">12/26</span>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 2: 주보 (BULLETIN)                                     -->
+      <!-- ========================================================= -->
+      <section id="tab-bulletin" class="tab-pane space-y-4">
+        <!-- Date Selector Header -->
+        <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card flex items-center justify-between">
+          <button onclick="changeBulletinWeek(-1)" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-ink-secondary active:scale-90 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+            </svg>
+          </button>
+          <div class="text-center">
+            <p class="text-[11px] font-semibold text-tov-dark">TOV YOUTH 주일예배</p>
+            <h2 id="bulletin-week-title" class="text-[15px] font-extrabold text-ink-primary">2027년 1월 첫째 주 주보</h2>
+          </div>
+          <button onclick="changeBulletinWeek(1)" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-ink-secondary active:scale-90 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- Key Bible Verse Card -->
+        <div class="bg-tov-tint/80 border border-tov/30 rounded-2xl p-4 relative overflow-hidden">
+          <span class="text-[11px] font-bold text-tov-deep uppercase tracking-wider">이달의 말씀</span>
+          <p class="text-[14px] font-semibold text-ink-primary leading-relaxed mt-1.5">
+            “보라 내가 새 일을 행하리니 이제 나타낼 것이라 너희가 그것을 알지 못하겠느냐”
+          </p>
+          <p class="text-xs font-medium text-tov-deep mt-2 text-right">— 이사야 43장 19절</p>
+        </div>
+
+        <!-- Worship Order Card -->
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card">
+          <h3 class="text-sm font-bold text-ink-primary mb-3 flex items-center gap-1.5">
+            <span class="w-1.5 h-3.5 bg-tov rounded-full"></span>
+            예배 순서
+          </h3>
+          <div class="divide-y divide-cream-border/70 text-[13px]">
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">경배와 찬양</span>
+              <span class="text-ink-secondary">TOV 찬양팀</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">대표기도</span>
+              <span class="text-ink-secondary">김민수 리더</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">성경봉독</span>
+              <span class="text-ink-secondary">이사야 43:18-21</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">말씀선포</span>
+              <span class="text-tov-deep font-semibold">“새 일을 행하시는 하나님”</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">헌금 및 광고</span>
+              <span class="text-ink-secondary">다 함께</span>
+            </div>
+            <div class="py-2.5 flex justify-between items-center">
+              <span class="font-bold text-ink-primary">축도</span>
+              <span class="text-ink-secondary">담당 교역자</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Serving Team Card -->
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-4 shadow-card">
+          <h3 class="text-sm font-bold text-ink-primary mb-3">섬기는 이들</h3>
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="bg-white border border-cream-border rounded-xl p-3">
+              <p class="text-ink-muted font-medium mb-0.5">안내 / 새가족</p>
+              <p class="font-bold text-ink-primary">이지은, 박서준</p>
+            </div>
+            <div class="bg-white border border-cream-border rounded-xl p-3">
+              <p class="text-ink-muted font-medium mb-0.5">방송 / 미디어</p>
+              <p class="font-bold text-ink-primary">안효근, 최유진</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 3: 광고 (ANNOUNCEMENTS)                                -->
+      <!-- ========================================================= -->
+      <section id="tab-notices" class="tab-pane space-y-4">
+        <div class="px-0.5">
+          <h2 class="text-lg font-extrabold text-ink-primary">청년부 광고</h2>
+          <p class="text-xs text-ink-secondary mt-0.5">중요한 소식과 모집 안내를 확인해 주세요.</p>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="filterNotices('전체', this)" class="notice-filter-btn bg-tov text-white text-xs font-bold px-3.5 py-1.5 rounded-full shadow-sm transition shrink-0">전체</button>
+          <button onclick="filterNotices('공지', this)" class="notice-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3.5 py-1.5 rounded-full transition shrink-0">공지</button>
+          <button onclick="filterNotices('모집', this)" class="notice-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3.5 py-1.5 rounded-full transition shrink-0">모집</button>
+          <button onclick="filterNotices('일정', this)" class="notice-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3.5 py-1.5 rounded-full transition shrink-0">일정</button>
+        </div>
+
+        <!-- Notice Cards List (Rendered by JS for clean filtering & accordion) -->
+        <div id="notices-list" class="space-y-3"></div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 4: 이벤트 (EVENTS)                                     -->
+      <!-- ========================================================= -->
+      <section id="tab-events" class="tab-pane space-y-4">
+        <div class="px-0.5">
+          <h2 class="text-lg font-extrabold text-ink-primary">다가오는 이벤트</h2>
+          <p class="text-xs text-ink-secondary mt-0.5">앞으로 1달 내 예정된 행사에 참여해 보세요.</p>
+        </div>
+
+        <!-- Event List Container -->
+        <div id="events-list" class="space-y-3"></div>
+
+        <!-- Future Roadmap Teaser Card: AR Mission & Mini-game -->
+        <div class="rounded-2xl border-2 border-dashed border-tov/60 bg-gradient-to-br from-white to-tov-tint/60 p-5 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-2">
+            <span class="bg-tov text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">
+              Coming Soon
+            </span>
+            <svg class="w-5 h-5 text-tov-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.821 1.316z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
+            </svg>
+          </div>
+          <h3 class="text-[15px] font-extrabold text-ink-primary mb-1">
+            TOV AR 미션 & 미니게임 (준비 중)
+          </h3>
+          <p class="text-xs text-ink-secondary leading-relaxed mb-3">
+            카메라로 실시간 NPC 위치를 추적하고, 현장에서 만나 미니게임을 클리어하면 포인트와 특별 아이템을 획득할 수 있는 기능이 곧 오픈됩니다!
+          </p>
+          <button onclick="showToast('AR 미션 오픈 알림이 예약되었습니다!')" class="text-xs font-bold text-tov-deep bg-white border border-tov/40 px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition">
+            오픈 알림 받기
+          </button>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- TAB 5: 내 정보 (MY INFO)                                   -->
+      <!-- ========================================================= -->
+      <section id="tab-profile" class="tab-pane space-y-4">
+        <!-- Profile Card -->
+        <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-card flex items-center gap-4">
+          <div class="w-16 h-16 rounded-2xl bg-tov-tint border border-tov/30 flex items-center justify-center text-tov-deep shrink-0">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 id="profile-user-name" class="text-lg font-extrabold text-ink-primary">안효근님</h2>
+              <span class="inline-flex items-center gap-1 text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full">
+                ✓ 인증된 회원
+              </span>
+            </div>
+            <p id="profile-user-email" class="text-xs font-medium text-ink-secondary mt-0.5 truncate">hyogeun@tovyouth.com</p>
+            <p id="profile-user-role" class="text-[11px] font-semibold text-tov-dark mt-1">청년부 멤버 · 1조</p>
+          </div>
+        </div>
+
+        <!-- Stats Row (Points & Items Inventory Placeholder) -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card text-center">
+            <p class="text-xs font-semibold text-ink-secondary mb-1">보유 포인트</p>
+            <p class="text-2xl font-extrabold text-tov-deep">1,250 <span class="text-xs font-medium text-ink-muted">P</span></p>
+          </div>
+          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card text-center">
+            <p class="text-xs font-semibold text-ink-secondary mb-1">보유 아이템</p>
+            <p class="text-2xl font-extrabold text-ink-primary">0 <span class="text-xs font-medium text-ink-muted">개</span></p>
+          </div>
+        </div>
+
+        <!-- Future Inventory Placeholder Card -->
+        <div class="bg-cream-light border border-dashed border-tov/50 rounded-2xl p-4 text-center">
+          <p class="text-xs font-bold text-ink-primary mb-1">아이템 인벤토리 (준비 중)</p>
+          <p class="text-[11.5px] text-ink-secondary leading-relaxed">
+            추후 AR NPC 미니게임을 통해 획득한 아이템과 배지가 이곳에 보관됩니다.
+          </p>
+        </div>
+
+        <!-- Settings List -->
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card divide-y divide-cream-border/70">
+          <!-- Setting 1 -->
+          <div class="py-3 first:pt-1 flex items-center justify-between">
+            <div>
+              <p class="text-[13.5px] font-bold text-ink-primary">예배 1시간 전 알림</p>
+              <p class="text-[11.5px] text-ink-muted">주일 예배 및 주요 모임 리마인더</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" checked onchange="showToast(this.checked ? '예배 알림이 켜졌습니다.' : '예배 알림이 꺼졌습니다.')" class="sr-only peer">
+              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-tov"></div>
+            </label>
+          </div>
+
+          <!-- Setting 2 -->
+          <div class="py-3 last:pb-1 flex items-center justify-between">
+            <div>
+              <p class="text-[13.5px] font-bold text-ink-primary">공지 푸시 알림</p>
+              <p class="text-[11.5px] text-ink-muted">새 광고 및 이벤트 오픈 소식 받기</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" checked onchange="showToast(this.checked ? '공지 알림이 켜졌습니다.' : '공지 알림이 꺼졌습니다.')" class="sr-only peer">
+              <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-tov"></div>
+            </label>
+          </div>
+        </div>
+
+        <!-- Logout Button -->
+        <button onclick="handleLogout()" class="w-full bg-cream-light hover:bg-white border border-cream-border text-ink-secondary text-xs font-bold py-3.5 rounded-2xl active:scale-[0.98] transition">
+          로그아웃
+        </button>
+      </section>
+
+    </main>
+
+    <!-- Fixed Bottom Navigation Bar (5 Tabs) -->
+    <nav class="fixed md:absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-cream-border px-2 pt-2 pb-4 z-40 shadow-nav">
+      <div class="grid grid-cols-5 gap-1">
+        <!-- Tab: 홈 -->
+        <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
+          <div class="nav-pill px-3.5 py-1 rounded-full transition-colors bg-tov-tint text-tov-deep">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" />
+            </svg>
+          </div>
+          <span class="nav-label text-[10.5px] mt-1 font-bold text-tov-deep">홈</span>
+        </button>
+
+        <!-- Tab: 주보 -->
+        <button onclick="switchTab('bulletin')" data-tab="bulletin" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
+          <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+            </svg>
+          </div>
+          <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">주보</span>
+        </button>
+
+        <!-- Tab: 광고 -->
+        <button onclick="switchTab('notices')" data-tab="notices" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
+          <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46" />
+            </svg>
+          </div>
+          <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">광고</span>
+        </button>
+
+        <!-- Tab: 이벤트 -->
+        <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
+          <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+            </svg>
+          </div>
+          <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">이벤트</span>
+        </button>
+
+        <!-- Tab: 내 정보 -->
+        <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
+          <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+            </svg>
+          </div>
+          <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">내 정보</span>
+        </button>
+      </div>
+    </nav>
+
+    </div> <!-- End of #main-app-view -->
+
+    <!-- Retreat Detail Modal -->
+    <div id="retreat-modal" class="hidden fixed md:absolute inset-0 z-50 bg-ink-primary/40 backdrop-blur-xs flex items-end justify-center p-4">
+      <div class="bg-white w-full max-w-[400px] rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold bg-tov-tint text-tov-deep px-2.5 py-1 rounded-full">D-24 · 신청 중</span>
+          <button onclick="closeRetreatModal()" class="w-8 h-8 rounded-full bg-cream flex items-center justify-center text-ink-secondary">✕</button>
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-ink-primary">2027 TOV 동계 수련회</h3>
+          <p class="text-xs text-ink-secondary mt-1">01/22 (금) ~ 01/24 (일) · 가평 힐링 수양관</p>
+        </div>
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 text-xs text-ink-primary space-y-1.5 leading-relaxed">
+          <p><strong>• 참가비:</strong> 50,000원 (1/10까지 얼리버드 40,000원)</p>
+          <p><strong>• 집결:</strong> 1/22(금) 오후 6:30 교회 1층 로비</p>
+          <p><strong>• 준비물:</strong> 성경책, 세면도구, 편한 옷, 개인 텀블러</p>
+        </div>
+        <button onclick="closeRetreatModal(); switchTab('events'); showToast('이벤트 탭에서 참여 신청을 진행할 수 있습니다.');" class="w-full bg-tov hover:bg-tov-dark text-white text-sm font-bold py-3 rounded-2xl shadow-sm active:scale-95 transition">
+          참여 신청하러 가기
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Toast Notification -->
+    <div id="toast" class="pointer-events-none opacity-0 translate-y-3 transition-all duration-300 fixed md:absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-ink-primary/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">
+      알림 메시지
+    </div>
+
+  </div>
+
+  <!-- Application Logic -->
+  <script>
+    // =========================================================
+    // 1. TAB NAVIGATION LOGIC
+    // =========================================================
+    function switchTab(tabId) {
+      // Hide all panes
+      document.querySelectorAll('.tab-pane').forEach(pane => {
+        pane.classList.remove('active');
+      });
+      // Show target pane
+      const target = document.getElementById('tab-' + tabId);
+      if (target) target.classList.add('active');
+
+      // Reset scroll to top
+      document.getElementById('main-scroll').scrollTop = 0;
+
+      // Update bottom nav active states
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isTarget = btn.getAttribute('data-tab') === tabId;
+        const pill = btn.querySelector('.nav-pill');
+        const label = btn.querySelector('.nav-label');
+
+        if (isTarget) {
+          pill.classList.add('bg-tov-tint', 'text-tov-deep');
+          pill.classList.remove('text-ink-muted');
+          label.classList.add('font-bold', 'text-tov-deep');
+          label.classList.remove('font-medium', 'text-ink-muted');
+        } else {
+          pill.classList.remove('bg-tov-tint', 'text-tov-deep');
+          pill.classList.add('text-ink-muted');
+          label.classList.remove('font-bold', 'text-tov-deep');
+          label.classList.add('font-medium', 'text-ink-muted');
+        }
+      });
+    }
+
+    // =========================================================
+    // 2. TOAST & NOTIFICATION BANNER
+    // =========================================================
+    let toastTimer = null;
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.remove('opacity-0', 'translate-y-3');
+      toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100', 'translate-y-0');
+        toast.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function enableNotification() {
+      dismissBanner();
+      showToast('예배·모임 1시간 전 알림이 설정되었습니다!');
+    }
+
+    function dismissBanner() {
+      const banner = document.getElementById('noti-banner');
+      if (banner) {
+        banner.style.opacity = '0';
+        banner.style.transform = 'scale(0.96)';
+        setTimeout(() => banner.remove(), 220);
+      }
+    }
+
+    // =========================================================
+    // 3. MODAL HANDLERS
+    // =========================================================
+    function openRetreatModal() {
+      document.getElementById('retreat-modal').classList.remove('hidden');
+    }
+    function closeRetreatModal() {
+      document.getElementById('retreat-modal').classList.add('hidden');
+    }
+
+    // =========================================================
+    // 4. BULLETIN WEEK SELECTOR
+    // =========================================================
+    const bulletinWeeks = [
+      '2026년 12월 넷째 주 주보',
+      '2027년 1월 첫째 주 주보',
+      '2027년 1월 둘째 주 주보 (예정)'
+    ];
+    let currentWeekIdx = 1;
+    function changeBulletinWeek(dir) {
+      const next = currentWeekIdx + dir;
+      if (next < 0 || next >= bulletinWeeks.length) {
+        showToast('더 이상 표시할 주보가 없습니다.');
+        return;
+      }
+      currentWeekIdx = next;
+      document.getElementById('bulletin-week-title').textContent = bulletinWeeks[currentWeekIdx];
+    }
+
+    // =========================================================
+    // 5. NOTICES DATA & FILTERING / ACCORDION
+    // =========================================================
+    const noticesData = [
+      {
+        id: 1,
+        category: '일정',
+        title: '2027 TOV 동계 수련회 얼리버드 신청 안내',
+        date: '12/29',
+        content: '1월 10일(주일)까지 신청 및 입금 완료 시 회비 1만원 할인(4만원)이 적용됩니다. 조별 단체 신청도 가능합니다.'
+      },
+      {
+        id: 2,
+        category: '모집',
+        title: '2027 상반기 찬양팀·미디어팀 신규 모집',
+        date: '12/28',
+        content: '예배를 함께 세워갈 보컬, 세션(건반/기타/드럼), 음향 및 자막 미디어 봉사자를 모집합니다. 초보자도 환영합니다!'
+      },
+      {
+        id: 3,
+        category: '공지',
+        title: '1월 생일자 축하 모임 안내 (다과 제공)',
+        date: '12/26',
+        content: '1월 11일 예배 후 비전홀에서 1월 생일자 축하 파티가 진행됩니다. 맛있는 케이크와 음료가 준비되어 있어요.'
+      },
+      {
+        id: 4,
+        category: '공지',
+        title: '주일 교회 주차장 이용 및 대중교통 안내',
+        date: '12/22',
+        content: '오후 예배 시간대 주차장이 혼잡할 수 있습니다. 가급적 대중교통을 이용해 주시고, 차량 이용 시 지하 2층을 이용해 주세요.'
+      }
+    ];
+
+    let currentNoticeFilter = '전체';
+
+    function renderNotices() {
+      const container = document.getElementById('notices-list');
+      const filtered = currentNoticeFilter === '전체'
+        ? noticesData
+        : noticesData.filter(n => n.category === currentNoticeFilter);
+
+      container.innerHTML = filtered.map(item => `
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card transition">
+          <button onclick="toggleNoticeDetail(${item.id})" class="w-full text-left flex items-start justify-between gap-2 focus:outline-none">
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${item.category === '모집' ? 'bg-tov-tint text-tov-deep' : 'bg-cream text-ink-secondary'}">${item.category}</span>
+                <span class="text-[11px] text-ink-muted">${item.date}</span>
+              </div>
+              <h4 class="text-[13.5px] font-bold text-ink-primary leading-snug">${item.title}</h4>
+            </div>
+            <svg id="chevron-${item.id}" class="w-4 h-4 text-ink-muted shrink-0 mt-1 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          <div id="notice-detail-${item.id}" class="hidden mt-3 pt-3 border-t border-cream-border/70 text-xs text-ink-secondary leading-relaxed">
+            ${item.content}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function toggleNoticeDetail(id) {
+      const detail = document.getElementById('notice-detail-' + id);
+      const chevron = document.getElementById('chevron-' + id);
+      if (detail) {
+        detail.classList.toggle('hidden');
+        chevron.classList.toggle('rotate-180');
+      }
+    }
+
+    function filterNotices(category, btnEl) {
+      currentNoticeFilter = category;
+      document.querySelectorAll('.notice-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-tov', 'text-white', 'font-bold', 'shadow-sm');
+        btn.classList.add('bg-white', 'text-ink-secondary', 'border', 'border-cream-border', 'font-semibold');
+      });
+      btnEl.classList.remove('bg-white', 'text-ink-secondary', 'border', 'border-cream-border', 'font-semibold');
+      btnEl.classList.add('bg-tov', 'text-white', 'font-bold', 'shadow-sm');
+      renderNotices();
+    }
+
+    // =========================================================
+    // 6. EVENTS DATA & INTERACTIVE JOIN TOGGLE
+    // =========================================================
+    const eventsData = [
+      {
+        id: 101,
+        dday: 'D-6',
+        title: '신년 첫 주일예배 & 떡국 나눔',
+        date: '01/04 (일) 오후 2:00',
+        place: '3층 청년부실',
+        joined: true
+      },
+      {
+        id: 102,
+        dday: 'D-13',
+        title: '겨울 소그룹 OT & 조 편성',
+        date: '01/11 (일) 오후 3:30',
+        place: '비전홀',
+        joined: false
+      },
+      {
+        id: 103,
+        dday: 'D-24',
+        title: '2027 TOV 동계 수련회',
+        date: '01/22 (금) ~ 01/24 (일)',
+        place: '가평 힐링 수양관',
+        joined: false
+      }
+    ];
+
+    function renderEvents() {
+      const container = document.getElementById('events-list');
+      container.innerHTML = eventsData.map(ev => `
+        <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <span class="inline-block text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full mb-1.5">${ev.dday}</span>
+            <h3 class="text-[14px] font-bold text-ink-primary truncate">${ev.title}</h3>
+            <p class="text-[11.5px] text-ink-secondary mt-0.5">${ev.date} · ${ev.place}</p>
+          </div>
+          <button onclick="toggleEventJoin(${ev.id})" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95 ${
+            ev.joined
+              ? 'bg-tov-tint text-tov-deep border border-tov/40'
+              : 'bg-tov hover:bg-tov-dark text-white shadow-sm'
+          }">
+            ${ev.joined ? '신청 완료 ✓' : '참여 신청'}
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function toggleEventJoin(id) {
+      const ev = eventsData.find(e => e.id === id);
+      if (!ev) return;
+      ev.joined = !ev.joined;
+      renderEvents();
+      showToast(ev.joined ? `'${ev.title}' 참여 신청이 완료되었습니다!` : `'${ev.title}' 신청이 취소되었습니다.`);
+    }
+
+    // Initialize on load
+    window.onload = function () {
+      renderNotices();
+      renderEvents();
+    };
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- FIREBASE AUTH & FIRESTORE WHITELIST MODULE (OPTION B)     -->
+  <!-- ========================================================= -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import {
+      getAuth,
+      signInWithEmailAndPassword,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      getDoc
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    /**
+     * [배포 전 필수 설정]
+     * Firebase 콘솔 > 프로젝트 설정 > 내 앱(웹)에서 발급받은 설정값을 아래에 붙여넣으세요.
+     */
+      const firebaseConfig = {
+          apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
+          authDomain: "tov-youth.firebaseapp.com",
+          projectId: "tov-youth",
+          storageBucket: "tov-youth.firebasestorage.app",
+          messagingSenderId: "978304410250",
+          appId: "1:978304410250:web:86d7ee8c23aba41a688373",
+          measurementId: "G-MHQDV1SWVM"
+      };
+
+
+    const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+    let auth = null;
+    let db = null;
+    const googleProvider = new GoogleAuthProvider();
+
+    if (isFirebaseConfigured) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+    }
+
+    // Screen Switcher Helper
+    function showScreen(screenId) {
+      const screens = ['auth-loading-screen', 'auth-login-screen', 'auth-denied-screen', 'main-app-view'];
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (id === screenId) {
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function showLoginError(msg) {
+      const errEl = document.getElementById('login-error-msg');
+      errEl.textContent = msg;
+      errEl.classList.remove('hidden');
+    }
+
+    function clearLoginError() {
+      const errEl = document.getElementById('login-error-msg');
+      errEl.classList.add('hidden');
+    }
+
+    function applyUserProfile(name, email, role) {
+      const displayName = name.endsWith('님') ? name : `${name}님`;
+      document.getElementById('header-user-name').textContent = displayName;
+      document.getElementById('profile-user-name').textContent = displayName;
+      document.getElementById('profile-user-email').textContent = email;
+      document.getElementById('profile-user-role').textContent = role || 'TOV YOUTH 멤버';
+    }
+
+    // Check Firestore 'allowed_members' collection (Doc ID = user email)
+    async function verifyWhitelist(user) {
+      showScreen('auth-loading-screen');
+      try {
+        const email = user.email.toLowerCase();
+        const memberRef = doc(db, 'allowed_members', email);
+        const memberSnap = await getDoc(memberRef);
+
+        if (memberSnap.exists()) {
+          const data = memberSnap.data();
+          applyUserProfile(data.name || user.displayName || '회원', email, data.role || '청년부 멤버');
+          showScreen('main-app-view');
+          window.switchTab('home');
+        } else {
+          document.getElementById('denied-user-email').textContent = email;
+          showScreen('auth-denied-screen');
+        }
+      } catch (err) {
+        console.error('Whitelist check error:', err);
+        showScreen('auth-login-screen');
+        showLoginError('회원 명단을 확인하는 중 오류가 발생했습니다. Firestore 보안 규칙을 확인해 주세요.');
+      }
+    }
+
+    // Observe Firebase Auth State
+    if (isFirebaseConfigured && auth) {
+      showScreen('auth-loading-screen');
+      onAuthStateChanged(auth, (user) => {
+        if (user) {
+          verifyWhitelist(user);
+        } else {
+          showScreen('auth-login-screen');
+        }
+      });
+    }
+
+    // Email & Password Login
+    window.handleEmailLogin = async function (event) {
+      event.preventDefault();
+      clearLoginError();
+
+      if (!isFirebaseConfigured) {
+        showLoginError('Firebase 설정값이 아직 입력되지 않았습니다. 아래 [미리보기 테스트] 버튼을 이용해 주세요.');
+        return;
+      }
+
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        console.error(err);
+        showLoginError('이메일 또는 비밀번호가 올바르지 않습니다.');
+      }
+    };
+
+    // Google Sign-In
+    window.handleGoogleLogin = async function () {
+      clearLoginError();
+
+      if (!isFirebaseConfigured) {
+        showLoginError('Firebase 설정값이 아직 입력되지 않았습니다. 아래 [미리보기 테스트] 버튼을 이용해 주세요.');
+        return;
+      }
+
+      try {
+        await signInWithPopup(auth, googleProvider);
+      } catch (err) {
+        console.error(err);
+        showLoginError('Google 로그인에 실패했습니다. 다시 시도해 주세요.');
+      }
+    };
+
+    // Logout
+    window.handleLogout = async function () {
+      clearLoginError();
+      if (isFirebaseConfigured && auth && auth.currentUser) {
+        await signOut(auth);
+      }
+      showScreen('auth-login-screen');
+      window.showToast('로그아웃되었습니다.');
+    };
+
+    // Preview Demo Mode Handlers
+    window.enterDemoApproved = function () {
+      clearLoginError();
+      applyUserProfile('안효근', 'hyogeun@tovyouth.com', '청년부 멤버 · 1조');
+      showScreen('main-app-view');
+      window.switchTab('home');
+      window.showToast('등록 회원(안효근님)으로 체험 중입니다.');
+    };
+
+    window.enterDemoDenied = function () {
+      clearLoginError();
+      document.getElementById('denied-user-email').textContent = 'unregistered@gmail.com';
+      showScreen('auth-denied-screen');
+    };
+  </script>
+</body>
+</html>
