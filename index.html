@@ -199,6 +199,23 @@
 
         <!-- TAB 2: 주보 -->
         <section id="tab-bulletin" class="tab-pane space-y-4">
+          <!-- 전체 주보 검색창 -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="bulletin-search-input" type="text" oninput="handleBulletinSearch(this.value)"
+              placeholder="전체 주보 검색 (설교, 본문, 위원, 헌금자 등)"
+              class="w-full bg-white border border-cream-border rounded-2xl pl-10 pr-9 py-2.5 text-xs font-medium text-ink-primary placeholder:text-ink-muted shadow-card focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 transition" />
+            <button id="bulletin-search-clear" type="button" onclick="clearBulletinSearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream text-ink-secondary hover:text-ink-primary text-xs font-bold flex items-center justify-center">✕</button>
+          </div>
+
+          <!-- 주보 검색 결과 영역 -->
+          <div id="bulletin-search-results" class="hidden space-y-2.5"></div>
+
+          <!-- 기본 주보 뷰 -->
+          <div id="bulletin-normal-view" class="space-y-4">
           <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card space-y-2.5">
             <div class="flex items-center justify-between">
               <button onclick="changeBulletinWeek(-1)" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-ink-secondary active:scale-90 transition">
@@ -298,6 +315,7 @@
             <p class="text-[10.5px] text-ink-secondary">경기 성남시 수정구 산성대로 405번길 9 · 031-745-0336</p>
             <p class="text-[10.5px] font-semibold text-tov-dark">Instagram @tov_youth · Kakao Channel TOV_YOUTH</p>
           </div>
+          </div> <!-- End of #bulletin-normal-view -->
         </section>
 
         <!-- TAB 3: 광고 -->
@@ -310,8 +328,26 @@
             <span id="notices-total-count" class="text-[11px] font-medium text-ink-muted"></span>
           </div>
 
+          <!-- 전체 광고 검색창 -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="notice-search-input" type="text" oninput="handleNoticeSearch(this.value)"
+              placeholder="전체 광고 검색 (키워드, 일정, 계좌, 모집 등)"
+              class="w-full bg-white border border-cream-border rounded-2xl pl-10 pr-9 py-2.5 text-xs font-medium text-ink-primary placeholder:text-ink-muted shadow-card focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 transition" />
+            <button id="notice-search-clear" type="button" onclick="clearNoticeSearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream text-ink-secondary hover:text-ink-primary text-xs font-bold flex items-center justify-center">✕</button>
+          </div>
+
+          <!-- 광고 검색 모드 안내 바 -->
+          <div id="notice-search-banner" class="hidden bg-tov-tint/70 border border-tov/40 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+            <p id="notice-search-summary" class="text-[11.5px] font-bold text-tov-deep truncate"></p>
+            <button onclick="clearNoticeSearch()" class="bg-white border border-tov/40 text-tov-deep text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 active:scale-95 transition">초기화</button>
+          </div>
+
           <!-- 주차 선택 & 지난 광고 보기 카드 -->
-          <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card space-y-2.5">
+          <div id="notice-week-card" class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card space-y-2.5">
             <div class="flex items-center justify-between">
               <button onclick="changeNoticeWeek(-1)" class="w-8 h-8 rounded-full hover:bg-cream flex items-center justify-center text-ink-secondary active:scale-90 transition" aria-label="이전 광고">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
@@ -344,10 +380,10 @@
           <div id="notices-list" class="space-y-2.5"></div>
         </section>
 
-        <!-- TAB 4: 이벤트 -->
+        <!-- TAB 4: 행사 -->
         <section id="tab-events" class="tab-pane space-y-4">
           <div class="px-0.5">
-            <h2 class="text-lg font-extrabold text-ink-primary">다가오는 이벤트</h2>
+            <h2 class="text-lg font-extrabold text-ink-primary">다가오는 행사</h2>
             <p class="text-xs text-ink-secondary mt-0.5">앞으로 예정된 행사에 참여해 보세요.</p>
           </div>
           <div id="events-list" class="space-y-3"></div>
@@ -407,7 +443,7 @@
             <div class="py-3 last:pb-1 flex items-center justify-between">
               <div>
                 <p class="text-[13.5px] font-bold text-ink-primary">공지 푸시 알림</p>
-                <p class="text-[11.5px] text-ink-muted">새 광고 및 이벤트 오픈 소식 받기</p>
+                <p class="text-[11.5px] text-ink-muted">새 광고 및 행사 오픈 소식 받기</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
                 <input type="checkbox" checked onchange="showToast(this.checked ? '공지 알림이 켜졌습니다.' : '공지 알림이 꺼졌습니다.')" class="sr-only peer">
@@ -445,7 +481,7 @@
             <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">이벤트</span>
+            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">행사</span>
           </button>
           <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
             <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
@@ -471,10 +507,24 @@
     let currentBirthdayMonth = new Date().getMonth() + 1;
     let currentArchiveIndex = -1;
     let currentNoticeArchiveIndex = -1;
+    let bulletinSearchQuery = '';
+    let noticeSearchQuery = '';
     let joinedEventIds = new Set(JSON.parse(localStorage.getItem('tov_joined_events') || '[]'));
 
     function esc(str) {
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeRegex(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function highlightText(str, query) {
+      const safe = esc(str);
+      const q = (query || '').trim();
+      if (!q) return safe;
+      const re = new RegExp(`(${escapeRegex(esc(q))})`, 'gi');
+      return safe.replace(re, '<mark class="bg-tov-tint text-tov-deep font-extrabold px-0.5 rounded">$1</mark>');
     }
 
     function deepMerge(base, override) {
@@ -503,6 +553,7 @@
     function renderAllViews() {
       renderHome();
       renderBulletin();
+      renderBulletinSearchResults();
       renderNotices();
       renderEvents();
     }
@@ -690,6 +741,157 @@
       const archives = appData.bulletinArchives || [];
       if (currentArchiveIndex >= 0 && archives[currentArchiveIndex]) return archives[currentArchiveIndex];
       return appData.bulletin;
+    }
+
+    function handleBulletinSearch(val) {
+      bulletinSearchQuery = (val || '').trim();
+      document.getElementById('bulletin-search-clear').classList.toggle('hidden', !bulletinSearchQuery);
+      renderBulletinSearchResults();
+    }
+
+    function clearBulletinSearch() {
+      bulletinSearchQuery = '';
+      const inp = document.getElementById('bulletin-search-input');
+      if (inp) inp.value = '';
+      document.getElementById('bulletin-search-clear').classList.add('hidden');
+      renderBulletinSearchResults();
+    }
+
+    function jumpToBulletinSearchResult(archiveIdx, sectionId) {
+      clearBulletinSearch();
+      currentArchiveIndex = archiveIdx;
+      renderBulletin();
+      setTimeout(() => {
+        if (sectionId) scrollToBulletin(sectionId);
+      }, 60);
+    }
+
+    function renderBulletinSearchResults() {
+      const normalView = document.getElementById('bulletin-normal-view');
+      const resBox = document.getElementById('bulletin-search-results');
+      const q = bulletinSearchQuery;
+      if (!q) {
+        normalView.classList.remove('hidden');
+        resBox.classList.add('hidden');
+        return;
+      }
+
+      normalView.classList.add('hidden');
+      resBox.classList.remove('hidden');
+
+      const qLower = q.toLowerCase();
+      const archives = appData.bulletinArchives || [];
+      // Newest first: current (-1), then archives reversed
+      const allIssues = [
+        { idx: -1, isLatest: true, data: appData.bulletin || {} },
+        ...[...archives].map((a, i) => ({ idx: i, isLatest: false, data: a })).reverse()
+      ];
+
+      const matches = [];
+      let birthdaySearched = false;
+
+      allIssues.forEach(({ idx: issueIdx, isLatest, data: b }) => {
+        const issueLabel = (b.shortLabel || (b.weekTitle || '주보').split('(')[0].trim()) + (isLatest ? ' · 최신' : '');
+        const pushMatch = (sectionId, sectionName, text) => {
+          matches.push({ issueIdx, isLatest, issueLabel, sectionId, sectionName, text });
+        };
+
+        if ((b.weekTitle || '').toLowerCase().includes(qLower)) {
+          pushMatch('', '주보 제목', b.weekTitle);
+        }
+
+        (b.prayers || []).forEach((p, pi) => {
+          if (String(p).toLowerCase().includes(qLower)) {
+            pushMatch('sec-prayer', 'TOV를 위한 기도', `${pi + 1}. ${p}`);
+          }
+        });
+
+        (b.order || []).forEach(o => {
+          const line = [o.title, o.detail, o.leader].filter(Boolean).join(' · ');
+          if (line.toLowerCase().includes(qLower)) {
+            pushMatch('sec-order', '예배순서', line);
+          }
+        });
+
+        const com = b.committee || {};
+        const weeks = com.weeks || [];
+        [['대표기도', com.prayer], ['성경봉독', com.scripture], ['헌금위원', com.offering]].forEach(([roleName, arr]) => {
+          (arr || []).forEach((person, wi) => {
+            const txt = `${com.monthLabel || ''} ${weeks[wi] || (wi + 1) + '주'} ${roleName}: ${person}`;
+            if (txt.toLowerCase().includes(qLower)) {
+              pushMatch('sec-committee', '예배위원', txt);
+            }
+          });
+        });
+
+        (b.newcomers || []).forEach(nc => {
+          const txt = [nc.name, nc.note].filter(Boolean).join(' · ');
+          if (txt.toLowerCase().includes(qLower)) {
+            pushMatch('sec-birthday', '새신자', txt);
+          }
+        });
+
+        if (!birthdaySearched && b.birthdays) {
+          birthdaySearched = true;
+          Object.keys(b.birthdays).forEach(m => {
+            (b.birthdays[m] || []).forEach(p => {
+              const txt = `${m}월 생일자 · ${p.name} (${p.date})`;
+              if (txt.toLowerCase().includes(qLower)) {
+                pushMatch('sec-birthday', '생일자', txt);
+              }
+            });
+          });
+        }
+
+        const off = b.offering || {};
+        [
+          ['온라인 계좌', `${off.bank || ''} ${off.account || ''} (${off.holder || ''})`],
+          ['감사헌금', off.thanks],
+          ['선교헌금(국내)', off.missionDomestic],
+          ['선교헌금(해외)', off.missionOverseas],
+          ['주일헌금', off.sunday]
+        ].forEach(([label, val]) => {
+          if (val && String(val).toLowerCase().includes(qLower)) {
+            pushMatch('sec-offering', `예물드림 · ${label}`, String(val));
+          }
+        });
+
+        const srv = b.servers || {};
+        [...(srv.pastors || []), ...(srv.officers || []), ...(srv.teams || [])].forEach(s => {
+          const txt = `${s.role || ''}: ${s.names || ''}`;
+          if (txt.toLowerCase().includes(qLower)) {
+            pushMatch('sec-servers', '섬기는 이들', txt);
+          }
+        });
+      });
+
+      if (matches.length === 0) {
+        resBox.innerHTML = `
+          <div class="bg-white border border-cream-border rounded-2xl p-7 text-center space-y-2 shadow-card">
+            <p class="text-sm font-extrabold text-ink-primary">“${esc(q)}” 검색 결과가 없어요</p>
+            <p class="text-xs text-ink-muted">설교 제목, 성경 본문, 이름, 헌금 항목 등으로 다시 검색해 보세요.</p>
+          </div>`;
+        return;
+      }
+
+      resBox.innerHTML = `
+        <div class="flex items-center justify-between px-1">
+          <p class="text-xs font-bold text-tov-deep">🔍 전체 주보 검색 결과 <span class="font-extrabold">${matches.length}건</span></p>
+          <button onclick="clearBulletinSearch()" class="text-[11px] font-semibold text-ink-muted hover:text-ink-primary">닫기</button>
+        </div>
+        ${matches.map(m => `
+          <button onclick="jumpToBulletinSearchResult(${m.issueIdx}, '${m.sectionId}')"
+            class="w-full text-left bg-white hover:bg-cream-light border border-cream-border rounded-2xl p-3.5 shadow-card active:scale-[0.99] transition space-y-1.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${m.isLatest ? 'bg-tov text-white' : 'bg-cream text-ink-secondary'}">${esc(m.issueLabel)}</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-tov-tint text-tov-deep">${esc(m.sectionName)}</span>
+              </div>
+              <span class="text-[10.5px] font-bold text-tov-dark shrink-0">이동 →</span>
+            </div>
+            <p class="text-xs font-medium text-ink-primary leading-relaxed break-words">${highlightText(m.text, q)}</p>
+          </button>
+        `).join('')}`;
     }
 
     function selectBulletinWeek(archiveIdx) {
@@ -920,6 +1122,26 @@
         }));
     }
 
+    function handleNoticeSearch(val) {
+      noticeSearchQuery = (val || '').trim();
+      document.getElementById('notice-search-clear').classList.toggle('hidden', !noticeSearchQuery);
+      renderNotices();
+    }
+
+    function clearNoticeSearch() {
+      noticeSearchQuery = '';
+      const inp = document.getElementById('notice-search-input');
+      if (inp) inp.value = '';
+      document.getElementById('notice-search-clear').classList.add('hidden');
+      renderNotices();
+    }
+
+    function jumpToNoticeWeekFromSearch(archiveIdx) {
+      clearNoticeSearch();
+      currentNoticeArchiveIndex = archiveIdx;
+      renderNotices();
+    }
+
     function selectNoticeWeek(archiveIdx) {
       currentNoticeArchiveIndex = archiveIdx;
       renderNotices();
@@ -944,6 +1166,11 @@
         matched = nArchives.findIndex(na => na.weekTitle === bul.weekTitle || (bul.shortLabel && na.shortLabel === bul.shortLabel));
         if (matched === -1 && bulArchiveIdx < nArchives.length) matched = bulArchiveIdx;
       }
+      noticeSearchQuery = '';
+      const nInp = document.getElementById('notice-search-input');
+      if (nInp) nInp.value = '';
+      const nClr = document.getElementById('notice-search-clear');
+      if (nClr) nClr.classList.add('hidden');
       currentNoticeArchiveIndex = matched;
       switchTab('notices');
       renderNotices();
@@ -951,6 +1178,87 @@
 
     function renderNotices() {
       const archives = getNoticeArchives();
+      const latestTitle = appData.noticeWeekTitle || (appData.bulletin && appData.bulletin.weekTitle) || '이번 주 광고';
+      const latestShort = appData.noticeShortLabel || (appData.bulletin && appData.bulletin.shortLabel) || '이번 주';
+      const container = document.getElementById('notices-list');
+      const weekCard = document.getElementById('notice-week-card');
+      const arcBanner = document.getElementById('notice-archive-banner');
+      const searchBanner = document.getElementById('notice-search-banner');
+
+      // --- SEARCH MODE: Search across ALL weeks (latest + past archives) ---
+      if (noticeSearchQuery) {
+        weekCard.classList.add('hidden');
+        arcBanner.classList.add('hidden');
+        searchBanner.classList.remove('hidden');
+
+        const qLower = noticeSearchQuery.toLowerCase();
+        const allWeeks = [
+          { idx: -1, isLatest: true, label: `${latestShort} · 최신`, notices: appData.notices || [] },
+          ...[...archives].map((arc, i) => ({
+            idx: i,
+            isLatest: false,
+            label: (arc.shortLabel || (arc.weekTitle || `지난광고 ${i + 1}`).split('(')[0].trim()) + ' · 지난 광고',
+            notices: arc.notices || []
+          })).reverse()
+        ];
+
+        const results = [];
+        allWeeks.forEach(w => {
+          w.notices.forEach((item, nIdx) => {
+            const cat = item.category || '공지';
+            if (currentNoticeFilter !== '전체' && cat !== currentNoticeFilter) return;
+            const hay = `${item.title || ''} ${item.sub || ''} ${cat}`.toLowerCase();
+            if (hay.includes(qLower)) {
+              results.push({ weekIdx: w.idx, isLatest: w.isLatest, weekLabel: w.label, origIdx: nIdx + 1, item, cat });
+            }
+          });
+        });
+
+        document.getElementById('notices-total-count').textContent = `검색 ${results.length}건`;
+        document.getElementById('notice-search-summary').textContent = `🔍 “${noticeSearchQuery}” 전체 주차 검색 결과 ${results.length}건`;
+
+        if (results.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white border border-cream-border rounded-2xl p-7 text-center space-y-1.5 shadow-card">
+              <p class="text-sm font-extrabold text-ink-primary">“${esc(noticeSearchQuery)}” 검색 결과가 없어요</p>
+              <p class="text-xs text-ink-muted">다른 키워드로 검색하거나 카테고리를 [전체]로 바꿔 보세요.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = results.map(r => `
+          <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full ${r.isLatest ? 'bg-tov-tint text-tov-deep' : 'bg-cream text-ink-secondary'} text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${r.origIdx}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5 flex-wrap">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                      r.cat === '모집' ? 'bg-tov-tint text-tov-deep' :
+                      r.cat === '일정' ? 'bg-cream text-ink-primary' :
+                      'bg-cream-light text-ink-secondary border border-cream-border'
+                    }">${esc(r.cat)}</span>
+                    <button onclick="jumpToNoticeWeekFromSearch(${r.weekIdx})" class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.isLatest ? 'bg-tov text-white' : 'bg-cream text-ink-secondary hover:bg-tov-tint hover:text-tov-deep'} transition">
+                      ${esc(r.weekLabel)} →
+                    </button>
+                  </div>
+                </div>
+                <h4 class="text-[13px] font-bold text-ink-primary leading-snug">${highlightText(r.item.title, noticeSearchQuery)}</h4>
+                ${r.item.sub ? `
+                  <div class="mt-2 bg-cream-light border border-cream-border/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <p class="text-[11.5px] font-semibold text-tov-deep leading-relaxed">${highlightText(r.item.sub, noticeSearchQuery)}</p>
+                    ${r.item.hasCopyAccount ? `<button onclick="copyAccountNumber()" class="shrink-0 bg-white hover:bg-tov-tint border border-tov/40 text-tov-deep text-[10.5px] font-bold px-2.5 py-1 rounded-lg active:scale-95 transition">복사</button>` : ''}
+                  </div>` : ''}
+              </div>
+            </div>
+          </div>`).join('');
+        return;
+      }
+
+      // --- NORMAL WEEK-BY-WEEK MODE ---
+      weekCard.classList.remove('hidden');
+      searchBanner.classList.add('hidden');
+
       const isArchive = currentNoticeArchiveIndex >= 0 && archives[currentNoticeArchiveIndex];
       const activeObj = isArchive ? archives[currentNoticeArchiveIndex] : null;
       const all = isArchive ? (activeObj.notices || []) : (appData.notices || []);
@@ -958,15 +1266,12 @@
       const totalWeeks = archives.length + 1;
       const pos = isArchive ? (currentNoticeArchiveIndex + 1) : totalWeeks;
 
-      const latestTitle = appData.noticeWeekTitle || (appData.bulletin && appData.bulletin.weekTitle) || '이번 주 광고';
-      const latestShort = appData.noticeShortLabel || (appData.bulletin && appData.bulletin.shortLabel) || '이번 주';
-
       document.getElementById('notice-week-title').textContent = isArchive ? (activeObj.weekTitle || '지난 광고') : latestTitle;
       document.getElementById('notice-week-sub').textContent = isArchive
         ? `TOV NEWS · 지난 광고 (${pos}/${totalWeeks})`
         : `TOV NEWS · 최신 광고 (${pos}/${totalWeeks})`;
 
-      document.getElementById('notice-archive-banner').classList.toggle('hidden', !isArchive);
+      arcBanner.classList.toggle('hidden', !isArchive);
 
       const pillsEl = document.getElementById('notice-issue-pills');
       if (archives.length > 0) {
@@ -988,7 +1293,6 @@
 
       document.getElementById('notices-total-count').textContent = `총 ${all.length}건`;
       const filtered = currentNoticeFilter === '전체' ? all : all.filter(n => (n.category || '공지') === currentNoticeFilter);
-      const container = document.getElementById('notices-list');
       if (filtered.length === 0) {
         container.innerHTML = '<div class="bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-ink-muted">해당 카테고리의 광고가 없습니다.</div>';
         return;
@@ -1035,7 +1339,7 @@
     function renderEvents() {
       const list = appData.events || [];
       document.getElementById('events-list').innerHTML = list.length === 0
-        ? '<div class="bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-ink-muted">예정된 이벤트가 없습니다.</div>'
+        ? '<div class="bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-ink-muted">예정된 행사가 없습니다.</div>'
         : list.map(ev => {
           const joined = joinedEventIds.has(ev.id);
           return `
