@@ -112,7 +112,7 @@
         <button onclick="switchMgrTab('home')" data-mtab="home" class="mtab-btn bg-tov text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">🏠 홈 · 대표행사</button>
         <button onclick="switchMgrTab('bulletin')" data-mtab="bulletin" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📖 주보 전체</button>
         <button onclick="switchMgrTab('notices')" data-mtab="notices" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📢 광고 (TOV NEWS)</button>
-        <button onclick="switchMgrTab('events')" data-mtab="events" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">✨ 이벤트</button>
+        <button onclick="switchMgrTab('events')" data-mtab="events" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">✨ 행사</button>
         <button onclick="switchMgrTab('members')" data-mtab="members" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5">
           <span>👥 회원 · 승인 관리</span>
           <span id="pending-count-pill" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
@@ -169,7 +169,7 @@
 
         <div class="card space-y-4">
           <div class="flex items-center justify-between">
-            <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>이벤트 탭 AR 미션 티저 카드</h2>
+            <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>행사 탭 AR 미션 티저 카드</h2>
             <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
               <input id="f-ar-visible" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
               <span>카드 노출</span>
@@ -356,16 +356,16 @@
       </section>
 
       <!-- ========================================================= -->
-      <!-- MGR TAB 4: 이벤트                                          -->
+      <!-- MGR TAB 4: 행사                                          -->
       <!-- ========================================================= -->
       <section id="mtab-events" class="mtab-pane hidden space-y-4">
         <div class="card space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>이벤트 · 주요 일정 관리</h2>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>행사 · 주요 일정 관리</h2>
               <p class="text-xs text-ink-muted mt-0.5">'홈 노출'에 체크된 일정이 홈 화면 주요 일정 리스트에 표시됩니다.</p>
             </div>
-            <button onclick="addEventItem()" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ 새 이벤트 추가</button>
+            <button onclick="addEventItem()" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ 새 행사 추가</button>
           </div>
           <div id="ed-events-list" class="space-y-3"></div>
         </div>
@@ -450,7 +450,7 @@
         <div class="card space-y-4">
           <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>데이터 동기화 & 백업</h2>
           <p class="text-xs text-ink-secondary leading-relaxed">
-            모든 콘텐츠(홈, 주보, 광고, 이벤트)는 Firestore의 <code>app_content/main</code> 문서에 저장되며, 저장 즉시 모든 회원의 화면에 실시간 반영됩니다.
+            모든 콘텐츠(홈, 주보, 광고, 행사)는 Firestore의 <code>app_content/main</code> 문서에 저장되며, 저장 즉시 모든 회원의 화면에 실시간 반영됩니다.
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button onclick="reloadFromFirestore()" class="bg-cream-light hover:bg-cream border border-cream-border text-ink-primary text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition">
@@ -1148,7 +1148,7 @@
         <div class="bg-cream-light/80 border border-cream-border rounded-2xl p-3.5 space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-extrabold text-tov-deep">이벤트 #${i + 1}</span>
+              <span class="text-xs font-extrabold text-tov-deep">행사 #${i + 1}</span>
               <label class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-ink-primary cursor-pointer">
                 <input type="checkbox" ${ev.showOnHome!==false?'checked':''} onchange="updateEvent(${i},'showOnHome',this.checked)" class="accent-tov-deep" />
                 <span>홈 주요 일정에 표시</span>
