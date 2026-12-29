@@ -111,8 +111,8 @@
     <!-- ========================================================= -->
     <!-- AUTH GATE 2: LOGIN & SIGNUP SCREEN (DEFAULT VIEW)         -->
     <!-- ========================================================= -->
-    <div id="auth-login-screen" class="flex-1 flex flex-col justify-between p-6 overflow-y-auto no-scrollbar">
-      <div class="pt-8 pb-5 text-center">
+    <div id="auth-login-screen" class="flex-1 flex flex-col justify-center p-6 overflow-y-auto no-scrollbar">
+      <div class="pb-7 text-center">
         <div class="inline-flex items-center gap-1.5 mb-2">
           <span class="text-3xl font-extrabold tracking-tight text-ink-primary">TOV YOUTH</span>
           <span class="w-2.5 h-2.5 rounded-full bg-tov inline-block -mt-3"></span>
@@ -215,19 +215,6 @@
             최초 1회 PIN 등록 후 회원 명단 확인이 완료되면 입장됩니다.
           </p>
         </form>
-      </div>
-
-      <!-- Subtle Preview Demo Mode -->
-      <div class="mt-6 pt-4 border-t border-cream-border/80 text-center space-y-2">
-        <p class="text-[11px] font-semibold text-ink-muted">미리보기 테스트 (화면 확인용)</p>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="enterDemoApproved()" type="button" class="bg-tov-tint hover:bg-tov/20 text-tov-deep text-[11.5px] font-bold py-2 px-2.5 rounded-xl border border-tov/30 active:scale-95 transition">
-            등록 회원으로 체험 (안효근님)
-          </button>
-          <button onclick="enterDemoDenied()" type="button" class="bg-white hover:bg-cream-light text-ink-secondary text-[11.5px] font-semibold py-2 px-2.5 rounded-xl border border-cream-border active:scale-95 transition">
-            미등록 회원 차단 화면 보기
-          </button>
-        </div>
       </div>
     </div>
 
@@ -620,8 +607,8 @@
                 ✓ 인증된 회원
               </span>
             </div>
-            <p id="profile-user-id" class="text-xs font-medium text-ink-secondary mt-0.5 truncate">ID · 0205121234</p>
-            <p id="profile-user-role" class="text-[11px] font-semibold text-tov-dark mt-1">청년부 멤버 · 1조</p>
+            <p id="profile-user-id" class="text-xs font-medium text-ink-secondary mt-0.5 truncate">ID · 0212096227</p>
+            <p id="profile-user-role" class="text-[11px] font-semibold text-tov-dark mt-1">청년부 멤버</p>
           </div>
         </div>
 
@@ -1244,7 +1231,6 @@
         );
         await updateProfile(userCred.user, { displayName: name });
 
-        // 선택 기능: Firestore 'signup_requests' 컬렉션에 가입 신청 기록 저장 (권한 없을 경우 무시하고 진행)
         try {
           await setDoc(doc(db, 'signup_requests', memberId), {
             name,
@@ -1279,7 +1265,7 @@
       if (isFirebaseConfigured && auth && auth.currentUser) {
         await verifyWhitelist(auth.currentUser);
       } else {
-        window.showToast('미리보기 모드에서는 체험 버튼을 이용해 주세요.');
+        window.showToast('로그인 정보를 확인할 수 없습니다.');
       }
     };
 
@@ -1292,21 +1278,6 @@
       showScreen('auth-login-screen');
       window.switchAuthMode('login');
       window.showToast('로그아웃되었습니다.');
-    };
-
-    // Preview Demo Mode Handlers
-    window.enterDemoApproved = function () {
-      clearAuthErrors();
-      applyUserProfile('안효근', '0205121234', '청년부 멤버 · 1조');
-      showScreen('main-app-view');
-      window.switchTab('home');
-      window.showToast('등록 회원(안효근님)으로 체험 중입니다.');
-    };
-
-    window.enterDemoDenied = function () {
-      clearAuthErrors();
-      document.getElementById('denied-user-id').textContent = '9901019999';
-      showScreen('auth-denied-screen');
     };
   </script>
 </body>
