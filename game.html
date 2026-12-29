@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TOV PARTY · AR NPC 미션</title>
+
+  <meta name="theme-color" content="#F5F1E3" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="TOV YOUTH" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+          colors: {
+            cream: { DEFAULT: '#F5F1E3', light: '#FDFBF5', border: '#E8E2D0' },
+            tov: { DEFAULT: '#84CCD3', dark: '#5BAFB8', deep: '#3D8E96', tint: '#E4F4F6' },
+            ink: { primary: '#232F34', secondary: '#5F6F75', muted: '#8D9B9F' }
+          },
+          boxShadow: {
+            'soft': '0 4px 20px -2px rgba(35, 47, 52, 0.08)',
+            'card': '0 2px 10px -1px rgba(35, 47, 52, 0.05)',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      background-color: #EAE4D3;
+      color: #232F34;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes floatNpc {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-8px); }
+    }
+    .float-npc { animation: floatNpc 2.4s ease-in-out infinite; }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.9; }
+      70% { transform: scale(1.18); opacity: 0.1; }
+      100% { transform: scale(1.18); opacity: 0; }
+    }
+    .pulse-ring { animation: pulseRing 1.8s ease-out infinite; }
+    @keyframes popIn {
+      from { transform: scale(0.75); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+    .pop-in { animation: popIn 0.2s cubic-bezier(.18,.89,.32,1.28) forwards; }
+    .ar-grid-bg {
+      background:
+        radial-gradient(circle at 50% 42%, rgba(61,142,150,0.42), rgba(15,28,34,0.96) 72%),
+        linear-gradient(rgba(132,204,211,0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(132,204,211,0.12) 1px, transparent 1px);
+      background-size: 100% 100%, 34px 34px, 34px 34px;
+    }
+    /* Memory card 3D flip */
+    .mem-card { perspective: 600px; }
+    .mem-inner {
+      position: relative; width: 100%; height: 100%;
+      transform-style: preserve-3d; transition: transform 0.32s;
+    }
+    .mem-card.flipped .mem-inner, .mem-card.matched .mem-inner { transform: rotateY(180deg); }
+    .mem-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 1rem; display: flex; align-items: center; justify-content: center;
+    }
+    .mem-back { transform: rotateY(180deg); }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center items-start md:py-5">
+
+  <div id="game-shell" class="w-full max-w-[430px] min-h-screen md:min-h-[844px] md:h-[844px] bg-cream md:rounded-[36px] md:shadow-2xl md:border md:border-cream-border flex flex-col relative overflow-hidden">
+
+    <!-- Confetti Canvas -->
+    <canvas id="confetti-canvas" class="pointer-events-none fixed md:absolute inset-0 z-[70] w-full h-full"></canvas>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 0: LOADING / AUTH                                     -->
+    <!-- ========================================================= -->
+    <div id="gv-loading" class="flex-1 flex flex-col items-center justify-center p-6 text-center">
+      <div class="w-10 h-10 border-4 border-tov/30 border-t-tov rounded-full animate-spin mb-4"></div>
+      <p class="text-sm font-bold text-ink-primary">파티 게임에 입장하고 있어요...</p>
+    </div>
+
+    <div id="gv-login" class="hidden flex-1 flex flex-col justify-center p-6 overflow-y-auto no-scrollbar">
+      <div class="pb-6 text-center">
+        <span class="inline-block bg-tov text-white text-[10px] font-extrabold px-3 py-1 rounded-full tracking-wider mb-2">TOV PARTY</span>
+        <h1 class="text-2xl font-extrabold text-ink-primary tracking-tight">AR NPC 미션 게임</h1>
+        <p class="text-xs text-ink-secondary mt-1">기존 TOV YOUTH 아이디(10자리) + PIN으로 입장하세요.</p>
+      </div>
+      <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-soft space-y-4">
+        <form onsubmit="handleGameLogin(event)" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-ink-secondary mb-1">아이디 (생년월일 6자리 + 폰 뒷 4자리)</label>
+            <input id="g-login-id" type="text" inputmode="numeric" maxlength="10" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="예: 0205121234"
+              class="w-full bg-cream-light border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-semibold tracking-wider focus:outline-none focus:border-tov" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-ink-secondary mb-1">개인 PIN (4자리)</label>
+            <input id="g-login-pin" type="password" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="숫자 4자리"
+              class="w-full bg-cream-light border border-cream-border rounded-xl px-3.5 py-2.5 text-sm font-bold tracking-[0.35em] focus:outline-none focus:border-tov" />
+          </div>
+          <p id="g-login-err" class="hidden text-xs font-semibold text-red-500 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
+          <button id="g-login-btn" type="submit" class="w-full bg-tov hover:bg-tov-dark text-white text-sm font-bold py-3 rounded-xl shadow-sm active:scale-[0.98] transition">로그인 & 게임 입장</button>
+        </form>
+        <div class="text-center pt-2 border-t border-cream-border">
+          <a href="./index.html" class="text-xs font-bold text-tov-deep hover:underline">← TOV YOUTH 메인 앱으로 돌아가기</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: GAME LOBBY & QUEST LIST                            -->
+    <!-- ========================================================= -->
+    <div id="gv-lobby" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+      <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-cream-border px-4 py-3 flex items-center justify-between">
+        <a href="./index.html" class="flex items-center gap-1 text-xs font-bold text-ink-secondary bg-white border border-cream-border px-3 py-1.5 rounded-full active:scale-95 transition">← 앱으로</a>
+        <div class="flex items-center gap-1.5">
+          <span class="text-sm font-extrabold text-ink-primary">TOV PARTY</span>
+          <span id="lobby-status-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-white">진행 중</span>
+        </div>
+        <button onclick="toggleSound()" id="sound-btn" class="w-8 h-8 rounded-full bg-white border border-cream-border flex items-center justify-center text-sm active:scale-95 transition" title="효과음 켜기/끄기">🔊</button>
+      </header>
+
+      <main class="flex-1 overflow-y-auto no-scrollbar px-4 pt-4 pb-8 space-y-4">
+        <!-- Hero Title Card -->
+        <div class="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#3D8E96] via-[#5BAFB8] to-[#84CCD3] text-white p-5 shadow-soft">
+          <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/15 pointer-events-none"></div>
+          <div class="relative z-10 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="bg-white/20 text-[10.5px] font-bold px-2.5 py-0.5 rounded-full border border-white/25">라운드 #<span id="lobby-round-num">1</span></span>
+              <span id="lobby-player-rank" class="bg-amber-300 text-ink-primary text-[11px] font-extrabold px-2.5 py-0.5 rounded-full">순위 계산 중</span>
+            </div>
+            <h1 id="lobby-game-title" class="text-[22px] font-extrabold leading-tight">2027 TOV 동계 파티 미션</h1>
+            <p id="lobby-game-sub" class="text-xs text-white/90 leading-relaxed">카메라로 NPC를 찾고 4가지 미션을 클리어하세요!</p>
+
+            <div class="grid grid-cols-3 gap-2 pt-3 mt-2 border-t border-white/25 text-center">
+              <div class="bg-white/15 rounded-2xl py-2">
+                <p class="text-[10px] text-white/80 font-semibold">내 점수</p>
+                <p class="text-lg font-extrabold"><span id="lobby-my-score">0</span><span class="text-[10px] font-normal">점</span></p>
+              </div>
+              <div class="bg-white/15 rounded-2xl py-2">
+                <p class="text-[10px] text-white/80 font-semibold">미션 완료</p>
+                <p class="text-lg font-extrabold"><span id="lobby-my-cleared">0</span>/<span id="lobby-total-npcs">4</span></p>
+              </div>
+              <div class="bg-white/15 rounded-2xl py-2">
+                <p class="text-[10px] text-white/80 font-semibold">참가자</p>
+                <p class="text-lg font-extrabold"><span id="lobby-player-count">0</span><span class="text-[10px] font-normal">명</span></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status Notice Banner (Lobby waiting / Finished) -->
+        <div id="lobby-state-banner" class="hidden rounded-2xl p-3.5 border text-xs font-bold leading-relaxed"></div>
+
+        <!-- Primary Action Buttons -->
+        <div class="grid grid-cols-1 gap-2.5">
+          <button onclick="openArView(null, 'auto')" class="w-full bg-tov-deep hover:bg-[#2E737A] text-white text-sm font-extrabold py-4 rounded-2xl shadow-soft flex items-center justify-center gap-2 active:scale-[0.98] transition">
+            <span class="text-lg">📷</span><span>카메라 AR 방향 추적 시작하기</span>
+          </button>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button onclick="openRankView()" class="bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-xs font-extrabold py-3 rounded-2xl shadow-card flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <span>🏆</span><span>실시간 순위표</span>
+            </button>
+            <button onclick="openCodeModal()" class="bg-white hover:bg-cream-light border border-cream-border text-tov-deep text-xs font-extrabold py-3 rounded-2xl shadow-card flex items-center justify-center gap-1.5 active:scale-95 transition">
+              <span>🔢</span><span>NPC 코드 입력</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Team Selection (Shown clearly when teamMode enabled or optional) -->
+        <div id="lobby-team-card" class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card flex items-center justify-between gap-2">
+          <div>
+            <p class="text-[11px] font-bold text-ink-secondary">내 참가 이름 · 팀 선택</p>
+            <p id="lobby-my-name" class="text-xs font-extrabold text-ink-primary">회원님</p>
+          </div>
+          <select id="lobby-team-select" onchange="updateMyTeam(this.value)" class="bg-cream-light border border-cream-border rounded-xl px-3 py-1.5 text-xs font-bold text-tov-deep focus:outline-none focus:border-tov">
+            <option value="개인">개인전</option>
+            <option value="1조">1조</option>
+            <option value="2조">2조</option>
+            <option value="3조">3조</option>
+            <option value="4조">4조</option>
+            <option value="5조">5조</option>
+          </select>
+        </div>
+
+        <!-- NPC Quest List -->
+        <div class="space-y-2.5">
+          <div class="flex items-center justify-between px-0.5">
+            <h2 class="text-sm font-extrabold text-ink-primary flex items-center gap-1.5"><span class="w-1.5 h-4 bg-tov rounded-full"></span>찾아야 할 NPC 미션</h2>
+            <button onclick="openArView(null, 'virtual')" class="text-[11px] font-bold text-tov-deep bg-tov-tint px-2.5 py-1 rounded-full">🏠 실내·연습 모드</button>
+          </div>
+          <div id="lobby-npc-list" class="space-y-2.5"></div>
+        </div>
+
+        <!-- Quick Rules -->
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-4 text-[11.5px] text-ink-secondary space-y-1 leading-relaxed">
+          <p class="font-extrabold text-ink-primary mb-1">💡 플레이 방법</p>
+          <p>1. NPC 카드를 누르거나 <strong>[카메라 AR 방향 추적]</strong>을 켜고 화살표를 따라가세요.</p>
+          <p>2. 실내라 GPS가 흔들릴 땐 <strong>실내·연습 모드</strong>나 현장의 <strong>4자리 NPC 코드</strong>로 바로 만날 수 있어요.</p>
+          <p>3. 4개 미션을 모두 클리어하고 가장 높은 점수를 얻어 1위 우승에 도전하세요!</p>
+        </div>
+      </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: AR CAMERA DIRECTION RADAR HUD                      -->
+    <!-- ========================================================= -->
+    <div id="gv-ar" class="hidden flex-1 relative overflow-hidden ar-grid-bg text-white flex flex-col">
+      <!-- Live Camera Stream -->
+      <video id="ar-video" autoplay playsinline muted class="hidden absolute inset-0 w-full h-full object-cover"></video>
+      <!-- Subtle dark scrim for HUD readability -->
+      <div class="absolute inset-0 bg-gradient-to-b from-black/55 via-black/15 to-black/70 pointer-events-none"></div>
+
+      <!-- Gesture Area for Indoor Drag-to-Rotate -->
+      <div id="ar-touch-layer" class="absolute inset-0 z-10 touch-none"></div>
+
+      <!-- TOP HUD -->
+      <div class="relative z-20 p-3.5 space-y-2.5 pointer-events-none">
+        <div class="flex items-center justify-between gap-2 pointer-events-auto">
+          <button onclick="exitArToLobby()" class="bg-black/45 backdrop-blur-md border border-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-full active:scale-95 transition">← 목록</button>
+          <button id="ar-mode-toggle" onclick="toggleTrackingMode()" class="bg-black/45 backdrop-blur-md border border-tov/60 text-tov text-[11px] font-extrabold px-3 py-1.5 rounded-full active:scale-95 transition flex items-center gap-1">
+            <span>📡</span><span id="ar-mode-label">GPS+나침반</span>
+          </button>
+          <button onclick="openRankView()" class="bg-black/45 backdrop-blur-md border border-white/20 text-amber-300 text-xs font-extrabold px-3 py-1.5 rounded-full active:scale-95 transition">🏆 <span id="ar-my-score">0</span>P</button>
+        </div>
+
+        <!-- Horizontal Compass Strip -->
+        <div class="bg-black/40 backdrop-blur-md border border-white/15 rounded-2xl h-11 relative overflow-hidden">
+          <div id="ar-compass-tape" class="absolute inset-0"></div>
+          <div class="absolute left-1/2 -translate-x-1/2 top-0 bottom-0 w-0.5 bg-tov/90 pointer-events-none"></div>
+          <div class="absolute left-1/2 -translate-x-1/2 -top-0.5 w-0 h-0 border-l-[5px] border-r-[5px] border-t-[6px] border-l-transparent border-r-transparent border-t-tov pointer-events-none"></div>
+        </div>
+
+        <!-- Target NPC Pills -->
+        <div id="ar-target-pills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pointer-events-auto"></div>
+      </div>
+
+      <!-- CENTER AR RETICLE & DIRECTION ARROW -->
+      <div class="relative z-20 flex-1 flex flex-col items-center justify-center px-5 pointer-events-none">
+        <!-- Direction hint badge -->
+        <div id="ar-dir-hint" class="bg-black/50 backdrop-blur-md border border-white/20 px-3.5 py-1.5 rounded-full text-xs font-extrabold tracking-wide mb-4 flex items-center gap-1.5">
+          <span>방향 탐색 중...</span>
+        </div>
+
+        <!-- Off-target rotating directional arrow -->
+        <div id="ar-arrow-wrap" class="relative w-44 h-44 flex items-center justify-center">
+          <div class="absolute inset-3 rounded-full border border-dashed border-tov/45"></div>
+          <div class="absolute inset-0 rounded-full border-2 border-tov/20 pulse-ring"></div>
+          <div id="ar-arrow-rotator" class="w-full h-full flex items-start justify-center transition-transform duration-100">
+            <div class="flex flex-col items-center -mt-2">
+              <svg class="w-12 h-12 text-tov drop-shadow-[0_0_14px_rgba(132,204,211,0.95)]" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z"/>
+              </svg>
+            </div>
+          </div>
+          <div class="absolute text-center">
+            <p id="ar-center-dist" class="text-2xl font-extrabold drop-shadow">--m</p>
+            <p id="ar-center-label" class="text-[11px] font-semibold text-white/80">거리를 계산 중</p>
+          </div>
+        </div>
+
+        <!-- Locked-on Floating AR NPC Hologram -->
+        <div id="ar-npc-hologram" class="hidden pointer-events-auto flex flex-col items-center text-center">
+          <div class="float-npc relative">
+            <div id="ar-holo-ring" class="absolute -inset-3 rounded-full border-2 border-tov pulse-ring"></div>
+            <button onclick="tryEncounterTargetNpc()" class="relative w-28 h-28 rounded-full bg-white/95 border-4 border-tov shadow-[0_0_32px_rgba(132,204,211,0.85)] flex items-center justify-center text-5xl active:scale-95 transition">
+              <span id="ar-holo-emoji">🎯</span>
+            </button>
+          </div>
+          <div class="mt-4 bg-black/60 backdrop-blur-md border border-tov/50 rounded-2xl px-4 py-2 space-y-0.5">
+            <p id="ar-holo-name" class="text-sm font-extrabold text-white">길잡이 다윗</p>
+            <p id="ar-holo-dist" class="text-xs font-bold text-tov">18m 앞 · 정면 포착!</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- BOTTOM TACTICAL HUD -->
+      <div class="relative z-20 p-4 pt-2 space-y-2.5">
+        <!-- Sensor / Indoor Helpers -->
+        <div id="ar-indoor-controls" class="hidden flex items-center justify-center gap-2">
+          <button onclick="rotateVirtualHeading(-22)" class="bg-black/55 border border-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-full active:scale-90 transition">◀ 좌회전</button>
+          <button onclick="walkVirtualForward()" class="bg-tov/90 text-ink-primary text-xs font-extrabold px-4 py-2 rounded-full active:scale-90 transition">👟 앞으로 6m</button>
+          <button onclick="rotateVirtualHeading(22)" class="bg-black/55 border border-white/25 text-white text-xs font-bold px-3.5 py-2 rounded-full active:scale-90 transition">우회전 ▶</button>
+        </div>
+
+        <div id="ar-sensor-prompt" class="hidden">
+          <button onclick="requestRealSensors()" class="w-full bg-amber-400 text-ink-primary text-xs font-extrabold py-2 rounded-xl shadow-md">🧭 나침반 · GPS 센서 허용하고 방향 추적 켜기</button>
+        </div>
+
+        <div class="flex items-end gap-3">
+          <!-- Mini Radar -->
+          <div class="w-[100px] h-[100px] rounded-full bg-black/55 backdrop-blur-md border-2 border-tov/50 relative shrink-0 overflow-hidden shadow-lg">
+            <div class="absolute inset-4 rounded-full border border-tov/25"></div>
+            <div class="absolute inset-8 rounded-full border border-tov/20"></div>
+            <div class="absolute left-1/2 top-0 bottom-0 w-px bg-tov/15"></div>
+            <div class="absolute top-1/2 left-0 right-0 h-px bg-tov/15"></div>
+            <!-- Player chevron at center -->
+            <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-0 h-0 border-l-[5px] border-r-[5px] border-b-[9px] border-l-transparent border-r-transparent border-b-white z-10"></div>
+            <div id="ar-minimap-dots" class="absolute inset-0"></div>
+          </div>
+
+          <!-- Action Panel -->
+          <div class="flex-1 space-y-2">
+            <p id="ar-gps-status" class="text-[10.5px] font-semibold text-white/75 text-right truncate">센서 준비 중...</p>
+            <button id="ar-encounter-btn" onclick="tryEncounterTargetNpc()"
+              class="w-full bg-tov hover:bg-tov-dark text-ink-primary text-sm font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition flex items-center justify-center gap-1.5 disabled:opacity-50">
+              <span>✨</span><span id="ar-encounter-btn-txt">NPC 가까워지면 미션 오픈</span>
+            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button onclick="openCodeModal()" class="bg-black/55 backdrop-blur-md border border-white/25 text-white text-xs font-bold py-2 rounded-xl active:scale-95 transition">🔢 코드 인증</button>
+              <button onclick="toggleCameraStream()" id="ar-cam-btn" class="bg-black/55 backdrop-blur-md border border-white/25 text-white text-xs font-bold py-2 rounded-xl active:scale-95 transition">📷 카메라 ON</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: NPC ENCOUNTER & MINI-GAME ARENA                    -->
+    <!-- ========================================================= -->
+    <div id="gv-mission" class="hidden flex-1 flex flex-col h-full overflow-hidden bg-cream">
+      <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-cream-border px-4 py-3 flex items-center justify-between">
+        <button onclick="exitMission()" class="text-xs font-bold text-ink-secondary bg-cream px-3 py-1.5 rounded-full active:scale-95 transition">← 나가기</button>
+        <p id="ms-header-title" class="text-sm font-extrabold text-ink-primary truncate px-2">미션</p>
+        <span id="ms-header-badge" class="text-[10.5px] font-extrabold bg-tov-tint text-tov-deep px-2.5 py-1 rounded-full">최대 100점</span>
+      </header>
+      <div id="ms-body" class="flex-1 overflow-y-auto no-scrollbar p-4 flex flex-col"></div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 4: REAL-TIME LEADERBOARD & WINNER PODIUM              -->
+    <!-- ========================================================= -->
+    <div id="gv-rank" class="hidden flex-1 flex flex-col h-full overflow-hidden">
+      <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-cream-border px-4 py-3 flex items-center justify-between">
+        <button onclick="showView('gv-lobby')" class="text-xs font-bold text-ink-secondary bg-white border border-cream-border px-3 py-1.5 rounded-full active:scale-95 transition">← 로비</button>
+        <h2 class="text-sm font-extrabold text-ink-primary">🏆 실시간 순위표</h2>
+        <button onclick="openArView(null, 'auto')" class="text-xs font-bold text-tov-deep bg-tov-tint px-3 py-1.5 rounded-full active:scale-95 transition">📷 AR</button>
+      </header>
+
+      <main class="flex-1 overflow-y-auto no-scrollbar p-4 pb-10 space-y-4">
+        <!-- Winner Celebration Banner (when finished) -->
+        <div id="rank-winner-banner" class="hidden rounded-3xl bg-gradient-to-br from-amber-300 via-amber-200 to-yellow-100 border border-amber-300 p-4 text-center shadow-soft space-y-1">
+          <p class="text-[11px] font-extrabold text-amber-800 tracking-wider">🎉 게임 종료 · 최종 우승 발표 🎉</p>
+          <p id="rank-winner-text" class="text-lg font-extrabold text-ink-primary"></p>
+        </div>
+
+        <!-- Mode Toggle -->
+        <div class="grid grid-cols-2 gap-1 bg-white border border-cream-border p-1 rounded-2xl shadow-card">
+          <button id="rank-tab-solo" onclick="switchRankTab('solo')" class="bg-tov text-white text-xs font-bold py-2 rounded-xl transition">개인전 순위</button>
+          <button id="rank-tab-team" onclick="switchRankTab('team')" class="text-ink-secondary text-xs font-bold py-2 rounded-xl transition">팀(조)별 순위</button>
+        </div>
+
+        <!-- Top 3 Podium -->
+        <div id="rank-podium" class="grid grid-cols-3 gap-2 items-end pt-4"></div>
+
+        <!-- Full Leaderboard List -->
+        <div class="bg-white border border-cream-border rounded-3xl p-4 shadow-card space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-ink-secondary">전체 순위</span>
+            <span id="rank-total-count" class="text-[11px] font-semibold text-ink-muted"></span>
+          </div>
+          <div id="rank-list" class="divide-y divide-cream-border/70"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MODAL: NPC 4-DIGIT ENCOUNTER CODE CHECK-IN                 -->
+    <!-- ========================================================= -->
+    <div id="modal-code" class="hidden fixed md:absolute inset-0 z-[60] bg-black/55 backdrop-blur-xs flex items-center justify-center p-5">
+      <div class="bg-white w-full max-w-[340px] rounded-3xl p-5 shadow-2xl space-y-4 pop-in">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-ink-primary">🔢 NPC 만나기 코드 입력</h3>
+          <button onclick="closeCodeModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary font-bold">✕</button>
+        </div>
+        <p class="text-xs text-ink-secondary leading-relaxed">
+          현장의 NPC(또는 QR 안내판)에 적힌 <strong>4자리 비밀 코드</strong>를 입력하면 바로 미션을 받을 수 있어요!
+        </p>
+        <form onsubmit="submitNpcCode(event)" class="space-y-3">
+          <input id="input-npc-code" type="text" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="••••"
+            class="w-full text-center text-2xl font-extrabold tracking-[0.5em] bg-cream-light border-2 border-cream-border rounded-2xl py-3 text-ink-primary focus:outline-none focus:border-tov" />
+          <p id="npc-code-err" class="hidden text-xs font-semibold text-red-500 text-center"></p>
+          <button type="submit" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-sm font-extrabold py-3 rounded-2xl active:scale-95 transition">확인 & NPC 만나기</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="g-toast" class="pointer-events-none opacity-0 translate-y-3 transition-all duration-300 fixed md:absolute bottom-24 left-1/2 -translate-x-1/2 z-[80] bg-ink-primary/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
+      authDomain: "tov-youth.firebaseapp.com",
+      projectId: "tov-youth",
+      storageBucket: "tov-youth.firebasestorage.app",
+      messagingSenderId: "978304410250",
+      appId: "1:978304410250:web:86d7ee8c23aba41a688373",
+      measurementId: "G-MHQDV1SWVM"
+    };
+
+    const SUPER_ADMIN_ID = "0212096227";
+    const DEFAULT_GAME_CONFIG = {"title": "2027 TOV 동계 파티 미션", "subtitle": "카메라로 NPC를 찾고 4가지 미션을 클리어하세요!", "status": "playing", "allowPractice": true, "allowRetry": true, "revealDistance": 18, "roundId": 1, "teamMode": false, "rewardPoints": {"first": 500, "second": 300, "third": 200, "clear": 100}, "quizzes": [{"q": "성남교회 TOV 청년부의 이름 'TOV(토브)'가 성경(창세기 1:31)에서 뜻하는 말은?", "options": ["영원히 찬양하라", "보시기에 심히 좋았더라", "함께 걸어가자", "빛이 있으라"], "answer": 1}, {"q": "성경 66권 중 가장 많은 장(150장)으로 이루어진 책은?", "options": ["창세기", "이사야", "시편", "마태복음"], "answer": 2}, {"q": "예수님께서 제자들에게 가장 먼저 부르신 어부 형제는?", "options": ["베드로와 안드레", "요한과 바돌로매", "도마와 마태", "빌립과 유다"], "answer": 0}, {"q": "2026년 12월 TOV 주보에 안내된 주일예배 기도회 시작 시간은?", "options": ["오후 1시 30분", "오후 1시 40분", "오후 1시 50분", "오후 2시 00분"], "answer": 2}, {"q": "성경에서 골리앗과 맞서 승리한 어린 목동의 이름은?", "options": ["사무엘", "다윗", "솔로몬", "여호수아"], "answer": 1}]};
+    const DEFAULT_NPCS = [{"id": "npc_1", "order": 1, "name": "길잡이 다윗", "role": "순발력 미션", "emoji": "🎯", "dialog": "반가워요! 15초 동안 빛나는 별과 보석을 빠르게 잡아보세요. 졸음 폭탄은 조심!", "missionType": "reaction", "maxScore": 100, "passCode": "1004", "lat": 37.45105, "lng": 127.1525, "virtualAngle": 0, "virtualDistance": 20, "liveTracking": false}, {"id": "npc_2", "order": 2, "name": "기억의 솔로몬", "role": "기억력 미션", "emoji": "🧩", "dialog": "지혜의 시험에 오신 걸 환영해요. 같은 그림 카드 6쌍을 빠르게 찾아주세요!", "missionType": "memory", "maxScore": 100, "passCode": "2027", "lat": 37.4508, "lng": 127.15285, "virtualAngle": 90, "virtualDistance": 26, "liveTracking": false}, {"id": "npc_3", "order": 3, "name": "리듬 대장 미리암", "role": "박자 미션", "emoji": "🥁", "dialog": "박자에 맞춰 기쁘게! 빛나는 막대가 하늘색 구간을 지날 때 정확히 탭하세요!", "missionType": "rhythm", "maxScore": 100, "passCode": "0316", "lat": 37.45055, "lng": 127.1525, "virtualAngle": 180, "virtualDistance": 22, "liveTracking": false}, {"id": "npc_4", "order": 4, "name": "지혜의 에스더", "role": "스피드 퀴즈", "emoji": "💡", "dialog": "마지막 관문이에요! 5가지 성경·TOV 퀴즈를 빠르게 맞히고 높은 점수를 얻어가세요!", "missionType": "quiz", "maxScore": 100, "passCode": "7777", "lat": 37.4508, "lng": 127.15215, "virtualAngle": 270, "virtualDistance": 30, "liveTracking": false}];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    // Core State
+    let currentMember = null; // { id, name, team }
+    let gameConfig = JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIG));
+    let npcs = JSON.parse(JSON.stringify(DEFAULT_NPCS));
+    let players = [];
+    let activeMissionCleanup = null;
+    let soundOn = true;
+    let audioCtx = null;
+
+    // AR / Tracking State
+    let selectedNpcId = 'npc_1';
+    let trackingMode = 'virtual'; // 'gps' | 'virtual'
+    let userLat = null, userLng = null, gpsAcc = null;
+    let realHeading = 0; // degrees 0=N, clockwise
+    let hasCompassEvent = false;
+    let virtualHeading = 0;
+    let virtualX = 0, virtualY = 0; // meters (East, North) in indoor practice mode
+    let cameraStream = null;
+    let geoWatchId = null;
+    let orientationHandler = null;
+    let unlockedNpcIds = new Set();
+    let rankTab = 'solo';
+
+    // Handle Deep-Link QR URL (?npc=npc_1&code=1004)
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('npc') || urlParams.get('code')) {
+      sessionStorage.setItem('tov_pending_qr', JSON.stringify({
+        npc: urlParams.get('npc') || '',
+        code: urlParams.get('code') || ''
+      }));
+    }
+
+    // ---------- HELPERS ----------
+    function esc(s) {
+      return String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('g-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-3');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100', 'translate-y-0'); el.classList.add('opacity-0', 'translate-y-3'); }, 2400);
+    }
+
+    function playTone(freq = 520, dur = 0.09, type = 'sine', vol = 0.12) {
+      if (!soundOn) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const o = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        o.type = type; o.frequency.value = freq;
+        g.gain.setValueAtTime(vol, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+        o.connect(g); g.connect(audioCtx.destination);
+        o.start(); o.stop(audioCtx.currentTime + dur);
+      } catch (e) {}
+    }
+
+    window.toggleSound = () => {
+      soundOn = !soundOn;
+      document.getElementById('sound-btn').textContent = soundOn ? '🔊' : '🔇';
+      toast(soundOn ? '효과음을 켰습니다.' : '효과음을 껐습니다.');
+    };
+
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth || 430;
+      canvas.height = canvas.offsetHeight || 844;
+      const colors = ['#84CCD3', '#3D8E96', '#FCD34D', '#FB7185', '#34D399', '#FFFFFF'];
+      const parts = Array.from({ length: 85 }, () => ({
+        x: canvas.width / 2 + (Math.random() - 0.5) * 140,
+        y: canvas.height * 0.35,
+        vx: (Math.random() - 0.5) * 11,
+        vy: -Math.random() * 11 - 4,
+        s: Math.random() * 7 + 4,
+        r: Math.random() * Math.PI * 2,
+        vr: (Math.random() - 0.5) * 0.25,
+        c: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let frames = 0;
+      const step = () => {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => {
+          p.vy += 0.3; p.x += p.vx; p.y += p.vy; p.r += p.vr;
+          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r);
+          ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 2, p.s, p.s * 0.65);
+          ctx.restore();
+        });
+        frames++;
+        if (frames < 105) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      };
+      step();
+    }
+
+    window.showView = function (id) {
+      ['gv-loading', 'gv-login', 'gv-lobby', 'gv-ar', 'gv-mission', 'gv-rank'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+      if (id !== 'gv-ar') stopCameraAndSensors();
+      if (id === 'gv-rank') renderRankView();
+      if (id === 'gv-lobby') renderLobby();
+    };
+
+    // Geo math
+    const toRad = d => d * Math.PI / 180;
+    const toDeg = r => r * 180 / Math.PI;
+    function wrapAngle(a) { return ((a + 540) % 360) - 180; }
+    function haversineDist(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const dLat = toRad(lat2 - lat1), dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+    function calcBearing(lat1, lon1, lat2, lon2) {
+      const dLon = toRad(lon2 - lon1);
+      const y = Math.sin(dLon) * Math.cos(toRad(lat2));
+      const x = Math.cos(toRad(lat1)) * Math.sin(toRad(lat2)) - Math.sin(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.cos(dLon);
+      return (toDeg(Math.atan2(y, x)) + 360) % 360;
+    }
+
+    function getNpcPositionInfo(npc) {
+      if (trackingMode === 'gps' && userLat !== null && userLng !== null) {
+        const dist = haversineDist(userLat, userLng, Number(npc.lat), Number(npc.lng));
+        const bearing = calcBearing(userLat, userLng, Number(npc.lat), Number(npc.lng));
+        return { dist, bearing, heading: realHeading };
+      }
+      // Virtual indoor coordinate calculation
+      const vDist = Number(npc.virtualDistance ?? 24);
+      const vAng = Number(npc.virtualAngle ?? 0);
+      const nx = Math.sin(toRad(vAng)) * vDist;
+      const ny = Math.cos(toRad(vAng)) * vDist;
+      const dx = nx - virtualX, dy = ny - virtualY;
+      const dist = Math.hypot(dx, dy);
+      const bearing = (toDeg(Math.atan2(dx, dy)) + 360) % 360;
+      return { dist, bearing, heading: virtualHeading };
+    }
+
+    function missionTypeLabel(t) {
+      return { reaction: '⚡ 순발력 배틀', memory: '🧩 기억력 짝맞추기', rhythm: '🥁 박자 타이밍', quiz: '💡 스피드 퀴즈' }[t] || '🎮 미니게임';
+    }
+
+    function getMyPlayerData() {
+      if (!currentMember) return { totalScore: 0, missions: {}, clearedCount: 0, team: '개인' };
+      const roundId = Number(gameConfig.roundId ?? 1);
+      const found = players.find(p => p.id === currentMember.id);
+      if (!found || Number(found.roundId ?? 1) !== roundId) {
+        return { id: currentMember.id, name: currentMember.name, team: currentMember.team || '개인', roundId, totalScore: 0, missions: {}, clearedCount: 0 };
+      }
+      return found;
+    }
+
+    function getRoundPlayersSorted() {
+      const roundId = Number(gameConfig.roundId ?? 1);
+      return players
+        .filter(p => Number(p.roundId ?? 1) === roundId && (Number(p.totalScore || 0) > 0 || Number(p.clearedCount || 0) > 0))
+        .sort((a, b) => {
+          if ((b.totalScore || 0) !== (a.totalScore || 0)) return (b.totalScore || 0) - (a.totalScore || 0);
+          if ((b.clearedCount || 0) !== (a.clearedCount || 0)) return (b.clearedCount || 0) - (a.clearedCount || 0);
+          const ta = a.finishedAt?.toMillis ? a.finishedAt.toMillis() : (a.updatedAt?.toMillis ? a.updatedAt.toMillis() : Number.MAX_SAFE_INTEGER);
+          const tb = b.finishedAt?.toMillis ? b.finishedAt.toMillis() : (b.updatedAt?.toMillis ? b.updatedAt.toMillis() : Number.MAX_SAFE_INTEGER);
+          return ta - tb;
+        });
+    }
+
+    // ---------- AUTH & FIRESTORE SYNC ----------
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { showView('gv-login'); return; }
+      const memberId = (user.email || '').split('@')[0];
+      try {
+        const snap = await getDoc(doc(db, 'allowed_members', memberId));
+        if ((snap.exists() && snap.data().approved !== false) || memberId === SUPER_ADMIN_ID) {
+          const d = snap.exists() ? snap.data() : { name: '안효근' };
+          currentMember = {
+            id: memberId,
+            name: d.name || user.displayName || '회원',
+            team: localStorage.getItem('tov_party_team') || '개인'
+          };
+          subscribeGameData();
+          showView('gv-lobby');
+          checkPendingQr();
+        } else {
+          showView('gv-login');
+          const err = document.getElementById('g-login-err');
+          err.textContent = '승인된 TOV YOUTH 회원만 게임에 참가할 수 있습니다.';
+          err.classList.remove('hidden');
+        }
+      } catch (e) {
+        console.error(e);
+        showView('gv-login');
+      }
+    });
+
+    window.handleGameLogin = async function (e) {
+      e.preventDefault();
+      const err = document.getElementById('g-login-err');
+      err.classList.add('hidden');
+      const id = document.getElementById('g-login-id').value.replace(/[^0-9]/g, '');
+      const pin = document.getElementById('g-login-pin').value.replace(/[^0-9]/g, '');
+      if (id.length !== 10 || pin.length !== 4) {
+        err.textContent = '아이디 10자리와 PIN 4자리를 입력해 주세요.';
+        err.classList.remove('hidden'); return;
+      }
+      const btn = document.getElementById('g-login-btn');
+      btn.disabled = true; btn.textContent = '로그인 중...';
+      try {
+        await signInWithEmailAndPassword(auth, `${id}@tovyouth.app`, `TOVPIN_${pin}`);
+      } catch (ex) {
+        err.textContent = '아이디 또는 PIN이 올바르지 않습니다.';
+        err.classList.remove('hidden');
+      } finally { btn.disabled = false; btn.textContent = '로그인 & 게임 입장'; }
+    };
+
+    let unsubs = [];
+    function subscribeGameData() {
+      unsubs.forEach(fn => fn && fn());
+      unsubs = [];
+
+      unsubs.push(onSnapshot(doc(db, 'game_config', 'main'), (snap) => {
+        if (snap.exists()) {
+          gameConfig = Object.assign(JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIG)), snap.data());
+          if (!Array.isArray(gameConfig.quizzes) || gameConfig.quizzes.length === 0) {
+            gameConfig.quizzes = JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIG.quizzes));
+          }
+        }
+        renderLobby();
+        if (!document.getElementById('gv-rank').classList.contains('hidden')) renderRankView();
+      }, (e) => console.warn('game_config fallback:', e.message)));
+
+      unsubs.push(onSnapshot(collection(db, 'game_npcs'), (snap) => {
+        if (!snap.empty) {
+          npcs = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.order || 99) - (b.order || 99));
+          if (!npcs.find(n => n.id === selectedNpcId) && npcs[0]) selectedNpcId = npcs[0].id;
+        }
+        renderLobby();
+        if (!document.getElementById('gv-ar').classList.contains('hidden')) updateArHud();
+      }, (e) => console.warn('game_npcs fallback:', e.message)));
+
+      unsubs.push(onSnapshot(collection(db, 'game_players'), (snap) => {
+        players = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        renderLobby();
+        if (!document.getElementById('gv-rank').classList.contains('hidden')) renderRankView();
+        document.getElementById('ar-my-score').textContent = getMyPlayerData().totalScore || 0;
+      }, (e) => console.warn('game_players fallback:', e.message)));
+    }
+
+    function checkPendingQr() {
+      const raw = sessionStorage.getItem('tov_pending_qr');
+      if (!raw) return;
+      sessionStorage.removeItem('tov_pending_qr');
+      try {
+        const { npc, code } = JSON.parse(raw);
+        setTimeout(() => {
+          const matched = npcs.find(n => (npc && n.id === npc) || (code && String(n.passCode) === String(code)));
+          if (matched && (!matched.passCode || String(matched.passCode) === String(code))) {
+            unlockedNpcIds.add(matched.id);
+            toast(`QR 인증 성공! ${matched.name}을(를) 만났어요!`);
+            openNpcEncounter(matched.id);
+          }
+        }, 500);
+      } catch (e) {}
+    }
+
+    // ---------- LOBBY ----------
+    function renderLobby() {
+      if (!currentMember) return;
+      document.getElementById('lobby-game-title').textContent = gameConfig.title || 'TOV PARTY';
+      document.getElementById('lobby-game-sub').textContent = gameConfig.subtitle || '';
+      document.getElementById('lobby-round-num').textContent = gameConfig.roundId || 1;
+      document.getElementById('lobby-my-name').textContent = `${currentMember.name}님`;
+      document.getElementById('lobby-team-select').value = currentMember.team || '개인';
+
+      const statusMap = {
+        lobby: { txt: '대기 중', cls: 'bg-amber-400 text-ink-primary' },
+        playing: { txt: '진행 중', cls: 'bg-emerald-500 text-white' },
+        finished: { txt: '종료 · 시상', cls: 'bg-rose-500 text-white' }
+      };
+      const st = statusMap[gameConfig.status] || statusMap.playing;
+      const badge = document.getElementById('lobby-status-badge');
+      badge.textContent = st.txt;
+      badge.className = `text-[10px] font-extrabold px-2 py-0.5 rounded-full ${st.cls}`;
+
+      const banner = document.getElementById('lobby-state-banner');
+      if (gameConfig.status === 'lobby') {
+        banner.className = 'rounded-2xl p-3.5 border text-xs font-bold bg-amber-50 border-amber-200 text-amber-900';
+        banner.textContent = '⏳ 아직 게임 시작 전(대기 중)이에요. 임원진이 게임을 시작하면 점수가 집계됩니다! (미리 연습 가능)';
+        banner.classList.remove('hidden');
+      } else if (gameConfig.status === 'finished') {
+        banner.className = 'rounded-2xl p-3.5 border text-xs font-bold bg-rose-50 border-rose-200 text-rose-800';
+        banner.textContent = '🎉 이번 라운드가 종료되었습니다! [실시간 순위표]에서 최종 우승 결과를 확인하세요!';
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+
+      const my = getMyPlayerData();
+      const sorted = getRoundPlayersSorted();
+      const myRankIdx = sorted.findIndex(p => p.id === currentMember.id);
+      document.getElementById('lobby-my-score').textContent = my.totalScore || 0;
+      document.getElementById('lobby-my-cleared').textContent = my.clearedCount || 0;
+      document.getElementById('lobby-total-npcs').textContent = npcs.length;
+      document.getElementById('lobby-player-count').textContent = sorted.length;
+      document.getElementById('lobby-player-rank').textContent = myRankIdx >= 0 ? `현재 ${myRankIdx + 1}위` : '미션 도전 전';
+      document.getElementById('ar-my-score').textContent = my.totalScore || 0;
+
+      const listEl = document.getElementById('lobby-npc-list');
+      listEl.innerHTML = npcs.map(npc => {
+        const cleared = my.missions && my.missions[npc.id];
+        const liveTag = npc.liveTracking ? '<span class="text-[9.5px] bg-rose-50 text-rose-600 border border-rose-200 px-1.5 py-0.5 rounded-full font-extrabold">LIVE 이동 중</span>' : '';
+        return `
+          <div class="bg-white border ${cleared ? 'border-tov/60' : 'border-cream-border'} rounded-2xl p-3.5 shadow-card flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl ${cleared ? 'bg-tov-tint' : 'bg-cream-light'} border border-cream-border flex items-center justify-center text-2xl shrink-0">${esc(npc.emoji || '🎯')}</div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <h3 class="text-[13.5px] font-extrabold text-ink-primary">${esc(npc.name)}</h3>
+                  ${liveTag}
+                </div>
+                <p class="text-[11px] font-semibold text-tov-deep">${missionTypeLabel(npc.missionType)} · 최대 ${npc.maxScore || 100}점</p>
+                ${cleared ? `<p class="text-[10.5px] font-bold text-emerald-600 mt-0.5">✓ 클리어 (${cleared.score}점 획득)</p>` : `<p class="text-[10.5px] text-ink-muted mt-0.5">카메라로 찾아서 미션을 받으세요</p>`}
+              </div>
+            </div>
+            <button onclick="openArView('${esc(npc.id)}', 'auto')" class="shrink-0 text-[11px] font-extrabold px-3 py-2 rounded-xl active:scale-95 transition ${
+              cleared ? 'bg-cream text-ink-secondary' : 'bg-tov text-white shadow-sm'
+            }">${cleared ? (gameConfig.allowRetry ? '재도전' : '완료') : '찾기 →'}</button>
+          </div>`;
+      }).join('');
+    }
+
+    window.updateMyTeam = async function (team) {
+      if (!currentMember) return;
+      currentMember.team = team;
+      localStorage.setItem('tov_party_team', team);
+      const my = getMyPlayerData();
+      if (my.clearedCount > 0 || my.totalScore > 0) {
+        try {
+          await setDoc(doc(db, 'game_players', currentMember.id), { team, updatedAt: serverTimestamp() }, { merge: true });
+        } catch (e) {}
+      }
+      toast(`참가 소속이 [${team}]으로 설정되었습니다.`);
+    };
+
+    // ---------- AR CAMERA & RADAR ----------
+    window.openArView = async function (targetId, modeHint) {
+      if (targetId) selectedNpcId = targetId;
+      else if (!selectedNpcId && npcs[0]) selectedNpcId = npcs[0].id;
+
+      if (modeHint === 'virtual') {
+        trackingMode = 'virtual';
+      } else if (modeHint === 'auto') {
+        trackingMode = (navigator.geolocation && window.isSecureContext) ? 'gps' : 'virtual';
+      }
+
+      showView('gv-ar');
+      renderArTargetPills();
+      syncArModeUi();
+      await startCameraStream();
+      if (trackingMode === 'gps') startRealSensors();
+      updateArHud();
+    };
+
+    window.exitArToLobby = () => showView('gv-lobby');
+
+    async function startCameraStream() {
+      const video = document.getElementById('ar-video');
+      const btn = document.getElementById('ar-cam-btn');
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        video.classList.add('hidden');
+        btn.textContent = '📷 카메라 미지원';
+        return;
+      }
+      try {
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = cameraStream;
+        video.classList.remove('hidden');
+        btn.textContent = '📷 카메라 OFF';
+      } catch (err) {
+        video.classList.add('hidden');
+        btn.textContent = '📷 카메라 켜기';
+        toast('카메라 권한이 없어 레이더 배경으로 표시합니다.');
+      }
+    }
+
+    window.toggleCameraStream = async function () {
+      if (cameraStream) {
+        cameraStream.getTracks().forEach(t => t.stop());
+        cameraStream = null;
+        document.getElementById('ar-video').classList.add('hidden');
+        document.getElementById('ar-cam-btn').textContent = '📷 카메라 켜기';
+      } else {
+        await startCameraStream();
+      }
+    };
+
+    function stopCameraAndSensors() {
+      if (cameraStream) { cameraStream.getTracks().forEach(t => t.stop()); cameraStream = null; }
+      if (geoWatchId !== null) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
+      if (orientationHandler) {
+        window.removeEventListener('deviceorientationabsolute', orientationHandler);
+        window.removeEventListener('deviceorientation', orientationHandler);
+        orientationHandler = null;
+      }
+    }
+
+    function syncArModeUi() {
+      const isVirtual = trackingMode === 'virtual';
+      document.getElementById('ar-mode-label').textContent = isVirtual ? '실내·연습 모드' : 'GPS+나침반 AR';
+      document.getElementById('ar-indoor-controls').classList.toggle('hidden', !isVirtual);
+      const needsIosPerm = !isVirtual && typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function' && !hasCompassEvent;
+      document.getElementById('ar-sensor-prompt').classList.toggle('hidden', !needsIosPerm);
+    }
+
+    window.toggleTrackingMode = function () {
+      if (trackingMode === 'gps') {
+        if (geoWatchId !== null) { navigator.geolocation.clearWatch(geoWatchId); geoWatchId = null; }
+        trackingMode = 'virtual';
+        toast('실내·연습 모드로 전환되었습니다. 드래그하거나 버튼으로 회전하세요.');
+      } else {
+        trackingMode = 'gps';
+        startRealSensors();
+        toast('실제 GPS + 나침반 AR 모드로 전환합니다.');
+      }
+      syncArModeUi();
+      updateArHud();
+    };
+
+    window.requestRealSensors = async function () {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        try {
+          const perm = await DeviceOrientationEvent.requestPermission();
+          if (perm === 'granted') toast('나침반 센서가 켜졌습니다!');
+          else toast('나침반 권한이 거부되었습니다. 실내·연습 모드를 이용해 주세요.');
+        } catch (e) {}
+      }
+      startRealSensors();
+      syncArModeUi();
+    };
+
+    function startRealSensors() {
+      // Geolocation
+      if (navigator.geolocation && geoWatchId === null) {
+        geoWatchId = navigator.geolocation.watchPosition((pos) => {
+          userLat = pos.coords.latitude;
+          userLng = pos.coords.longitude;
+          gpsAcc = Math.round(pos.coords.accuracy || 0);
+          updateArHud();
+        }, (err) => {
+          document.getElementById('ar-gps-status').textContent = 'GPS 수신 대기 · 실내 모드 전환 가능';
+        }, { enableHighAccuracy: true, maximumAge: 1500, timeout: 10000 });
+      }
+      // Orientation
+      if (!orientationHandler) {
+        orientationHandler = (e) => {
+          let h = null;
+          if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;
+          else if (typeof e.alpha === 'number') h = (360 - e.alpha) % 360;
+          if (h !== null && !Number.isNaN(h)) {
+            hasCompassEvent = true;
+            realHeading = h;
+            syncArModeUi();
+            updateArHud();
+          }
+        };
+        if ('ondeviceorientationabsolute' in window) {
+          window.addEventListener('deviceorientationabsolute', orientationHandler, true);
+        }
+        window.addEventListener('deviceorientation', orientationHandler, true);
+      }
+    }
+
+    // Touch / Mouse drag rotation for Virtual Indoor Mode
+    let dragStartX = null, dragStartHeading = 0;
+    const touchLayer = document.getElementById('ar-touch-layer');
+    touchLayer.addEventListener('pointerdown', (e) => {
+      if (trackingMode !== 'virtual') return;
+      dragStartX = e.clientX; dragStartHeading = virtualHeading;
+    });
+    touchLayer.addEventListener('pointermove', (e) => {
+      if (trackingMode !== 'virtual' || dragStartX === null) return;
+      const dx = e.clientX - dragStartX;
+      virtualHeading = (dragStartHeading - dx * 0.45 + 360) % 360;
+      updateArHud();
+    });
+    window.addEventListener('pointerup', () => { dragStartX = null; });
+
+    window.rotateVirtualHeading = (deg) => { virtualHeading = (virtualHeading + deg + 360) % 360; updateArHud(); };
+    window.walkVirtualForward = () => {
+      virtualX += Math.sin(toRad(virtualHeading)) * 6;
+      virtualY += Math.cos(toRad(virtualHeading)) * 6;
+      playTone(300, 0.05, 'triangle', 0.08);
+      updateArHud();
+    };
+
+    window.selectArTarget = (id) => { selectedNpcId = id; renderArTargetPills(); updateArHud(); };
+
+    function renderArTargetPills() {
+      const my = getMyPlayerData();
+      document.getElementById('ar-target-pills').innerHTML = npcs.map(n => {
+        const active = n.id === selectedNpcId;
+        const cleared = my.missions && my.missions[n.id];
+        return `<button onclick="selectArTarget('${esc(n.id)}')" class="text-[11px] font-bold px-2.5 py-1 rounded-full shrink-0 transition backdrop-blur-md border ${
+          active ? 'bg-tov text-ink-primary border-white' : cleared ? 'bg-emerald-500/35 text-white border-emerald-300/40' : 'bg-black/45 text-white/90 border-white/20'
+        }">${esc(n.emoji)} ${esc(n.name.split(' ').pop())}${cleared ? ' ✓' : ''}</button>`;
+      }).join('');
+    }
+
+    function updateArHud() {
+      const npc = npcs.find(n => n.id === selectedNpcId) || npcs[0];
+      if (!npc) return;
+
+      const { dist, bearing, heading } = getNpcPositionInfo(npc);
+      const rel = wrapAngle(bearing - heading);
+      const absRel = Math.abs(rel);
+      const revealDist = trackingMode === 'gps' ? Number(gameConfig.revealDistance ?? 18) : 10;
+      const inRange = dist <= revealDist || unlockedNpcIds.has(npc.id);
+      const distText = (trackingMode === 'gps' && userLat === null) ? '--m' : `${Math.round(dist)}m`;
+
+      // Update GPS status line
+      if (trackingMode === 'virtual') {
+        document.getElementById('ar-gps-status').textContent = `실내 가상 · 내 방향 ${Math.round(heading)}° · 도착 반경 ${revealDist}m`;
+      } else {
+        document.getElementById('ar-gps-status').textContent = userLat !== null
+          ? `GPS 오차 ±${gpsAcc}m · 나침반 ${Math.round(heading)}°`
+          : 'GPS 신호 대기 중... (실외 이동 또는 코드 인증)';
+      }
+
+      // Render Compass Tape
+      const tape = document.getElementById('ar-compass-tape');
+      const cardinals = [
+        { deg: 0, lbl: 'N' }, { deg: 45, lbl: 'NE' }, { deg: 90, lbl: 'E' }, { deg: 135, lbl: 'SE' },
+        { deg: 180, lbl: 'S' }, { deg: 225, lbl: 'SW' }, { deg: 270, lbl: 'W' }, { deg: 315, lbl: 'NW' }
+      ];
+      const fovHalf = 65; // +/- 65 deg visible on tape
+      let tapeHtml = '';
+      cardinals.forEach(c => {
+        const d = wrapAngle(c.deg - heading);
+        if (Math.abs(d) <= fovHalf) {
+          const leftPct = 50 + (d / fovHalf) * 50;
+          tapeHtml += `<span class="absolute top-1.5 -translate-x-1/2 text-[10px] font-bold ${c.lbl === 'N' ? 'text-tov' : 'text-white/60'}" style="left:${leftPct}%">${c.lbl}</span>`;
+        }
+      });
+      npcs.forEach(n => {
+        const info = getNpcPositionInfo(n);
+        const d = wrapAngle(info.bearing - heading);
+        if (Math.abs(d) <= fovHalf) {
+          const leftPct = 50 + (d / fovHalf) * 50;
+          const isT = n.id === npc.id;
+          tapeHtml += `<span class="absolute bottom-1 -translate-x-1/2 text-sm ${isT ? 'scale-125 drop-shadow-[0_0_6px_#84CCD3]' : 'opacity-70'}" style="left:${leftPct}%">${esc(n.emoji)}</span>`;
+        }
+      });
+      tape.innerHTML = tapeHtml;
+
+      // Render Center Arrow vs Floating NPC Hologram
+      const arrowWrap = document.getElementById('ar-arrow-wrap');
+      const holo = document.getElementById('ar-npc-hologram');
+      const dirHint = document.getElementById('ar-dir-hint');
+
+      if (absRel <= 24) {
+        arrowWrap.classList.add('hidden');
+        holo.classList.remove('hidden');
+        document.getElementById('ar-holo-emoji').textContent = npc.emoji || '🎯';
+        document.getElementById('ar-holo-name').textContent = npc.name;
+        document.getElementById('ar-holo-dist').textContent = inRange ? `${distText} · 도착! 터치해서 미션 받기` : `${distText} 앞 · 정면 포착!`;
+        dirHint.innerHTML = inRange ? '✨ <span class="text-amber-300">NPC 발견! 아래 버튼 또는 캐릭터를 터치하세요</span>' : '🎯 <span class="text-tov">정면 방향! 앞으로 다가가는 중</span>';
+      } else {
+        arrowWrap.classList.remove('hidden');
+        holo.classList.add('hidden');
+        document.getElementById('ar-arrow-rotator').style.transform = `rotate(${rel}deg)`;
+        document.getElementById('ar-center-dist').textContent = distText;
+        document.getElementById('ar-center-label').textContent = npc.name;
+        const turnTxt = rel > 0 ? `오른쪽으로 ${Math.round(absRel)}° 회전 ▶` : `◀ 왼쪽으로 ${Math.round(absRel)}° 회전`;
+        dirHint.innerHTML = `<span>${turnTxt}</span>`;
+      }
+
+      // Mini Radar Dots
+      const my = getMyPlayerData();
+      const maxRange = trackingMode === 'gps' ? 75 : 40;
+      document.getElementById('ar-minimap-dots').innerHTML = npcs.map(n => {
+        const info = getNpcPositionInfo(n);
+        const r = Math.min(42, (info.dist / maxRange) * 42);
+        const aRad = toRad(info.bearing - heading);
+        const x = 50 + Math.sin(aRad) * r;
+        const y = 50 - Math.cos(aRad) * r;
+        const isT = n.id === npc.id;
+        const cleared = my.missions && my.missions[n.id];
+        return `<span class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
+          isT ? 'w-3.5 h-3.5 bg-tov border-2 border-white shadow-[0_0_8px_#84CCD3] z-20' :
+          cleared ? 'w-2.5 h-2.5 bg-emerald-400' : 'w-2 h-2 bg-amber-300/90'
+        }" style="left:${x}%; top:${y}%"></span>`;
+      }).join('');
+
+      // Action Button
+      const btn = document.getElementById('ar-encounter-btn');
+      const btnTxt = document.getElementById('ar-encounter-btn-txt');
+      if (inRange) {
+        btn.disabled = false;
+        btn.className = 'w-full bg-amber-300 hover:bg-amber-200 text-ink-primary text-sm font-extrabold py-3.5 rounded-2xl shadow-lg active:scale-95 transition flex items-center justify-center gap-1.5';
+        btnTxt.textContent = `${npc.name} 미션 받기!`;
+      } else {
+        btn.disabled = true;
+        btn.className = 'w-full bg-white/20 text-white/75 text-xs font-bold py-3.5 rounded-2xl flex items-center justify-center gap-1.5';
+        btnTxt.textContent = `${distText} 남음 (${revealDist}m 이내 접근)`;
+      }
+    }
+
+    window.tryEncounterTargetNpc = function () {
+      const npc = npcs.find(n => n.id === selectedNpcId);
+      if (!npc) return;
+      const { dist } = getNpcPositionInfo(npc);
+      const revealDist = trackingMode === 'gps' ? Number(gameConfig.revealDistance ?? 18) : 10;
+      if (dist <= revealDist || unlockedNpcIds.has(npc.id)) {
+        unlockedNpcIds.add(npc.id);
+        openNpcEncounter(npc.id);
+      } else {
+        toast(`조금 더 가까이 가거나(${Math.round(dist - revealDist)}m), [코드 인증]을 이용해 주세요!`);
+      }
+    };
+
+    // ---------- NPC CODE CHECK-IN MODAL ----------
+    window.openCodeModal = () => {
+      document.getElementById('input-npc-code').value = '';
+      document.getElementById('npc-code-err').classList.add('hidden');
+      document.getElementById('modal-code').classList.remove('hidden');
+      setTimeout(() => document.getElementById('input-npc-code').focus(), 100);
+    };
+    window.closeCodeModal = () => document.getElementById('modal-code').classList.add('hidden');
+
+    window.submitNpcCode = function (e) {
+      e.preventDefault();
+      const code = document.getElementById('input-npc-code').value.trim();
+      const found = npcs.find(n => String(n.passCode || '').trim() === code);
+      if (!found) {
+        const err = document.getElementById('npc-code-err');
+        err.textContent = '일치하는 NPC 코드가 없습니다. 다시 확인해 주세요.';
+        err.classList.remove('hidden');
+        playTone(180, 0.14, 'sawtooth', 0.1);
+        return;
+      }
+      closeCodeModal();
+      unlockedNpcIds.add(found.id);
+      selectedNpcId = found.id;
+      playTone(660, 0.08); setTimeout(() => playTone(880, 0.12), 90);
+      openNpcEncounter(found.id);
+    };
+
+    // ---------- NPC DIALOGUE & 4 MINI-GAMES ----------
+    let currentMissionNpc = null;
+
+    function openNpcEncounter(npcId) {
+      const npc = npcs.find(n => n.id === npcId);
+      if (!npc) return;
+      currentMissionNpc = npc;
+      if (activeMissionCleanup) { activeMissionCleanup(); activeMissionCleanup = null; }
+
+      const my = getMyPlayerData();
+      const prev = my.missions && my.missions[npc.id];
+      const blockedRetry = prev && gameConfig.allowRetry === false;
+
+      document.getElementById('ms-header-title').textContent = `${npc.emoji} ${npc.name}`;
+      document.getElementById('ms-header-badge').textContent = `최대 ${npc.maxScore || 100}점`;
+
+      const rulesMap = {
+        reaction: '15초 동안 랜덤으로 뜨는 ⭐(+10), ❤️(+15), 💎(+20)을 빠르게 터치하세요! 💣(-15)는 피하세요!',
+        memory: '12장의 카드를 뒤집어 같은 그림 6쌍을 모두 찾으세요. 빠르고 적게 틀릴수록 고득점!',
+        rhythm: '움직이는 막대가 하늘색 구간을 지날 때 정확히 [HIT!] 버튼을 누르세요! 총 5라운드 진행!',
+        quiz: '성경과 TOV YOUTH 관련 5문제를 제한 시간(10초) 안에 빠르게 맞히세요!'
+      };
+
+      document.getElementById('ms-body').innerHTML = `
+        <div class="flex-1 flex flex-col justify-between space-y-5 py-2">
+          <div class="text-center space-y-3 pt-4">
+            <div class="w-28 h-28 mx-auto rounded-full bg-white border-4 border-tov shadow-soft flex items-center justify-center text-6xl float-npc">${esc(npc.emoji)}</div>
+            <div>
+              <span class="inline-block bg-tov-tint text-tov-deep text-[11px] font-extrabold px-3 py-1 rounded-full mb-1">${missionTypeLabel(npc.missionType)}</span>
+              <h2 class="text-2xl font-extrabold text-ink-primary">${esc(npc.name)}</h2>
+            </div>
+            <div class="bg-white border border-cream-border rounded-3xl p-4 shadow-card text-sm font-semibold text-ink-primary leading-relaxed relative">
+              “${esc(npc.dialog || '미션을 시작할 준비가 되었나요?')}”
+            </div>
+            <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 text-xs text-ink-secondary leading-relaxed">
+              <strong class="text-tov-deep block mb-0.5">미션 규칙</strong>
+              ${esc(rulesMap[npc.missionType] || '미션을 완료하고 최고 점수에 도전하세요!')}
+            </div>
+            ${prev ? `<p class="text-xs font-extrabold text-emerald-700 bg-emerald-50 border border-emerald-200 rounded-xl py-2 px-3">이전 최고 기록: ${prev.score}점 ${blockedRetry ? '(재도전 불가)' : '(더 높은 점수에 도전 가능!)'}</p>` : ''}
+          </div>
+          <div class="space-y-2">
+            ${blockedRetry
+              ? `<button onclick="showView('gv-lobby')" class="w-full bg-cream text-ink-primary text-sm font-extrabold py-4 rounded-2xl">다른 NPC 찾으러 가기</button>`
+              : `<button onclick="startSelectedMission()" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-base font-extrabold py-4 rounded-2xl shadow-soft active:scale-95 transition">미션 시작하기! 🚀</button>`}
+          </div>
+        </div>
+      `;
+      showView('gv-mission');
+    }
+
+    window.exitMission = () => {
+      if (activeMissionCleanup) { activeMissionCleanup(); activeMissionCleanup = null; }
+      showView('gv-lobby');
+    };
+
+    window.startSelectedMission = function () {
+      if (!currentMissionNpc) return;
+      if (activeMissionCleanup) { activeMissionCleanup(); activeMissionCleanup = null; }
+      const npc = currentMissionNpc;
+      const t0 = Date.now();
+      if (npc.missionType === 'reaction') runReactionGame(npc, t0);
+      else if (npc.missionType === 'memory') runMemoryGame(npc, t0);
+      else if (npc.missionType === 'rhythm') runRhythmGame(npc, t0);
+      else runQuizGame(npc, t0);
+    };
+
+    // --- MINI-GAME 1: REACTION TAP ---
+    function runReactionGame(npc, t0) {
+      const body = document.getElementById('ms-body');
+      const maxScore = Number(npc.maxScore || 100);
+      let timeLeft = 15, rawScore = 0, combo = 0, ended = false;
+      const cells = Array.from({ length: 12 }, (_, i) => i);
+
+      body.innerHTML = `
+        <div class="space-y-3 flex-1 flex flex-col">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">남은 시간</p><p id="rx-time" class="text-xl font-extrabold text-rose-500">15s</p></div>
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">점수</p><p id="rx-score" class="text-xl font-extrabold text-tov-deep">0</p></div>
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">콤보</p><p id="rx-combo" class="text-xl font-extrabold text-amber-500">0</p></div>
+          </div>
+          <div class="flex-1 bg-white border border-cream-border rounded-3xl p-3 shadow-card grid grid-cols-3 gap-2.5 content-center">
+            ${cells.map(i => `<button id="rx-cell-${i}" class="aspect-square rounded-2xl bg-cream-light border border-cream-border text-4xl flex items-center justify-center active:scale-90 transition"></button>`).join('')}
+          </div>
+          <p class="text-[11px] text-center text-ink-muted font-semibold">⭐ +10 · ❤️ +15 · 💎 +20 · 💣 -15</p>
+        </div>`;
+
+      const pool = [
+        { emoji: '⭐', pts: 10 }, { emoji: '⭐', pts: 10 }, { emoji: '❤️', pts: 15 },
+        { emoji: '💎', pts: 20 }, { emoji: '💣', pts: -15 }
+      ];
+      let activeMap = {};
+
+      function spawn() {
+        if (ended) return;
+        const empty = cells.filter(i => !activeMap[i]);
+        if (empty.length > 0 && Object.keys(activeMap).length < 4) {
+          const idx = empty[Math.floor(Math.random() * empty.length)];
+          const item = pool[Math.floor(Math.random() * pool.length)];
+          activeMap[idx] = item;
+          const el = document.getElementById(`rx-cell-${idx}`);
+          if (el) {
+            el.textContent = item.emoji;
+            el.className = `aspect-square rounded-2xl text-4xl flex items-center justify-center active:scale-90 transition pop-in ${
+              item.pts < 0 ? 'bg-rose-50 border-2 border-rose-300' : 'bg-tov-tint border-2 border-tov'
+            }`;
+            el.onclick = () => {
+              if (!activeMap[idx] || ended) return;
+              const hit = activeMap[idx];
+              delete activeMap[idx];
+              el.textContent = '';
+              el.className = 'aspect-square rounded-2xl bg-cream-light border border-cream-border text-4xl flex items-center justify-center';
+              if (hit.pts > 0) {
+                combo++;
+                rawScore += hit.pts + Math.min(10, combo * 2);
+                playTone(540 + Math.min(combo * 40, 320), 0.06);
+              } else {
+                combo = 0;
+                rawScore = Math.max(0, rawScore + hit.pts);
+                playTone(180, 0.14, 'sawtooth', 0.1);
+              }
+              document.getElementById('rx-score').textContent = rawScore;
+              document.getElementById('rx-combo').textContent = combo;
+            };
+            setTimeout(() => {
+              if (activeMap[idx] === item) {
+                delete activeMap[idx];
+                const c = document.getElementById(`rx-cell-${idx}`);
+                if (c) { c.textContent = ''; c.className = 'aspect-square rounded-2xl bg-cream-light border border-cream-border text-4xl flex items-center justify-center'; }
+              }
+            }, item.pts < 0 ? 1100 : 1250);
+          }
+        }
+      }
+
+      const spawner = setInterval(spawn, 520);
+      const timer = setInterval(() => {
+        timeLeft--;
+        const tEl = document.getElementById('rx-time');
+        if (tEl) tEl.textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) {
+          ended = true; clearInterval(spawner); clearInterval(timer);
+          const finalScore = Math.min(maxScore, Math.max(15, Math.round((rawScore / 260) * maxScore)));
+          finishMission(npc, finalScore, Date.now() - t0, `원점수 ${rawScore}점 · 최대 콤보`);
+        }
+      }, 1000);
+      spawn();
+      activeMissionCleanup = () => { ended = true; clearInterval(spawner); clearInterval(timer); };
+    }
+
+    // --- MINI-GAME 2: MEMORY CARD FLIP ---
+    function runMemoryGame(npc, t0) {
+      const maxScore = Number(npc.maxScore || 100);
+      const icons = ['✝️', '📖', '🕊️', '🙏', '❤️', '🌟'];
+      const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
+      let first = null, lock = false, moves = 0, matched = 0, sec = 0;
+
+      document.getElementById('ms-body').innerHTML = `
+        <div class="space-y-3 flex-1 flex flex-col">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">경과 시간</p><p id="mm-time" class="text-xl font-extrabold text-tov-deep">0s</p></div>
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">시도 횟수</p><p id="mm-moves" class="text-xl font-extrabold text-ink-primary">0</p></div>
+            <div class="bg-white border border-cream-border rounded-2xl py-2.5"><p class="text-[10px] font-bold text-ink-muted">찾은 쌍</p><p id="mm-pairs" class="text-xl font-extrabold text-emerald-600">0/6</p></div>
+          </div>
+          <div id="mm-grid" class="flex-1 grid grid-cols-3 gap-2.5 content-center py-2">
+            ${deck.map((em, i) => `
+              <div class="mem-card aspect-[4/5] cursor-pointer" data-idx="${i}">
+                <div class="mem-inner">
+                  <div class="mem-face bg-gradient-to-br from-tov to-tov-dark text-white text-xl font-extrabold shadow-card border-2 border-white">TOV</div>
+                  <div class="mem-face mem-back bg-white border-2 border-tov text-4xl shadow-card">${em}</div>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`;
+
+      const timer = setInterval(() => {
+        sec++; const t = document.getElementById('mm-time'); if (t) t.textContent = `${sec}s`;
+      }, 1000);
+
+      document.querySelectorAll('#mm-grid .mem-card').forEach(card => {
+        card.onclick = () => {
+          if (lock || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+          card.classList.add('flipped');
+          playTone(480, 0.05);
+          if (!first) { first = card; return; }
+          moves++;
+          document.getElementById('mm-moves').textContent = moves;
+          const a = deck[Number(first.dataset.idx)];
+          const b = deck[Number(card.dataset.idx)];
+          if (a === b) {
+            first.classList.add('matched'); card.classList.add('matched');
+            matched++;
+            document.getElementById('mm-pairs').textContent = `${matched}/6`;
+            playTone(720, 0.1);
+            first = null;
+            if (matched === 6) {
+              clearInterval(timer);
+              const penalty = Math.max(0, (moves - 6) * 4) + Math.max(0, (sec - 12) * 1.2);
+              const score = Math.min(maxScore, Math.max(30, Math.round(maxScore - (penalty / 100) * maxScore)));
+              setTimeout(() => finishMission(npc, score, Date.now() - t0, `${sec}초 · ${moves}회 시도`), 350);
+            }
+          } else {
+            lock = true;
+            playTone(220, 0.08, 'triangle', 0.08);
+            const prev = first; first = null;
+            setTimeout(() => { prev.classList.remove('flipped'); card.classList.remove('flipped'); lock = false; }, 650);
+          }
+        };
+      });
+      activeMissionCleanup = () => clearInterval(timer);
+    }
+
+    // --- MINI-GAME 3: RHYTHM TIMING BAR ---
+    function runRhythmGame(npc, t0) {
+      const maxScore = Number(npc.maxScore || 100);
+      const totalRounds = 5;
+      let round = 1, raw = 0, pos = 0, dir = 1, raf = null, running = true, zoneCenter = 50, zoneHalf = 10, waitingNext = false;
+
+      document.getElementById('ms-body').innerHTML = `
+        <div class="flex-1 flex flex-col justify-between py-4 space-y-5">
+          <div class="grid grid-cols-2 gap-2.5 text-center">
+            <div class="bg-white border border-cream-border rounded-2xl py-3"><p class="text-[10px] font-bold text-ink-muted">라운드</p><p id="rh-round" class="text-2xl font-extrabold text-ink-primary">1 / ${totalRounds}</p></div>
+            <div class="bg-white border border-cream-border rounded-2xl py-3"><p class="text-[10px] font-bold text-ink-muted">누적 점수</p><p id="rh-score" class="text-2xl font-extrabold text-tov-deep">0</p></div>
+          </div>
+
+          <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-card space-y-4 text-center">
+            <p id="rh-judge" class="text-2xl font-extrabold text-tov-deep h-9">준비...</p>
+            <div class="relative w-full h-14 bg-cream rounded-2xl border-2 border-cream-border overflow-hidden">
+              <div id="rh-great-zone" class="absolute top-0 bottom-0 bg-tov/35"></div>
+              <div id="rh-perf-zone" class="absolute top-0 bottom-0 bg-tov-deep/85 border-x-2 border-white"></div>
+              <div id="rh-cursor" class="absolute top-0 bottom-0 w-2.5 -ml-[5px] bg-ink-primary rounded-full shadow-lg"></div>
+            </div>
+            <p class="text-[11px] font-semibold text-ink-muted">진한 하늘색 구간: PERFECT(+20) · 연한 구간: GREAT(+14)</p>
+          </div>
+
+          <button id="rh-hit-btn" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-xl font-extrabold py-7 rounded-3xl shadow-soft active:scale-95 transition">🥁 HIT! (탭하기)</button>
+        </div>`;
+
+      function setupZone() {
+        zoneCenter = 28 + Math.random() * 44;
+        zoneHalf = Math.max(5.5, 9 - (round - 1) * 0.7);
+        const p = document.getElementById('rh-perf-zone');
+        const g = document.getElementById('rh-great-zone');
+        if (p) { p.style.left = `${zoneCenter - zoneHalf}%`; p.style.width = `${zoneHalf * 2}%`; }
+        if (g) { g.style.left = `${zoneCenter - zoneHalf * 2}%`; g.style.width = `${zoneHalf * 4}%`; }
+        const r = document.getElementById('rh-round');
+        if (r) r.textContent = `${round} / ${totalRounds}`;
+      }
+      setupZone();
+
+      let lastTs = performance.now();
+      function loop(ts) {
+        if (!running) return;
+        const dt = Math.min(0.05, (ts - lastTs) / 1000);
+        lastTs = ts;
+        if (!waitingNext) {
+          const speed = 78 + (round - 1) * 20;
+          pos += dir * speed * dt;
+          if (pos >= 100) { pos = 100; dir = -1; }
+          if (pos <= 0) { pos = 0; dir = 1; }
+          const c = document.getElementById('rh-cursor');
+          if (c) c.style.left = `${pos}%`;
+        }
+        raf = requestAnimationFrame(loop);
+      }
+      raf = requestAnimationFrame(loop);
+
+      document.getElementById('rh-hit-btn').onclick = () => {
+        if (!running || waitingNext) return;
+        waitingNext = true;
+        const diff = Math.abs(pos - zoneCenter);
+        let pts = 2, label = 'MISS 😅', clr = 'text-rose-500';
+        if (diff <= zoneHalf) { pts = 20; label = 'PERFECT! ✨ +20'; clr = 'text-tov-deep'; playTone(880, 0.12); }
+        else if (diff <= zoneHalf * 2) { pts = 14; label = 'GREAT! 👍 +14'; clr = 'text-emerald-600'; playTone(660, 0.1); }
+        else if (diff <= zoneHalf * 3.1) { pts = 8; label = 'GOOD +8'; clr = 'text-amber-500'; playTone(440, 0.08); }
+        else { playTone(190, 0.15, 'sawtooth', 0.09); }
+        raw += pts;
+        const j = document.getElementById('rh-judge');
+        if (j) { j.textContent = label; j.className = `text-2xl font-extrabold h-9 pop-in ${clr}`; }
+        const s = document.getElementById('rh-score');
+        if (s) s.textContent = raw;
+
+        setTimeout(() => {
+          if (!running) return;
+          if (round >= totalRounds) {
+            running = false;
+            const score = Math.min(maxScore, Math.round((raw / 100) * maxScore));
+            finishMission(npc, score, Date.now() - t0, `원점수 ${raw}/100`);
+          } else {
+            round++; pos = 0; dir = 1; waitingNext = false;
+            const j2 = document.getElementById('rh-judge');
+            if (j2) { j2.textContent = '다음 박자!'; j2.className = 'text-xl font-extrabold h-9 text-ink-muted'; }
+            setupZone();
+          }
+        }, 650);
+      };
+
+      activeMissionCleanup = () => { running = false; if (raf) cancelAnimationFrame(raf); };
+    }
+
+    // --- MINI-GAME 4: SPEED QUIZ ---
+    function runQuizGame(npc, t0) {
+      const maxScore = Number(npc.maxScore || 100);
+      const qList = (gameConfig.quizzes && gameConfig.quizzes.length > 0 ? gameConfig.quizzes : DEFAULT_GAME_CONFIG.quizzes).slice(0, 5);
+      let idx = 0, correctCnt = 0, raw = 0, timer = null, timeLeft = 10, locked = false;
+
+      function renderQ() {
+        const q = qList[idx];
+        timeLeft = 10; locked = false;
+        document.getElementById('ms-body').innerHTML = `
+          <div class="space-y-4 flex-1 flex flex-col justify-between py-2">
+            <div class="space-y-3">
+              <div class="flex items-center justify-between text-xs font-bold">
+                <span class="bg-tov-tint text-tov-deep px-3 py-1 rounded-full">문제 ${idx + 1} / ${qList.length}</span>
+                <span id="qz-time" class="text-rose-500 font-extrabold">⏱ 10초</span>
+              </div>
+              <div class="w-full h-2 bg-cream rounded-full overflow-hidden">
+                <div id="qz-bar" class="h-full bg-tov transition-all duration-1000" style="width:100%"></div>
+              </div>
+              <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-card min-h-[120px] flex items-center justify-center text-center">
+                <p class="text-[15.5px] font-extrabold text-ink-primary leading-relaxed">${esc(q.q)}</p>
+              </div>
+              <div class="space-y-2.5 pt-1">
+                ${(q.options || []).map((opt, oi) => `
+                  <button id="qz-opt-${oi}" class="w-full bg-white hover:bg-tov-tint/40 border-2 border-cream-border text-ink-primary text-sm font-bold py-3.5 px-4 rounded-2xl text-left flex items-center gap-3 active:scale-[0.98] transition">
+                    <span class="w-6 h-6 rounded-full bg-cream text-ink-secondary text-xs font-extrabold flex items-center justify-center shrink-0">${oi + 1}</span>
+                    <span>${esc(opt)}</span>
+                  </button>`).join('')}
+              </div>
+            </div>
+            <p class="text-[11px] font-semibold text-ink-muted text-center">정답률: ${correctCnt}/${idx} · 현재 획득 ${Math.round(raw)}</p>
+          </div>`;
+
+        (q.options || []).forEach((_, oi) => {
+          document.getElementById(`qz-opt-${oi}`).onclick = () => answer(oi);
+        });
+
+        clearInterval(timer);
+        timer = setInterval(() => {
+          timeLeft--;
+          const t = document.getElementById('qz-time');
+          const b = document.getElementById('qz-bar');
+          if (t) t.textContent = `⏱ ${timeLeft}초`;
+          if (b) b.style.width = `${(timeLeft / 10) * 100}%`;
+          if (timeLeft <= 0) answer(-1);
+        }, 1000);
+      }
+
+      function answer(picked) {
+        if (locked) return;
+        locked = true; clearInterval(timer);
+        const q = qList[idx];
+        const correct = Number(q.answer);
+        if (picked === correct) {
+          correctCnt++;
+          raw += 14 + Math.max(0, timeLeft * 0.6); // up to 20 per question
+          playTone(760, 0.12);
+          document.getElementById(`qz-opt-${picked}`).className = 'w-full bg-emerald-50 border-2 border-emerald-500 text-emerald-800 text-sm font-extrabold py-3.5 px-4 rounded-2xl text-left flex items-center gap-3';
+        } else {
+          playTone(180, 0.15, 'sawtooth', 0.09);
+          if (picked >= 0) document.getElementById(`qz-opt-${picked}`).className = 'w-full bg-rose-50 border-2 border-rose-400 text-rose-700 text-sm font-bold py-3.5 px-4 rounded-2xl text-left flex items-center gap-3';
+          const rightEl = document.getElementById(`qz-opt-${correct}`);
+          if (rightEl) rightEl.className = 'w-full bg-emerald-50 border-2 border-emerald-500 text-emerald-800 text-sm font-extrabold py-3.5 px-4 rounded-2xl text-left flex items-center gap-3';
+        }
+        setTimeout(() => {
+          idx++;
+          if (idx >= qList.length) {
+            const score = Math.min(maxScore, Math.round((raw / (qList.length * 20)) * maxScore));
+            finishMission(npc, score, Date.now() - t0, `${qList.length}문제 중 ${correctCnt}개 정답`);
+          } else renderQ();
+        }, 850);
+      }
+
+      renderQ();
+      activeMissionCleanup = () => clearInterval(timer);
+    }
+
+    // ---------- FINISH & SAVE SCORE TO FIRESTORE ----------
+    async function finishMission(npc, earnedScore, elapsedMs, summaryTxt) {
+      if (activeMissionCleanup) { activeMissionCleanup(); activeMissionCleanup = null; }
+      playTone(523, 0.08); setTimeout(() => playTone(659, 0.08), 80); setTimeout(() => playTone(784, 0.16), 160);
+      fireConfetti();
+
+      const my = getMyPlayerData();
+      const missions = Object.assign({}, my.missions || {});
+      const prevScore = missions[npc.id] ? Number(missions[npc.id].score || 0) : null;
+      const isNewBest = prevScore === null || earnedScore > prevScore;
+
+      if (gameConfig.status === 'playing' || !prevScore) {
+        missions[npc.id] = {
+          score: isNewBest ? earnedScore : prevScore,
+          elapsedMs,
+          clearedAt: new Date().toISOString()
+        };
+      }
+
+      const clearedCount = Object.keys(missions).length;
+      const totalScore = Object.values(missions).reduce((acc, m) => acc + Number(m.score || 0), 0);
+      const isAllCleared = clearedCount >= npcs.length;
+
+      let saveMsg = '점수가 실시간 순위표에 반영되었어요!';
+      if (gameConfig.status !== 'playing') {
+        saveMsg = '현재 [연습/대기] 상태여서 공식 점수 집계 전입니다.';
+      } else {
+        try {
+          const payload = {
+            memberId: currentMember.id,
+            name: currentMember.name,
+            team: currentMember.team || '개인',
+            roundId: Number(gameConfig.roundId ?? 1),
+            missions,
+            clearedCount,
+            totalScore,
+            updatedAt: serverTimestamp()
+          };
+          if (isAllCleared && !my.finishedAt) payload.finishedAt = serverTimestamp();
+          await setDoc(doc(db, 'game_players', currentMember.id), payload, { merge: true });
+        } catch (err) {
+          console.error('Score save failed:', err);
+          saveMsg = '⚠️ 서버 저장 오류: Firestore 보안 규칙을 확인해 주세요.';
+        }
+      }
+
+      document.getElementById('ms-body').innerHTML = `
+        <div class="flex-1 flex flex-col justify-between py-6 text-center space-y-5">
+          <div class="space-y-3 pop-in">
+            <div class="text-6xl">${isAllCleared ? '🏆' : '🎉'}</div>
+            <h2 class="text-2xl font-extrabold text-ink-primary">${isAllCleared ? '전체 미션 올클리어!' : '미션 클리어!'}</h2>
+            <p class="text-xs font-semibold text-ink-secondary">${esc(npc.name)} · ${esc(summaryTxt)}</p>
+            <div class="bg-white border-2 border-tov rounded-3xl p-6 shadow-soft space-y-1">
+              <p class="text-xs font-bold text-tov-deep">${isNewBest ? '✨ NEW BEST!' : '이번 획득 점수'}</p>
+              <p class="text-5xl font-extrabold text-ink-primary">${earnedScore}<span class="text-base font-bold text-ink-muted ml-1">점</span></p>
+              ${prevScore !== null && !isNewBest ? `<p class="text-[11px] font-semibold text-ink-muted pt-1">내 최고 기록(${prevScore}점)이 유지됩니다</p>` : ''}
+            </div>
+            <div class="bg-tov-tint/70 border border-tov/30 rounded-2xl p-3 text-xs font-bold text-tov-deep">${esc(saveMsg)}</div>
+          </div>
+          <div class="space-y-2.5">
+            <button onclick="openRankView()" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-sm font-extrabold py-4 rounded-2xl shadow-soft active:scale-95 transition">🏆 실시간 순위표 확인하기</button>
+            <button onclick="showView('gv-lobby')" class="w-full bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-sm font-extrabold py-3.5 rounded-2xl active:scale-95 transition">다른 NPC 찾으러 가기</button>
+          </div>
+        </div>`;
+    }
+
+    // ---------- RANKING & PODIUM ----------
+    window.openRankView = () => showView('gv-rank');
+
+    window.switchRankTab = function (tab) {
+      rankTab = tab;
+      document.getElementById('rank-tab-solo').className = tab === 'solo' ? 'bg-tov text-white text-xs font-bold py-2 rounded-xl transition' : 'text-ink-secondary text-xs font-bold py-2 rounded-xl transition';
+      document.getElementById('rank-tab-team').className = tab === 'team' ? 'bg-tov text-white text-xs font-bold py-2 rounded-xl transition' : 'text-ink-secondary text-xs font-bold py-2 rounded-xl transition';
+      renderRankView();
+    };
+
+    function renderRankView() {
+      const sorted = getRoundPlayersSorted();
+      const winnerBanner = document.getElementById('rank-winner-banner');
+
+      let entries = [];
+      if (rankTab === 'solo') {
+        entries = sorted.map(p => ({
+          id: p.id,
+          name: p.name || '회원',
+          sub: p.team && p.team !== '개인' ? p.team : '개인전',
+          progress: `${p.clearedCount || 0}/${npcs.length}`,
+          score: Number(p.totalScore || 0),
+          isMe: currentMember && p.id === currentMember.id
+        }));
+      } else {
+        const teamMap = {};
+        sorted.forEach(p => {
+          const t = p.team || '개인';
+          if (!teamMap[t]) teamMap[t] = { name: t, score: 0, members: 0, cleared: 0 };
+          teamMap[t].score += Number(p.totalScore || 0);
+          teamMap[t].members++;
+          teamMap[t].cleared += Number(p.clearedCount || 0);
+        });
+        entries = Object.values(teamMap).sort((a, b) => b.score - a.score).map(t => ({
+          id: t.name,
+          name: t.name,
+          sub: `${t.members}명 합산`,
+          progress: `${t.cleared}미션`,
+          score: t.score,
+          isMe: currentMember && currentMember.team === t.name
+        }));
+      }
+
+      if (gameConfig.status === 'finished' && entries.length > 0) {
+        winnerBanner.classList.remove('hidden');
+        document.getElementById('rank-winner-text').textContent = `1위 ${entries[0].name} (${entries[0].score}점) 👑`;
+      } else {
+        winnerBanner.classList.add('hidden');
+      }
+
+      document.getElementById('rank-total-count').textContent = `총 ${entries.length}${rankTab === 'solo' ? '명' : '팀'}`;
+
+      // Podium (2nd - 1st - 3rd)
+      const p1 = entries[0], p2 = entries[1], p3 = entries[2];
+      const slot = (item, place, hCls, medal, bg) => item ? `
+        <div class="flex flex-col items-center text-center">
+          <span class="text-2xl mb-1">${medal}</span>
+          <p class="text-xs font-extrabold text-ink-primary truncate w-full">${esc(item.name)}</p>
+          <p class="text-[11px] font-bold text-tov-deep mb-1.5">${item.score}P</p>
+          <div class="w-full ${hCls} ${bg} rounded-t-2xl flex items-center justify-center font-extrabold text-sm shadow-inner">${place}위</div>
+        </div>` : `<div></div>`;
+      document.getElementById('rank-podium').innerHTML = entries.length === 0
+        ? ''
+        : `${slot(p2, 2, 'h-20', '🥈', 'bg-slate-200 text-slate-700')}${slot(p1, 1, 'h-28', '🥇', 'bg-amber-300 text-amber-950')}${slot(p3, 3, 'h-16', '🥉', 'bg-orange-200 text-orange-900')}`;
+
+      document.getElementById('rank-list').innerHTML = entries.length === 0
+        ? '<p class="text-xs text-ink-muted text-center py-8">아직 점수를 등록한 참가자가 없어요.<br/>첫 번째 1위의 주인공이 되어보세요!</p>'
+        : entries.map((en, i) => `
+          <div class="py-2.5 flex items-center justify-between gap-2 ${en.isMe ? 'bg-tov-tint/60 -mx-2 px-2 rounded-xl' : ''}">
+            <div class="flex items-center gap-3 min-w-0">
+              <span class="w-6 text-center text-sm font-extrabold ${i === 0 ? 'text-amber-500' : i === 1 ? 'text-slate-500' : i === 2 ? 'text-orange-500' : 'text-ink-muted'}">${i + 1}</span>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-ink-primary truncate">${esc(en.name)} ${en.isMe ? '<span class="text-[10px] text-tov-deep">(나)</span>' : ''}</p>
+                <p class="text-[10.5px] text-ink-muted">${esc(en.sub)} · ${esc(en.progress)}</p>
+              </div>
+            </div>
+            <span class="text-sm font-extrabold text-tov-deep shrink-0">${en.score.toLocaleString()} P</span>
+          </div>`).join('');
+    }
+  </script>
+</body>
+</html>
