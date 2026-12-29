@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>TOV YOUTH 통합 매니저</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] },
+          colors: {
+            cream: { DEFAULT: '#F5F1E3', light: '#FDFBF5', border: '#E8E2D0' },
+            tov: { DEFAULT: '#84CCD3', dark: '#5BAFB8', deep: '#3D8E96', tint: '#E4F4F6' },
+            ink: { primary: '#232F34', secondary: '#5F6F75', muted: '#8D9B9F' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { background-color: #F5F1E3; color: #232F34; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .inp { width: 100%; background: #FDFBF5; border: 1px solid #E8E2D0; border-radius: 0.75rem; padding: 0.55rem 0.75rem; font-size: 0.8125rem; color: #232F34; transition: all .15s; }
+    .inp:focus { outline: none; border-color: #84CCD3; box-shadow: 0 0 0 3px rgba(132, 204, 211, 0.2); background: #fff; }
+    .lbl { display: block; font-size: 0.72rem; font-weight: 700; color: #5F6F75; margin-bottom: 0.3rem; }
+    .card { background: #fff; border: 1px solid #E8E2D0; border-radius: 1.25rem; padding: 1.25rem; box-shadow: 0 2px 10px -2px rgba(35,47,52,0.04); }
+  </style>
+</head>
+<body class="min-h-screen">
+
+  <!-- LOADING -->
+  <div id="view-loading" class="min-h-screen flex flex-col items-center justify-center p-6 text-center">
+    <div class="w-10 h-10 border-4 border-tov/30 border-t-tov rounded-full animate-spin mb-4"></div>
+    <p class="text-sm font-bold text-ink-primary">관리자 권한을 확인하는 중...</p>
+  </div>
+
+  <!-- ADMIN LOGIN -->
+  <div id="view-login" class="hidden min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-md space-y-5">
+      <div class="text-center">
+        <div class="inline-flex items-center gap-1.5 mb-1">
+          <span class="text-2xl font-extrabold tracking-tight">TOV YOUTH</span>
+          <span class="text-xs font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full">MANAGER</span>
+        </div>
+        <p class="text-xs text-ink-secondary mt-1">청년부 임원 전용 통합 관리 프로그램입니다.</p>
+      </div>
+
+      <div class="card space-y-4">
+        <form onsubmit="handleAdminLogin(event)" class="space-y-3.5">
+          <div>
+            <label class="lbl">관리자 아이디 (생년월일 6자리 + 폰 뒷 4자리)</label>
+            <input id="admin-login-id" type="text" inputmode="numeric" maxlength="10" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="예: 0212096227" class="inp font-semibold tracking-wider" />
+          </div>
+          <div>
+            <label class="lbl">개인 PIN (숫자 4자리)</label>
+            <input id="admin-login-pin" type="password" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="숫자 4자리" class="inp font-bold tracking-[0.35em]" />
+          </div>
+          <p id="admin-login-err" class="hidden text-xs font-semibold text-red-500 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
+          <button id="admin-login-btn" type="submit" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-sm font-bold py-3 rounded-xl shadow-sm transition">관리자 로그인</button>
+        </form>
+        <div class="pt-3 border-t border-cream-border flex items-center justify-between text-[11.5px] text-ink-muted">
+          <span>일반 회원은 앱 페이지를 이용해 주세요.</span>
+          <a href="./index.html" class="font-bold text-tov-deep hover:underline">앱으로 돌아가기 →</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ACCESS DENIED (NON-ADMIN) -->
+  <div id="view-denied" class="hidden min-h-screen flex items-center justify-center p-5">
+    <div class="w-full max-w-md card text-center space-y-4">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-red-50 text-red-500 flex items-center justify-center text-2xl">🔒</div>
+      <div>
+        <h2 class="text-lg font-extrabold">관리자 권한이 없습니다</h2>
+        <p class="text-xs text-ink-secondary mt-1">현재 계정(<span id="denied-id-label" class="font-bold"></span>)에는 관리자 권한이 설정되어 있지 않습니다.</p>
+      </div>
+      <div class="flex gap-2">
+        <a href="./index.html" class="flex-1 bg-tov-tint text-tov-deep text-xs font-bold py-3 rounded-xl">회원 앱으로 이동</a>
+        <button onclick="handleAdminLogout()" class="flex-1 bg-cream text-ink-secondary text-xs font-bold py-3 rounded-xl">로그아웃</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MANAGER SHELL -->
+  <div id="view-manager" class="hidden min-h-screen flex flex-col">
+    <!-- Top Sticky Bar -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-cream-border shadow-sm">
+      <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg font-extrabold tracking-tight text-ink-primary">TOV YOUTH</span>
+          <span class="text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full">MANAGER</span>
+          <span id="save-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">● 동기화됨</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="btn-save-all" onclick="saveAllContent()" class="bg-tov-deep hover:bg-[#2F757C] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition flex items-center gap-1.5">
+            <span>💾</span><span>저장 & 앱 즉시 반영</span>
+          </button>
+          <a href="./index.html" target="_blank" class="bg-cream-light hover:bg-cream border border-cream-border text-ink-primary text-xs font-bold px-3 py-2.5 rounded-xl transition">앱 보기 ↗</a>
+          <button onclick="handleAdminLogout()" class="bg-white hover:bg-red-50 border border-cream-border text-ink-secondary hover:text-red-600 text-xs font-bold px-3 py-2.5 rounded-xl transition">로그아웃</button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <div class="max-w-5xl mx-auto px-4 pb-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <button onclick="switchMgrTab('home')" data-mtab="home" class="mtab-btn bg-tov text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">🏠 홈 · 대표행사</button>
+        <button onclick="switchMgrTab('bulletin')" data-mtab="bulletin" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📖 주보 전체</button>
+        <button onclick="switchMgrTab('notices')" data-mtab="notices" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📢 광고 (TOV NEWS)</button>
+        <button onclick="switchMgrTab('events')" data-mtab="events" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">✨ 이벤트</button>
+        <button onclick="switchMgrTab('members')" data-mtab="members" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5">
+          <span>👥 회원 · 승인 관리</span>
+          <span id="pending-count-pill" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
+        </button>
+        <button onclick="switchMgrTab('backup')" data-mtab="backup" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">⚙️ 초기화 · 백업</button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6 pb-24 space-y-5">
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 1: 홈 & 대표행사                                   -->
+      <!-- ========================================================= -->
+      <section id="mtab-home" class="mtab-pane space-y-5">
+        <div class="card space-y-4">
+          <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>홈 상단 배너 & 월 표기</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="md:col-span-2">
+              <label class="lbl">알림 배너 문구</label>
+              <input id="f-home-bannerText" type="text" class="inp" oninput="onHomeChange()" />
+            </div>
+            <div>
+              <label class="lbl">행사 요약 우측 월 라벨</label>
+              <input id="f-home-sectionMonthLabel" type="text" class="inp" placeholder="예: 2027년 1월" oninput="onHomeChange()" />
+            </div>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-bold text-ink-primary cursor-pointer">
+            <input id="f-home-showBanner" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+            <span>홈 상단 알림 배너 표시하기</span>
+          </label>
+        </div>
+
+        <div class="card space-y-4">
+          <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>대표 행사 히어로 카드</h2>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+            <div><label class="lbl">좌측 상태 배지</label><input id="f-hero-badge" type="text" class="inp" placeholder="예: D-24 · 신청 중" oninput="onHomeChange()" /></div>
+            <div><label class="lbl">우측 태그 라벨</label><input id="f-hero-tag" type="text" class="inp" placeholder="예: 대표 행사" oninput="onHomeChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">행사 제목</label><input id="f-hero-title" type="text" class="inp font-bold" oninput="onHomeChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">일시 및 장소</label><input id="f-hero-datePlace" type="text" class="inp" oninput="onHomeChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">한줄 요약 문구</label><input id="f-hero-summary" type="text" class="inp" oninput="onHomeChange()" /></div>
+            <div><label class="lbl">네이버 지도 URL (선택)</label><input id="f-hero-naverMapUrl" type="url" class="inp" placeholder="https://naver.me/..." oninput="onHomeChange()" /></div>
+            <div><label class="lbl">카카오맵 URL (선택)</label><input id="f-hero-kakaoMapUrl" type="url" class="inp" placeholder="https://place.map.kakao.com/..." oninput="onHomeChange()" /></div>
+          </div>
+          <div class="pt-3 border-t border-cream-border space-y-3">
+            <p class="text-xs font-extrabold text-tov-deep">[자세히 보기] 팝업 상세 정보</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div><label class="lbl">참가비</label><input id="f-hero-modalFee" type="text" class="inp" oninput="onHomeChange()" /></div>
+              <div><label class="lbl">집결 안내</label><input id="f-hero-modalMeetup" type="text" class="inp" oninput="onHomeChange()" /></div>
+              <div><label class="lbl">준비물</label><input id="f-hero-modalItems" type="text" class="inp" oninput="onHomeChange()" /></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card space-y-4">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>이벤트 탭 AR 미션 티저 카드</h2>
+            <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+              <input id="f-ar-visible" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+              <span>카드 노출</span>
+            </label>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div><label class="lbl">배지</label><input id="f-ar-badge" type="text" class="inp" oninput="onHomeChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">제목</label><input id="f-ar-title" type="text" class="inp" oninput="onHomeChange()" /></div>
+            <div class="md:col-span-3"><label class="lbl">설명 문구</label><textarea id="f-ar-description" rows="2" class="inp" oninput="onHomeChange()"></textarea></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 2: 주보 전체                                       -->
+      <!-- ========================================================= -->
+      <section id="mtab-bulletin" class="mtab-pane hidden space-y-5">
+        <!-- 주보 기본 정보 + 아카이브 -->
+        <div class="card space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>이번 주 주보 헤더 & 보관함</h2>
+            <button onclick="archiveCurrentBulletin()" class="bg-tov-tint hover:bg-tov/25 text-tov-deep text-xs font-bold px-3 py-2 rounded-xl border border-tov/30 transition">
+              📦 현재 주보를 지난 주보에 보관
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div><label class="lbl">주보 주차 제목</label><input id="f-bul-weekTitle" type="text" class="inp font-bold" oninput="onBulletinMetaChange()" /></div>
+            <div><label class="lbl">예배순서 상단 안내 문구</label><input id="f-bul-startNote" type="text" class="inp" oninput="onBulletinMetaChange()" /></div>
+            <div><label class="lbl">홈 화면 예배안내 부가 문구</label><input id="f-bul-homeSub" type="text" class="inp" oninput="onBulletinMetaChange()" /></div>
+          </div>
+          <div id="archive-list-wrap" class="pt-3 border-t border-cream-border space-y-2"></div>
+        </div>
+
+        <!-- 1. TOV를 위한 기도 -->
+        <div class="card space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>1. TOV를 위한 기도</h3>
+            <button onclick="addPrayer()" class="bg-tov-tint text-tov-deep text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-tov/25">+ 기도제목 추가</button>
+          </div>
+          <div id="ed-prayers-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 2. 예배순서 -->
+        <div class="card space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>2. 예배순서</h3>
+              <p class="text-[11px] text-ink-muted mt-0.5">'강조'에 체크한 항목(말씀증거)과 성경봉독 내용이 홈 화면에도 자동 반영됩니다.</p>
+            </div>
+            <button onclick="addOrderRow()" class="bg-tov-tint text-tov-deep text-xs font-bold px-3 py-1.5 rounded-lg hover:bg-tov/25">+ 순서 추가</button>
+          </div>
+          <div id="ed-order-list" class="space-y-2"></div>
+        </div>
+
+        <!-- 3. 예배위원 -->
+        <div class="card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>3. 예배위원</h3>
+            <div class="flex items-center gap-2">
+              <input id="f-com-monthLabel" type="text" class="inp !w-32 text-center font-bold" placeholder="예: 2027년 1월" oninput="onCommitteeMonthChange()" />
+              <button onclick="addCommitteeWeek()" class="bg-tov-tint text-tov-deep text-xs font-bold px-2.5 py-2 rounded-lg">+ 주차 추가</button>
+              <button onclick="removeCommitteeWeek()" class="bg-cream text-ink-secondary text-xs font-bold px-2.5 py-2 rounded-lg">- 끝 주차 삭제</button>
+            </div>
+          </div>
+          <div id="ed-committee-table" class="overflow-x-auto"></div>
+        </div>
+
+        <!-- 4. 생일자 / 새신자 -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-7 card space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>4-1. 월별 생일자 관리</h3>
+              <button onclick="addBirthdayPerson()" class="bg-tov-tint text-tov-deep text-xs font-bold px-3 py-1.5 rounded-lg">+ 생일자 추가</button>
+            </div>
+            <div id="ed-bday-months" class="grid grid-cols-6 sm:grid-cols-12 gap-1"></div>
+            <div id="ed-bday-list" class="space-y-2 pt-1"></div>
+          </div>
+
+          <div class="lg:col-span-5 card space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>4-2. 새신자 (환영해요)</h3>
+              <button onclick="addNewcomer()" class="bg-tov-tint text-tov-deep text-xs font-bold px-3 py-1.5 rounded-lg">+ 새신자 추가</button>
+            </div>
+            <div id="ed-newcomer-list" class="space-y-2"></div>
+            <div class="pt-2 border-t border-cream-border">
+              <label class="lbl">하단 환영 문구</label>
+              <input id="f-bul-newcomerMsg" type="text" class="inp" oninput="onBulletinMetaChange()" />
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. 예물드림 -->
+        <div class="card space-y-4">
+          <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>5. 예물드림 (온라인 계좌 & 헌금 명단)</h3>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div><label class="lbl">은행</label><input id="f-off-bank" type="text" class="inp" oninput="onOfferingChange()" /></div>
+            <div><label class="lbl">예금주</label><input id="f-off-holder" type="text" class="inp" oninput="onOfferingChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">계좌번호</label><input id="f-off-account" type="text" class="inp font-bold" oninput="onOfferingChange()" /></div>
+            <div class="md:col-span-4"><label class="lbl">입금 안내 문구</label><input id="f-off-note" type="text" class="inp" oninput="onOfferingChange()" /></div>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2 border-t border-cream-border">
+            <div><label class="lbl">감사헌금</label><input id="f-off-thanks" type="text" class="inp" placeholder="쉼표로 구분 입력" oninput="onOfferingChange()" /></div>
+            <div><label class="lbl">선교헌금 (국내)</label><input id="f-off-missionDomestic" type="text" class="inp" oninput="onOfferingChange()" /></div>
+            <div><label class="lbl">선교헌금 (해외)</label><input id="f-off-missionOverseas" type="text" class="inp" oninput="onOfferingChange()" /></div>
+            <div class="md:col-span-2"><label class="lbl">주일헌금</label><textarea id="f-off-sunday" rows="2" class="inp" oninput="onOfferingChange()"></textarea></div>
+          </div>
+        </div>
+
+        <!-- 6. 섬기는 이들 -->
+        <div class="card space-y-4">
+          <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>6. 섬기는 이들</h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-tov-deep">교역자 · 부장</span>
+                <button onclick="addServerRow('pastors')" class="text-[11px] font-bold bg-white border border-cream-border px-2 py-1 rounded-lg">+ 추가</button>
+              </div>
+              <div id="ed-srv-pastors" class="space-y-2"></div>
+            </div>
+            <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-tov-deep">청년회 임원진</span>
+                <button onclick="addServerRow('officers')" class="text-[11px] font-bold bg-white border border-cream-border px-2 py-1 rounded-lg">+ 추가</button>
+              </div>
+              <div id="ed-srv-officers" class="space-y-2"></div>
+            </div>
+            <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-tov-deep">사역팀 · 목자</span>
+                <button onclick="addServerRow('teams')" class="text-[11px] font-bold bg-white border border-cream-border px-2 py-1 rounded-lg">+ 추가</button>
+              </div>
+              <div id="ed-srv-teams" class="space-y-2"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 3: 광고 (TOV NEWS)                                 -->
+      <!-- ========================================================= -->
+      <section id="mtab-notices" class="mtab-pane hidden space-y-4">
+        <div class="card space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>청년부 광고 (TOV NEWS)</h2>
+              <p class="text-xs text-ink-muted mt-0.5">상위 3개 광고는 홈 화면 '최근 광고'에 자동으로 표시됩니다.</p>
+            </div>
+            <button onclick="addNotice()" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ 새 광고 추가</button>
+          </div>
+          <div id="ed-notices-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 4: 이벤트                                          -->
+      <!-- ========================================================= -->
+      <section id="mtab-events" class="mtab-pane hidden space-y-4">
+        <div class="card space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>이벤트 · 주요 일정 관리</h2>
+              <p class="text-xs text-ink-muted mt-0.5">'홈 노출'에 체크된 일정이 홈 화면 주요 일정 리스트에 표시됩니다.</p>
+            </div>
+            <button onclick="addEventItem()" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-2 rounded-xl">+ 새 이벤트 추가</button>
+          </div>
+          <div id="ed-events-list" class="space-y-3"></div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 5: 회원 · 승인 관리                                -->
+      <!-- ========================================================= -->
+      <section id="mtab-members" class="mtab-pane hidden space-y-5">
+        <!-- Pending Requests -->
+        <div class="card space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-amber-400 rounded-full"></span>가입 승인 대기 목록</h2>
+              <p class="text-xs text-ink-muted mt-0.5">회원이 앱에서 최초 PIN 등록을 신청하면 이곳에 표시됩니다.</p>
+            </div>
+            <button onclick="loadMembersData()" class="bg-cream hover:bg-cream-border/50 text-ink-primary text-xs font-bold px-3 py-1.5 rounded-lg">↻ 새로고침</button>
+          </div>
+          <div id="mgr-pending-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Add Member Form -->
+        <div class="card space-y-3">
+          <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>신규 회원 개별 추가 (또는 정보 덮어쓰기)</h3>
+          <form onsubmit="handleAddMember(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+            <div class="sm:col-span-3">
+              <label class="lbl">아이디 (10자리 숫자)</label>
+              <input id="new-mem-id" type="text" maxlength="10" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="0205121234" class="inp font-mono font-semibold" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="lbl">이름</label>
+              <input id="new-mem-name" type="text" required placeholder="홍길동" class="inp" />
+            </div>
+            <div class="sm:col-span-3">
+              <label class="lbl">역할 / 목장</label>
+              <input id="new-mem-role" type="text" value="청년부 멤버" class="inp" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-ink-primary pb-2 cursor-pointer">
+                <input id="new-mem-admin" type="checkbox" class="w-4 h-4 accent-tov-deep" />
+                <span>관리자 권한</span>
+              </label>
+            </div>
+            <div class="sm:col-span-2">
+              <button type="submit" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold py-2.5 rounded-xl">회원 등록</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Registered Members List -->
+        <div class="card space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold flex items-center gap-2">
+                <span class="w-1.5 h-4 bg-tov rounded-full"></span>등록된 회원 명단 (<span id="mgr-members-count">0</span>명)
+              </h3>
+            </div>
+            <input id="mgr-member-search" type="text" placeholder="이름, 아이디, 역할 검색..." oninput="renderMembersTable()" class="inp !w-full sm:!w-60" />
+          </div>
+          <div class="overflow-x-auto border border-cream-border rounded-xl">
+            <table class="w-full text-xs text-left">
+              <thead class="bg-cream-light text-ink-secondary border-b border-cream-border">
+                <tr>
+                  <th class="py-2.5 px-3">이름</th>
+                  <th class="py-2.5 px-3">아이디</th>
+                  <th class="py-2.5 px-3">역할/소속</th>
+                  <th class="py-2.5 px-3 text-center">포인트</th>
+                  <th class="py-2.5 px-3 text-center">권한/상태</th>
+                  <th class="py-2.5 px-3 text-right">관리</th>
+                </tr>
+              </thead>
+              <tbody id="mgr-members-tbody" class="divide-y divide-cream-border/70"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- MGR TAB 6: 초기화 · 백업                                   -->
+      <!-- ========================================================= -->
+      <section id="mtab-backup" class="mtab-pane hidden space-y-4">
+        <div class="card space-y-4">
+          <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>데이터 동기화 & 백업</h2>
+          <p class="text-xs text-ink-secondary leading-relaxed">
+            모든 콘텐츠(홈, 주보, 광고, 이벤트)는 Firestore의 <code>app_content/main</code> 문서에 저장되며, 저장 즉시 모든 회원의 화면에 실시간 반영됩니다.
+          </p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button onclick="reloadFromFirestore()" class="bg-cream-light hover:bg-cream border border-cream-border text-ink-primary text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition">
+              <p class="font-extrabold">🔄 서버 데이터 다시 불러오기</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">저장하지 않은 편집 내용을 취소하고 Firestore에서 다시 가져옵니다.</p>
+            </button>
+            <button onclick="resetToDefaults()" class="bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition">
+              <p class="font-extrabold">⚡ 기본 데이터 불러오기 (초기 세팅용)</p>
+              <p class="text-[11px] text-amber-800/80 mt-0.5">최신 주보·광고·12개월 생일자 기본값을 편집기에 채웁니다.</p>
+            </button>
+            <button onclick="exportBackupJson()" class="bg-tov-tint hover:bg-tov/25 border border-tov/40 text-tov-deep text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition">
+              <p class="font-extrabold">⬇️ 전체 백업 파일 다운로드 (.json)</p>
+              <p class="text-[11px] text-tov-deep/80 mt-0.5">현재 설정된 모든 주보/광고/일정 데이터를 파일로 보관합니다.</p>
+            </button>
+            <label class="bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition cursor-pointer block">
+              <p class="font-extrabold">⬆️ 백업 파일 불러오기 (.json)</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">이전에 저장해둔 JSON 백업 파일로 복원합니다.</p>
+              <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Member Edit Modal -->
+  <div id="member-edit-modal" class="hidden fixed inset-0 z-50 bg-ink-primary/45 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white border border-cream-border rounded-3xl p-5 w-full max-w-md shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold">회원 정보 수정</h3>
+        <button onclick="closeMemberModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary">✕</button>
+      </div>
+      <form onsubmit="saveMemberEdit(event)" class="space-y-3">
+        <div><label class="lbl">로그인 아이디</label><input id="edit-mem-id" type="text" readonly class="inp bg-cream font-mono font-bold text-ink-secondary" /></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">이름</label><input id="edit-mem-name" type="text" required class="inp" /></div>
+          <div><label class="lbl">역할 / 목장</label><input id="edit-mem-role" type="text" class="inp" /></div>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">보유 포인트 (P)</label><input id="edit-mem-points" type="number" class="inp" /></div>
+          <div><label class="lbl">보유 아이템 (개)</label><input id="edit-mem-items" type="number" class="inp" /></div>
+        </div>
+        <div class="flex items-center gap-5 pt-1">
+          <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+            <input id="edit-mem-approved" type="checkbox" class="w-4 h-4 accent-tov-deep" /><span>앱 입장 승인</span>
+          </label>
+          <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+            <input id="edit-mem-admin" type="checkbox" class="w-4 h-4 accent-tov-deep" /><span>임원 관리자 권한</span>
+          </label>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold py-3 rounded-xl">수정 저장</button>
+          <button type="button" onclick="closeMemberModal()" class="px-5 bg-cream text-ink-secondary text-xs font-bold py-3 rounded-xl">취소</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="mgr-toast" class="pointer-events-none opacity-0 translate-y-3 transition-all duration-300 fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-ink-primary/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
+      authDomain: "tov-youth.firebaseapp.com",
+      projectId: "tov-youth",
+      storageBucket: "tov-youth.firebasestorage.app",
+      messagingSenderId: "978304410250",
+      appId: "1:978304410250:web:86d7ee8c23aba41a688373",
+      measurementId: "G-MHQDV1SWVM"
+    };
+
+    const SUPER_ADMIN_ID = "0212096227";
+    const DEFAULT_APP_DATA = {"home": {"showBanner": true, "bannerText": "알림 켜면 예배·모임 1시간 전에 알려드려요", "sectionMonthLabel": "2027년 1월", "heroEvent": {"badge": "D-24 · 신청 중", "tag": "대표 행사", "title": "2027 TOV 동계 수련회", "datePlace": "01/22 (금) ~ 01/24 (일) · 가평 힐링 수양관", "summary": "회비 5만원 (선착순 얼리버드 4만원) · 함께 예배하고 쉬어가는 2박 3일", "naverMapUrl": "", "kakaoMapUrl": "", "modalFee": "50,000원 (1/10까지 얼리버드 40,000원)", "modalMeetup": "1/22(금) 오후 6:30 교회 1층 로비", "modalItems": "성경책, 세면도구, 편한 옷, 개인 텀블러"}}, "bulletin": {"weekTitle": "2026년 12월 넷째 주 주보", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "고동현 청년", "highlight": false}, {"title": "성경봉독", "detail": "디모데후서 1:3-7", "leader": "최준호 청년", "highlight": false}, {"title": "말씀증거", "detail": "아직 뜯지 않은 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "송다운 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2027년 1월", "weeks": ["1주", "2주", "3주", "4주", "5주"], "prayer": ["김종웅", "송예지", "이유경", "김예빈", "조현석"], "scripture": ["송다운", "김미현", "장수종", "최준호", "고현정"], "offering": ["박주늬", "안효근", "김동석", "최승주", "전지영"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 고동현", "missionDomestic": "이요셉, 김규희", "missionOverseas": "이요셉, 김규희", "sunday": "장건희, 송예지, 김예빈, 고현정, 송다운, 이요셉, 이건영, 김종웅, 김규희, 김미현, 김모세"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송예지 · 김미현"}, {"role": "새가족부", "names": "박주늬 · 최승주"}]}}, "bulletinArchives": [], "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "공지", "title": "2027 TOV청년회 카카오톡 채널이 개설되었습니다.", "sub": "친구 추가 후 카톡 보내주세요!!", "hasCopyAccount": false}, {"category": "일정", "title": "오늘 예배 후 사랑의 핫팩 나눔 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음주 예배 후 신입생 환영회 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "2027 첫 금요모임은 1/8(금)에 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음 월례회 및 생일 파티는 1/10(주일) 예배 후에 예정되어 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "1/4(월) ~ 1/8(금) 새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/8(금) 새벽기도는 청년회가 함께 예배하고 축복기도 받아요!", "hasCopyAccount": false}, {"category": "모집", "title": "2027 성경통독학교를 모집합니다.", "sub": "선착순이니 빠른 신청 바랍니다.", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 김종웅 · 성경봉독 : 송다운 · 헌금위원 : 박주늬", "hasCopyAccount": false}], "events": [{"id": 101, "dday": "12/31", "title": "송구영신예배", "date": "12/31 (수) 오후 10:30", "place": "2층 본당", "showOnHome": false, "homeMonth": "12월", "homeDay": "31"}, {"id": 102, "dday": "1/4~8", "title": "새해 특별새벽기도 & 신년 기도회", "date": "01/04 (월) ~ 01/08 (금)", "place": "1/8(금) 청년회 함께 예배", "showOnHome": true, "homeMonth": "1월", "homeDay": "08"}, {"id": 103, "dday": "1/10", "title": "월례회 및 생일 파티", "date": "01/10 (주일) 예배 후", "place": "청년부실", "showOnHome": true, "homeMonth": "1월", "homeDay": "10"}, {"id": 104, "dday": "D-24", "title": "2027 TOV 동계 수련회", "date": "01/22 (금) ~ 01/24 (일)", "place": "가평 힐링 수양관", "showOnHome": false, "homeMonth": "1월", "homeDay": "22"}], "arTeaser": {"visible": true, "badge": "Coming Soon", "title": "TOV AR 미션 & 미니게임 (준비 중)", "description": "카메라로 실시간 NPC 위치를 추적하고, 현장에서 만나 미니게임을 클리어하면 포인트와 특별 아이템을 획득할 수 있는 기능이 곧 오픈됩니다!"}};
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let state = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+    let selectedBdayMonth = new Date().getMonth() + 1;
+    let membersCache = [];
+    let pendingCache = [];
+    let hasUnsaved = false;
+    let currentAdminId = "";
+
+    function esc(str) {
+      return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function deepMerge(base, override) {
+      if (!override || typeof override !== 'object') return JSON.parse(JSON.stringify(base));
+      if (Array.isArray(base)) return Array.isArray(override) ? JSON.parse(JSON.stringify(override)) : JSON.parse(JSON.stringify(base));
+      const result = JSON.parse(JSON.stringify(base));
+      Object.keys(override).forEach(k => {
+        if (override[k] !== undefined && override[k] !== null) {
+          if (typeof base[k] === 'object' && base[k] !== null && !Array.isArray(base[k]) && typeof override[k] === 'object' && !Array.isArray(override[k])) {
+            result[k] = deepMerge(base[k], override[k]);
+          } else {
+            result[k] = JSON.parse(JSON.stringify(override[k]));
+          }
+        }
+      });
+      return result;
+    }
+
+    let toastTimer = null;
+    function toast(msg) {
+      const el = document.getElementById('mgr-toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'translate-y-3');
+      el.classList.add('opacity-100', 'translate-y-0');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { el.classList.remove('opacity-100', 'translate-y-0'); el.classList.add('opacity-0', 'translate-y-3'); }, 2600);
+    }
+
+    function markDirty(dirty = true) {
+      hasUnsaved = dirty;
+      const b = document.getElementById('save-status-badge');
+      if (dirty) {
+        b.textContent = '● 변경사항 있음 (저장 필요)';
+        b.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-50 text-amber-700 border border-amber-300';
+      } else {
+        b.textContent = '● 동기화됨';
+        b.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200';
+      }
+    }
+
+    function showView(id) {
+      ['view-loading', 'view-login', 'view-denied', 'view-manager'].forEach(v => {
+        document.getElementById(v).classList.toggle('hidden', v !== id);
+      });
+    }
+
+    // ---------- AUTH ----------
+    onAuthStateChanged(auth, async (user) => {
+      if (!user) { showView('view-login'); return; }
+      showView('view-loading');
+      const memberId = (user.email || '').split('@')[0];
+      currentAdminId = memberId;
+      try {
+        let isAdmin = memberId === SUPER_ADMIN_ID;
+        if (!isAdmin) {
+          const snap = await getDoc(doc(db, 'allowed_members', memberId));
+          if (snap.exists() && snap.data().isAdmin === true && snap.data().approved !== false) isAdmin = true;
+        }
+        if (isAdmin) {
+          await loadContentFromFirestore();
+          await loadMembersData();
+          showView('view-manager');
+        } else {
+          document.getElementById('denied-id-label').textContent = memberId;
+          showView('view-denied');
+        }
+      } catch (e) {
+        console.error(e);
+        showView('view-login');
+        const err = document.getElementById('admin-login-err');
+        err.textContent = '권한 확인 중 오류: Firestore 보안 규칙을 확인해 주세요.';
+        err.classList.remove('hidden');
+      }
+    });
+
+    window.handleAdminLogin = async function (e) {
+      e.preventDefault();
+      const err = document.getElementById('admin-login-err');
+      err.classList.add('hidden');
+      const id = document.getElementById('admin-login-id').value.replace(/[^0-9]/g, '');
+      const pin = document.getElementById('admin-login-pin').value.replace(/[^0-9]/g, '');
+      if (id.length !== 10 || pin.length !== 4) {
+        err.textContent = '아이디 10자리와 PIN 4자리를 정확히 입력해 주세요.';
+        err.classList.remove('hidden'); return;
+      }
+      const btn = document.getElementById('admin-login-btn');
+      btn.disabled = true; btn.textContent = '로그인 중...';
+      try {
+        await signInWithEmailAndPassword(auth, `${id}@tovyouth.app`, `TOVPIN_${pin}`);
+      } catch (ex) {
+        err.textContent = '로그인 실패: 아이디 또는 PIN을 확인해 주세요.';
+        err.classList.remove('hidden');
+      } finally { btn.disabled = false; btn.textContent = '관리자 로그인'; }
+    };
+
+    window.handleAdminLogout = async function () {
+      await signOut(auth);
+      showView('view-login');
+      toast('로그아웃되었습니다.');
+    };
+
+    // ---------- TAB SWITCH ----------
+    window.switchMgrTab = function (tab) {
+      document.querySelectorAll('.mtab-pane').forEach(p => p.classList.add('hidden'));
+      document.getElementById('mtab-' + tab).classList.remove('hidden');
+      document.querySelectorAll('.mtab-btn').forEach(btn => {
+        const active = btn.getAttribute('data-mtab') === tab;
+        btn.className = active
+          ? 'mtab-btn bg-tov text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5'
+          : 'mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5';
+      });
+    };
+
+    // ---------- LOAD & SAVE FIRESTORE CONTENT ----------
+    async function loadContentFromFirestore() {
+      try {
+        const snap = await getDoc(doc(db, 'app_content', 'main'));
+        state = snap.exists() ? deepMerge(DEFAULT_APP_DATA, snap.data()) : JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+        renderAllEditors();
+        markDirty(!snap.exists());
+        if (!snap.exists()) toast('아직 서버에 초기 데이터가 없습니다. [저장 & 앱 즉시 반영]을 눌러 초기화하세요!');
+      } catch (err) {
+        console.error(err);
+        toast('콘텐츠 불러오기 실패: ' + err.message);
+      }
+    }
+
+    window.reloadFromFirestore = async function () {
+      if (hasUnsaved && !confirm('저장하지 않은 변경사항이 사라집니다. 서버에서 다시 불러올까요?')) return;
+      await loadContentFromFirestore();
+      toast('Firestore에서 최신 데이터를 불러왔습니다.');
+    };
+
+    window.saveAllContent = async function () {
+      const btn = document.getElementById('btn-save-all');
+      btn.disabled = true; btn.innerHTML = '<span>⏳</span><span>저장 중...</span>';
+      try {
+        const payload = JSON.parse(JSON.stringify(state));
+        payload.updatedAt = serverTimestamp();
+        payload.updatedBy = currentAdminId;
+        await setDoc(doc(db, 'app_content', 'main'), payload);
+        markDirty(false);
+        toast('✅ 저장 완료! 모든 회원의 앱에 즉시 반영되었습니다.');
+      } catch (err) {
+        console.error(err);
+        alert('저장 실패: ' + err.message + '\nFirestore 보안 규칙에 app_content 쓰기 권한이 있는지 확인해 주세요.');
+      } finally {
+        btn.disabled = false; btn.innerHTML = '<span>💾</span><span>저장 & 앱 즉시 반영</span>';
+      }
+    };
+
+    window.resetToDefaults = function () {
+      if (!confirm('편집기 내용을 기본 주보/광고/생일자 데이터로 초기화할까요? ([저장]을 눌러야 서버에 반영됩니다)')) return;
+      state = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
+      renderAllEditors();
+      markDirty(true);
+      toast('기본 데이터를 불러왔습니다. 상단 [저장] 버튼을 눌러 반영하세요.');
+    };
+
+    window.exportBackupJson = function () {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `TOV_YOUTH_백업_${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast('백업 파일을 다운로드했습니다.');
+    };
+
+    window.importBackupJson = function (e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          state = deepMerge(DEFAULT_APP_DATA, parsed);
+          renderAllEditors();
+          markDirty(true);
+          toast('백업 파일을 불러왔습니다. [저장 & 앱 즉시 반영]을 눌러 적용하세요.');
+        } catch (err) { alert('올바른 JSON 백업 파일이 아닙니다.'); }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
+    // ---------- RENDER ALL EDITORS ----------
+    function renderAllEditors() {
+      renderHomeEditor();
+      renderBulletinEditor();
+      renderNoticesEditor();
+      renderEventsEditor();
+    }
+
+    // --- 1. HOME EDITOR ---
+    function renderHomeEditor() {
+      const h = state.home;
+      const hero = h.heroEvent;
+      const ar = state.arTeaser;
+      document.getElementById('f-home-bannerText').value = h.bannerText || '';
+      document.getElementById('f-home-sectionMonthLabel').value = h.sectionMonthLabel || '';
+      document.getElementById('f-home-showBanner').checked = h.showBanner !== false;
+
+      document.getElementById('f-hero-badge').value = hero.badge || '';
+      document.getElementById('f-hero-tag').value = hero.tag || '';
+      document.getElementById('f-hero-title').value = hero.title || '';
+      document.getElementById('f-hero-datePlace').value = hero.datePlace || '';
+      document.getElementById('f-hero-summary').value = hero.summary || '';
+      document.getElementById('f-hero-naverMapUrl').value = hero.naverMapUrl || '';
+      document.getElementById('f-hero-kakaoMapUrl').value = hero.kakaoMapUrl || '';
+      document.getElementById('f-hero-modalFee').value = hero.modalFee || '';
+      document.getElementById('f-hero-modalMeetup').value = hero.modalMeetup || '';
+      document.getElementById('f-hero-modalItems').value = hero.modalItems || '';
+
+      document.getElementById('f-ar-visible').checked = ar.visible !== false;
+      document.getElementById('f-ar-badge').value = ar.badge || '';
+      document.getElementById('f-ar-title').value = ar.title || '';
+      document.getElementById('f-ar-description').value = ar.description || '';
+    }
+
+    window.onHomeChange = function () {
+      state.home.bannerText = document.getElementById('f-home-bannerText').value;
+      state.home.sectionMonthLabel = document.getElementById('f-home-sectionMonthLabel').value;
+      state.home.showBanner = document.getElementById('f-home-showBanner').checked;
+
+      const hero = state.home.heroEvent;
+      hero.badge = document.getElementById('f-hero-badge').value;
+      hero.tag = document.getElementById('f-hero-tag').value;
+      hero.title = document.getElementById('f-hero-title').value;
+      hero.datePlace = document.getElementById('f-hero-datePlace').value;
+      hero.summary = document.getElementById('f-hero-summary').value;
+      hero.naverMapUrl = document.getElementById('f-hero-naverMapUrl').value;
+      hero.kakaoMapUrl = document.getElementById('f-hero-kakaoMapUrl').value;
+      hero.modalFee = document.getElementById('f-hero-modalFee').value;
+      hero.modalMeetup = document.getElementById('f-hero-modalMeetup').value;
+      hero.modalItems = document.getElementById('f-hero-modalItems').value;
+
+      state.arTeaser.visible = document.getElementById('f-ar-visible').checked;
+      state.arTeaser.badge = document.getElementById('f-ar-badge').value;
+      state.arTeaser.title = document.getElementById('f-ar-title').value;
+      state.arTeaser.description = document.getElementById('f-ar-description').value;
+      markDirty(true);
+    };
+
+    // --- 2. BULLETIN EDITOR ---
+    function renderBulletinEditor() {
+      const b = state.bulletin;
+      document.getElementById('f-bul-weekTitle').value = b.weekTitle || '';
+      document.getElementById('f-bul-startNote').value = b.worshipStartNote || '';
+      document.getElementById('f-bul-homeSub').value = b.homeWorshipSub || '';
+      document.getElementById('f-bul-newcomerMsg').value = b.newcomerMessage || '';
+      document.getElementById('f-com-monthLabel').value = (b.committee && b.committee.monthLabel) || '';
+
+      const off = b.offering || {};
+      document.getElementById('f-off-bank').value = off.bank || '';
+      document.getElementById('f-off-holder').value = off.holder || '';
+      document.getElementById('f-off-account').value = off.account || '';
+      document.getElementById('f-off-note').value = off.note || '';
+      document.getElementById('f-off-thanks').value = off.thanks || '';
+      document.getElementById('f-off-missionDomestic').value = off.missionDomestic || '';
+      document.getElementById('f-off-missionOverseas').value = off.missionOverseas || '';
+      document.getElementById('f-off-sunday').value = off.sunday || '';
+
+      renderArchivesList();
+      renderPrayersEditor();
+      renderOrderEditor();
+      renderCommitteeEditor();
+      renderBirthdayEditor();
+      renderNewcomersEditor();
+      renderServersEditor();
+    }
+
+    window.onBulletinMetaChange = function () {
+      state.bulletin.weekTitle = document.getElementById('f-bul-weekTitle').value;
+      state.bulletin.worshipStartNote = document.getElementById('f-bul-startNote').value;
+      state.bulletin.homeWorshipSub = document.getElementById('f-bul-homeSub').value;
+      state.bulletin.newcomerMessage = document.getElementById('f-bul-newcomerMsg').value;
+      markDirty(true);
+    };
+
+    window.onOfferingChange = function () {
+      const off = state.bulletin.offering;
+      off.bank = document.getElementById('f-off-bank').value;
+      off.holder = document.getElementById('f-off-holder').value;
+      off.account = document.getElementById('f-off-account').value;
+      off.note = document.getElementById('f-off-note').value;
+      off.thanks = document.getElementById('f-off-thanks').value;
+      off.missionDomestic = document.getElementById('f-off-missionDomestic').value;
+      off.missionOverseas = document.getElementById('f-off-missionOverseas').value;
+      off.sunday = document.getElementById('f-off-sunday').value;
+      markDirty(true);
+    };
+
+    // Archives
+    function renderArchivesList() {
+      const list = state.bulletinArchives || [];
+      const wrap = document.getElementById('archive-list-wrap');
+      if (list.length === 0) {
+        wrap.innerHTML = '<p class="text-[11.5px] text-ink-muted">보관된 지난 주보가 없습니다. 주보를 새로 갱신하기 전에 [보관] 버튼을 누르면 회원 앱에서 화살표로 지난 주보도 볼 수 있습니다.</p>';
+        return;
+      }
+      wrap.innerHTML = `<p class="text-xs font-bold text-ink-secondary">보관된 지난 주보 (${list.length}건)</p>
+        <div class="flex flex-wrap gap-2">${list.map((arc, i) => `
+          <div class="inline-flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-1.5 text-xs">
+            <span class="font-bold">${esc(arc.weekTitle)}</span>
+            <button onclick="restoreArchive(${i})" class="text-tov-deep font-bold hover:underline">불러오기</button>
+            <button onclick="deleteArchive(${i})" class="text-red-500 font-bold">✕</button>
+          </div>`).join('')}</div>`;
+    }
+    window.archiveCurrentBulletin = function () {
+      state.bulletinArchives = state.bulletinArchives || [];
+      const copy = JSON.parse(JSON.stringify(state.bulletin));
+      state.bulletinArchives.push(copy);
+      renderArchivesList();
+      markDirty(true);
+      toast(`'${copy.weekTitle}'을(를) 지난 주보 보관함에 추가했습니다.`);
+    };
+    window.restoreArchive = function (i) {
+      if (!confirm('선택한 지난 주보 내용을 현재 편집창으로 불러올까요?')) return;
+      state.bulletin = JSON.parse(JSON.stringify(state.bulletinArchives[i]));
+      renderBulletinEditor();
+      markDirty(true);
+    };
+    window.deleteArchive = function (i) {
+      state.bulletinArchives.splice(i, 1);
+      renderArchivesList();
+      markDirty(true);
+    };
+
+    // Prayers
+    function renderPrayersEditor() {
+      const list = state.bulletin.prayers || [];
+      document.getElementById('ed-prayers-list').innerHTML = list.map((p, i) => `
+        <div class="flex items-center gap-2">
+          <span class="w-6 h-6 rounded-full bg-tov-tint text-tov-deep text-xs font-extrabold flex items-center justify-center shrink-0">${i + 1}</span>
+          <input type="text" value="${esc(p)}" oninput="updatePrayer(${i}, this.value)" class="inp flex-1" />
+          <button onclick="movePrayer(${i}, -1)" class="px-2 py-1.5 bg-cream rounded-lg text-xs">↑</button>
+          <button onclick="movePrayer(${i}, 1)" class="px-2 py-1.5 bg-cream rounded-lg text-xs">↓</button>
+          <button onclick="removePrayer(${i})" class="px-2 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-bold">삭제</button>
+        </div>`).join('');
+    }
+    window.updatePrayer = (i, v) => { state.bulletin.prayers[i] = v; markDirty(true); };
+    window.addPrayer = () => { state.bulletin.prayers.push(''); renderPrayersEditor(); markDirty(true); };
+    window.removePrayer = (i) => { state.bulletin.prayers.splice(i, 1); renderPrayersEditor(); markDirty(true); };
+    window.movePrayer = (i, d) => { moveArr(state.bulletin.prayers, i, d); renderPrayersEditor(); markDirty(true); };
+
+    // Order
+    function renderOrderEditor() {
+      const list = state.bulletin.order || [];
+      document.getElementById('ed-order-list').innerHTML = list.map((o, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-cream-light/70 border border-cream-border rounded-xl p-2">
+          <div class="col-span-4 sm:col-span-3"><input type="text" value="${esc(o.title)}" placeholder="순서명" oninput="updateOrder(${i},'title',this.value)" class="inp font-bold" /></div>
+          <div class="col-span-8 sm:col-span-4"><input type="text" value="${esc(o.detail)}" placeholder="본문 또는 설교제목 (선택)" oninput="updateOrder(${i},'detail',this.value)" class="inp" /></div>
+          <div class="col-span-5 sm:col-span-2"><input type="text" value="${esc(o.leader)}" placeholder="담당자" oninput="updateOrder(${i},'leader',this.value)" class="inp" /></div>
+          <div class="col-span-7 sm:col-span-3 flex items-center justify-end gap-1.5">
+            <label class="inline-flex items-center gap-1 text-[11px] font-bold text-tov-deep cursor-pointer mr-1">
+              <input type="checkbox" ${o.highlight ? 'checked' : ''} onchange="updateOrder(${i},'highlight',this.checked)" class="accent-tov-deep" />강조
+            </label>
+            <button onclick="moveOrder(${i},-1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↑</button>
+            <button onclick="moveOrder(${i},1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↓</button>
+            <button onclick="removeOrder(${i})" class="px-2 py-1 bg-red-50 text-red-500 rounded-lg text-xs font-bold">✕</button>
+          </div>
+        </div>`).join('');
+    }
+    window.updateOrder = (i, k, v) => { state.bulletin.order[i][k] = v; markDirty(true); };
+    window.addOrderRow = () => { state.bulletin.order.push({ title: '', detail: '', leader: '', highlight: false }); renderOrderEditor(); markDirty(true); };
+    window.removeOrder = (i) => { state.bulletin.order.splice(i, 1); renderOrderEditor(); markDirty(true); };
+    window.moveOrder = (i, d) => { moveArr(state.bulletin.order, i, d); renderOrderEditor(); markDirty(true); };
+
+    // Committee
+    window.onCommitteeMonthChange = () => { state.bulletin.committee.monthLabel = document.getElementById('f-com-monthLabel').value; markDirty(true); };
+    function renderCommitteeEditor() {
+      const c = state.bulletin.committee;
+      const weeks = c.weeks || [];
+      const rowHtml = (label, key) => `
+        <tr>
+          <td class="p-1.5 font-bold bg-cream-light text-ink-secondary text-xs w-20 text-center border border-cream-border">${label}</td>
+          ${weeks.map((_, i) => `<td class="p-1 border border-cream-border"><input type="text" value="${esc((c[key]||[])[i]||'')}" oninput="updateCommittee('${key}',${i},this.value)" class="inp text-center !py-1.5" /></td>`).join('')}
+        </tr>`;
+      document.getElementById('ed-committee-table').innerHTML = `
+        <table class="w-full border-collapse min-w-[460px]">
+          <thead>
+            <tr>
+              <th class="p-1.5 bg-cream text-xs font-bold border border-cream-border">구분</th>
+              ${weeks.map((w, i) => `<th class="p-1 bg-cream border border-cream-border"><input type="text" value="${esc(w)}" oninput="updateCommittee('weeks',${i},this.value)" class="inp text-center font-bold !py-1 !bg-white" /></th>`).join('')}
+            </tr>
+          </thead>
+          <tbody>
+            ${rowHtml('대표기도', 'prayer')}
+            ${rowHtml('성경봉독', 'scripture')}
+            ${rowHtml('헌금위원', 'offering')}
+          </tbody>
+        </table>`;
+    }
+    window.updateCommittee = (k, i, v) => { state.bulletin.committee[k][i] = v; markDirty(true); };
+    window.addCommitteeWeek = () => {
+      const c = state.bulletin.committee;
+      c.weeks.push(`${c.weeks.length + 1}주`);
+      c.prayer.push(''); c.scripture.push(''); c.offering.push('');
+      renderCommitteeEditor(); markDirty(true);
+    };
+    window.removeCommitteeWeek = () => {
+      const c = state.bulletin.committee;
+      if (c.weeks.length <= 1) return;
+      c.weeks.pop(); c.prayer.pop(); c.scripture.pop(); c.offering.pop();
+      renderCommitteeEditor(); markDirty(true);
+    };
+
+    // Birthdays
+    function renderBirthdayEditor() {
+      document.getElementById('ed-bday-months').innerHTML = Array.from({ length: 12 }, (_, idx) => {
+        const m = idx + 1;
+        const active = m === selectedBdayMonth;
+        return `<button onclick="selectBdayMonth(${m})" class="py-1.5 rounded-lg text-[11px] font-bold transition ${active ? 'bg-tov text-white shadow-sm' : 'bg-cream-light text-ink-secondary border border-cream-border'}">${m}월</button>`;
+      }).join('');
+
+      const key = String(selectedBdayMonth);
+      const list = state.bulletin.birthdays[key] || [];
+      document.getElementById('ed-bday-list').innerHTML = list.length === 0
+        ? `<p class="text-xs text-ink-muted text-center py-4">${selectedBdayMonth}월 생일자가 없습니다.</p>`
+        : list.map((p, i) => `
+          <div class="flex items-center gap-2">
+            <input type="text" value="${esc(p.name)}" placeholder="이름" oninput="updateBday(${i},'name',this.value)" class="inp flex-1 font-bold" />
+            <input type="text" value="${esc(p.date)}" placeholder="MM.DD" oninput="updateBday(${i},'date',this.value)" class="inp !w-28 text-center font-mono" />
+            <button onclick="removeBday(${i})" class="px-2.5 py-2 bg-red-50 text-red-500 rounded-lg text-xs font-bold">삭제</button>
+          </div>`).join('');
+    }
+    window.selectBdayMonth = (m) => { selectedBdayMonth = m; renderBirthdayEditor(); };
+    window.updateBday = (i, k, v) => { state.bulletin.birthdays[String(selectedBdayMonth)][i][k] = v; markDirty(true); };
+    window.addBirthdayPerson = () => {
+      const key = String(selectedBdayMonth);
+      state.bulletin.birthdays[key] = state.bulletin.birthdays[key] || [];
+      state.bulletin.birthdays[key].push({ name: '', date: `${String(selectedBdayMonth).padStart(2,'0')}.01` });
+      renderBirthdayEditor(); markDirty(true);
+    };
+    window.removeBday = (i) => { state.bulletin.birthdays[String(selectedBdayMonth)].splice(i, 1); renderBirthdayEditor(); markDirty(true); };
+
+    // Newcomers
+    function renderNewcomersEditor() {
+      const list = state.bulletin.newcomers || [];
+      document.getElementById('ed-newcomer-list').innerHTML = list.length === 0
+        ? '<p class="text-xs text-ink-muted text-center py-4">등록된 새신자가 없습니다.</p>'
+        : list.map((nc, i) => `
+          <div class="flex items-center gap-2">
+            <input type="text" value="${esc(nc.name)}" placeholder="새신자 이름" oninput="updateNewcomer(${i},'name',this.value)" class="inp !w-28 font-bold" />
+            <input type="text" value="${esc(nc.note)}" placeholder="소개/메모 (선택)" oninput="updateNewcomer(${i},'note',this.value)" class="inp flex-1" />
+            <button onclick="removeNewcomer(${i})" class="px-2 py-2 bg-red-50 text-red-500 rounded-lg text-xs font-bold">✕</button>
+          </div>`).join('');
+    }
+    window.updateNewcomer = (i, k, v) => { state.bulletin.newcomers[i][k] = v; markDirty(true); };
+    window.addNewcomer = () => { state.bulletin.newcomers.push({ name: '', note: '' }); renderNewcomersEditor(); markDirty(true); };
+    window.removeNewcomer = (i) => { state.bulletin.newcomers.splice(i, 1); renderNewcomersEditor(); markDirty(true); };
+
+    // Servers
+    function renderServersEditor() {
+      ['pastors', 'officers', 'teams'].forEach(grp => {
+        const list = (state.bulletin.servers && state.bulletin.servers[grp]) || [];
+        document.getElementById('ed-srv-' + grp).innerHTML = list.map((s, i) => `
+          <div class="flex items-center gap-1.5">
+            <input type="text" value="${esc(s.role)}" placeholder="직책" oninput="updateServer('${grp}',${i},'role',this.value)" class="inp !w-20 !px-2 text-xs font-bold" />
+            <input type="text" value="${esc(s.names)}" placeholder="이름" oninput="updateServer('${grp}',${i},'names',this.value)" class="inp flex-1 !px-2 text-xs" />
+            <button onclick="removeServerRow('${grp}',${i})" class="px-2 py-1.5 bg-red-50 text-red-500 rounded-lg text-xs font-bold">✕</button>
+          </div>`).join('');
+      });
+    }
+    window.updateServer = (g, i, k, v) => { state.bulletin.servers[g][i][k] = v; markDirty(true); };
+    window.addServerRow = (g) => { state.bulletin.servers[g].push({ role: '', names: '' }); renderServersEditor(); markDirty(true); };
+    window.removeServerRow = (g, i) => { state.bulletin.servers[g].splice(i, 1); renderServersEditor(); markDirty(true); };
+
+    // --- 3. NOTICES EDITOR ---
+    function renderNoticesEditor() {
+      const list = state.notices || [];
+      document.getElementById('ed-notices-list').innerHTML = list.map((n, i) => `
+        <div class="bg-cream-light/80 border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-full bg-tov-tint text-tov-deep text-xs font-extrabold flex items-center justify-center">${i + 1}</span>
+              <select onchange="updateNotice(${i},'category',this.value)" class="inp !w-24 !py-1 font-bold">
+                <option value="공지" ${n.category==='공지'?'selected':''}>공지</option>
+                <option value="일정" ${n.category==='일정'?'selected':''}>일정</option>
+                <option value="모집" ${n.category==='모집'?'selected':''}>모집</option>
+              </select>
+              <label class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-tov-deep cursor-pointer">
+                <input type="checkbox" ${n.hasCopyAccount?'checked':''} onchange="updateNotice(${i},'hasCopyAccount',this.checked)" class="accent-tov-deep" />
+                <span>계좌 복사 버튼</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="moveNotice(${i},-1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↑</button>
+              <button onclick="moveNotice(${i},1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↓</button>
+              <button onclick="removeNotice(${i})" class="px-2.5 py-1 bg-red-50 text-red-500 rounded-lg text-xs font-bold">삭제</button>
+            </div>
+          </div>
+          <input type="text" value="${esc(n.title)}" placeholder="광고 제목" oninput="updateNotice(${i},'title',this.value)" class="inp font-bold" />
+          <input type="text" value="${esc(n.sub)}" placeholder="부가 설명 / 하위 안내 (선택)" oninput="updateNotice(${i},'sub',this.value)" class="inp" />
+        </div>`).join('');
+    }
+    window.updateNotice = (i, k, v) => { state.notices[i][k] = v; markDirty(true); };
+    window.addNotice = () => { state.notices.unshift({ category: '공지', title: '', sub: '', hasCopyAccount: false }); renderNoticesEditor(); markDirty(true); };
+    window.removeNotice = (i) => { state.notices.splice(i, 1); renderNoticesEditor(); markDirty(true); };
+    window.moveNotice = (i, d) => { moveArr(state.notices, i, d); renderNoticesEditor(); markDirty(true); };
+
+    // --- 4. EVENTS EDITOR ---
+    function renderEventsEditor() {
+      const list = state.events || [];
+      document.getElementById('ed-events-list').innerHTML = list.map((ev, i) => `
+        <div class="bg-cream-light/80 border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-tov-deep">이벤트 #${i + 1}</span>
+              <label class="inline-flex items-center gap-1.5 text-[11.5px] font-bold text-ink-primary cursor-pointer">
+                <input type="checkbox" ${ev.showOnHome!==false?'checked':''} onchange="updateEvent(${i},'showOnHome',this.checked)" class="accent-tov-deep" />
+                <span>홈 주요 일정에 표시</span>
+              </label>
+            </div>
+            <div class="flex items-center gap-1">
+              <button onclick="moveEvent(${i},-1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↑</button>
+              <button onclick="moveEvent(${i},1)" class="px-2 py-1 bg-white border border-cream-border rounded-lg text-xs">↓</button>
+              <button onclick="removeEvent(${i})" class="px-2.5 py-1 bg-red-50 text-red-500 rounded-lg text-xs font-bold">삭제</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
+            <div class="sm:col-span-2"><label class="lbl">배지 (D-Day)</label><input type="text" value="${esc(ev.dday)}" oninput="updateEvent(${i},'dday',this.value)" class="inp font-bold text-center" /></div>
+            <div class="sm:col-span-5"><label class="lbl">행사 제목</label><input type="text" value="${esc(ev.title)}" oninput="updateEvent(${i},'title',this.value)" class="inp font-bold" /></div>
+            <div class="sm:col-span-3"><label class="lbl">일시</label><input type="text" value="${esc(ev.date)}" oninput="updateEvent(${i},'date',this.value)" class="inp" /></div>
+            <div class="sm:col-span-2"><label class="lbl">장소</label><input type="text" value="${esc(ev.place)}" oninput="updateEvent(${i},'place',this.value)" class="inp" /></div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+            <div><label class="lbl">홈 아이콘 월</label><input type="text" value="${esc(ev.homeMonth)}" placeholder="1월" oninput="updateEvent(${i},'homeMonth',this.value)" class="inp text-center" /></div>
+            <div><label class="lbl">홈 아이콘 일</label><input type="text" value="${esc(ev.homeDay)}" placeholder="08" oninput="updateEvent(${i},'homeDay',this.value)" class="inp text-center font-bold" /></div>
+          </div>
+        </div>`).join('');
+    }
+    window.updateEvent = (i, k, v) => { state.events[i][k] = v; markDirty(true); };
+    window.addEventItem = () => {
+      state.events.push({ id: Date.now(), dday: 'NEW', title: '', date: '', place: '', showOnHome: true, homeMonth: '1월', homeDay: '01' });
+      renderEventsEditor(); markDirty(true);
+    };
+    window.removeEvent = (i) => { state.events.splice(i, 1); renderEventsEditor(); markDirty(true); };
+    window.moveEvent = (i, d) => { moveArr(state.events, i, d); renderEventsEditor(); markDirty(true); };
+
+    function moveArr(arr, idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= arr.length) return;
+      [arr[idx], arr[target]] = [arr[target], arr[idx]];
+    }
+    window.moveItem = (arr, idx, dir, cb) => { moveArr(arr, idx, dir); cb(); markDirty(true); };
+
+    // --- 5. MEMBERS & APPROVALS ---
+    window.loadMembersData = async function () {
+      try {
+        const [memSnap, reqSnap] = await Promise.all([
+          getDocs(collection(db, 'allowed_members')),
+          getDocs(collection(db, 'signup_requests'))
+        ]);
+        membersCache = memSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
+        const existingIds = new Set(membersCache.map(m => m.id));
+        pendingCache = reqSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !existingIds.has(r.id));
+
+        const pill = document.getElementById('pending-count-pill');
+        pill.textContent = pendingCache.length;
+        pill.classList.toggle('hidden', pendingCache.length === 0);
+
+        renderPendingList();
+        renderMembersTable();
+      } catch (err) {
+        console.error(err);
+        toast('회원 목록 조회 실패: Firestore 규칙을 확인하세요.');
+      }
+    };
+
+    function renderPendingList() {
+      const el = document.getElementById('mgr-pending-list');
+      if (pendingCache.length === 0) {
+        el.innerHTML = '<p class="text-xs text-ink-muted text-center py-3 bg-cream-light rounded-xl border border-cream-border">승인 대기 중인 신청이 없습니다.</p>';
+        return;
+      }
+      el.innerHTML = pendingCache.map(req => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+          <div>
+            <span class="text-sm font-extrabold text-ink-primary">${esc(req.name || '이름없음')}</span>
+            <span class="ml-2 text-xs font-mono font-bold text-tov-deep">${esc(req.id)}</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="approvePending('${esc(req.id)}','${esc(req.name || '회원')}')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 승인</button>
+            <button onclick="rejectPending('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
+          </div>
+        </div>`).join('');
+    }
+
+    window.approvePending = async function (id, name) {
+      try {
+        await setDoc(doc(db, 'allowed_members', id), {
+          name, role: '청년부 멤버', approved: true, isAdmin: false, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
+        }, { merge: true });
+        await deleteDoc(doc(db, 'signup_requests', id));
+        toast(`'${name}' 회원이 승인되었습니다!`);
+        await loadMembersData();
+      } catch (e) { alert('승인 실패: ' + e.message); }
+    };
+
+    window.rejectPending = async function (id) {
+      if (!confirm(`아이디 ${id}의 가입 신청을 삭제할까요?`)) return;
+      try {
+        await deleteDoc(doc(db, 'signup_requests', id));
+        toast('신청이 삭제되었습니다.');
+        await loadMembersData();
+      } catch (e) { alert('삭제 실패: ' + e.message); }
+    };
+
+    window.handleAddMember = async function (e) {
+      e.preventDefault();
+      const id = document.getElementById('new-mem-id').value.replace(/[^0-9]/g, '');
+      const name = document.getElementById('new-mem-name').value.trim();
+      const role = document.getElementById('new-mem-role').value.trim() || '청년부 멤버';
+      const isAdmin = document.getElementById('new-mem-admin').checked;
+      if (id.length !== 10) return alert('아이디는 10자리 숫자로 입력해 주세요.');
+      try {
+        await setDoc(doc(db, 'allowed_members', id), {
+          name, role, approved: true, isAdmin, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
+        }, { merge: true });
+        document.getElementById('new-mem-id').value = '';
+        document.getElementById('new-mem-name').value = '';
+        document.getElementById('new-mem-admin').checked = false;
+        toast(`'${name}' 회원이 등록되었습니다!`);
+        await loadMembersData();
+      } catch (ex) { alert('등록 실패: ' + ex.message); }
+    };
+
+    window.renderMembersTable = function () {
+      const q = (document.getElementById('mgr-member-search').value || '').trim().toLowerCase();
+      const filtered = membersCache.filter(m =>
+        (m.name || '').toLowerCase().includes(q) ||
+        (m.id || '').includes(q) ||
+        (m.role || '').toLowerCase().includes(q)
+      );
+      document.getElementById('mgr-members-count').textContent = membersCache.length;
+      document.getElementById('mgr-members-tbody').innerHTML = filtered.length === 0
+        ? '<tr><td colspan="6" class="py-6 text-center text-ink-muted">표시할 회원이 없습니다.</td></tr>'
+        : filtered.map(m => `
+          <tr class="hover:bg-cream-light/60">
+            <td class="py-2.5 px-3 font-bold text-ink-primary">${esc(m.name)}</td>
+            <td class="py-2.5 px-3 font-mono font-semibold text-tov-deep">${esc(m.id)}</td>
+            <td class="py-2.5 px-3 text-ink-secondary">${esc(m.role || '청년부 멤버')}</td>
+            <td class="py-2.5 px-3 text-center font-bold">${Number(m.points ?? 0).toLocaleString()} P</td>
+            <td class="py-2.5 px-3 text-center space-x-1">
+              ${m.approved === false
+                ? '<span class="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[10.5px] font-bold">차단됨</span>'
+                : '<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10.5px] font-bold">승인</span>'}
+              ${(m.isAdmin === true || m.id === SUPER_ADMIN_ID)
+                ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-bold">관리자</span>' : ''}
+            </td>
+            <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
+              <button onclick="openMemberModal('${esc(m.id)}')" class="bg-cream hover:bg-cream-border/60 text-ink-primary font-bold px-2.5 py-1 rounded-lg">수정</button>
+              <button onclick="deleteMember('${esc(m.id)}','${esc(m.name)}')" class="bg-red-50 hover:bg-red-100 text-red-500 font-bold px-2.5 py-1 rounded-lg">삭제</button>
+            </td>
+          </tr>`).join('');
+    };
+
+    window.openMemberModal = function (id) {
+      const m = membersCache.find(x => x.id === id);
+      if (!m) return;
+      document.getElementById('edit-mem-id').value = m.id;
+      document.getElementById('edit-mem-name').value = m.name || '';
+      document.getElementById('edit-mem-role').value = m.role || '청년부 멤버';
+      document.getElementById('edit-mem-points').value = Number(m.points ?? 0);
+      document.getElementById('edit-mem-items').value = Number(m.itemsCount ?? 0);
+      document.getElementById('edit-mem-approved').checked = m.approved !== false;
+      document.getElementById('edit-mem-admin').checked = m.isAdmin === true || m.id === SUPER_ADMIN_ID;
+      document.getElementById('member-edit-modal').classList.remove('hidden');
+    };
+    window.closeMemberModal = () => document.getElementById('member-edit-modal').classList.add('hidden');
+
+    window.saveMemberEdit = async function (e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-mem-id').value;
+      try {
+        await setDoc(doc(db, 'allowed_members', id), {
+          name: document.getElementById('edit-mem-name').value.trim(),
+          role: document.getElementById('edit-mem-role').value.trim(),
+          points: Number(document.getElementById('edit-mem-points').value || 0),
+          itemsCount: Number(document.getElementById('edit-mem-items').value || 0),
+          approved: document.getElementById('edit-mem-approved').checked,
+          isAdmin: document.getElementById('edit-mem-admin').checked,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        closeMemberModal();
+        toast('회원 정보가 수정되었습니다.');
+        await loadMembersData();
+      } catch (err) { alert('수정 실패: ' + err.message); }
+    };
+
+    window.deleteMember = async function (id, name) {
+      if (id === SUPER_ADMIN_ID) return alert('대표 관리자 계정은 삭제할 수 없습니다.');
+      if (!confirm(`'${name}' (${id}) 회원을 명단에서 삭제할까요?`)) return;
+      try {
+        await deleteDoc(doc(db, 'allowed_members', id));
+        toast(`'${name}' 회원이 삭제되었습니다.`);
+        await loadMembersData();
+      } catch (err) { alert('삭제 실패: ' + err.message); }
+    };
+  </script>
+</body>
+</html>
