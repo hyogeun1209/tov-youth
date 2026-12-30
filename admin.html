@@ -599,8 +599,12 @@
               <h3 class="text-sm font-extrabold flex items-center gap-2">
                 <span class="w-1.5 h-4 bg-tov rounded-full"></span>등록된 회원 명단 (<span id="mgr-members-count">0</span>명)
               </h3>
+              <p class="text-[11px] text-ink-muted mt-0.5">파티 미션 역할을 바꾸면 미션 앱(팀·NPC 명단)에도 자동 반영됩니다.</p>
             </div>
-            <input id="mgr-member-search" type="text" placeholder="이름, 아이디, 역할 검색..." oninput="renderMembersTable()" class="inp !w-full sm:!w-60" />
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" id="btn-sync-party-roster" onclick="syncPartyRosterToMissionApp(true)" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition whitespace-nowrap">🔄 미션 앱에 조 명단 보내기</button>
+              <input id="mgr-member-search" type="text" placeholder="이름, 아이디, 역할 검색..." oninput="renderMembersTable()" class="inp !w-full sm:!w-52" />
+            </div>
           </div>
           <div class="overflow-x-auto border border-cream-border rounded-xl">
             <table class="w-full text-xs text-left">
@@ -1486,6 +1490,165 @@
       npc_squad_4: '바나바의 위로조'
     };
 
+    const PARTY_TEAM_DEFAULTS = {
+      team_1: { id: 'team_1', name: '1팀 · 다윗조', joinCode: '1111', captainCode: '1199', color: '#0EA5E9' },
+      team_2: { id: 'team_2', name: '2팀 · 에스더조', joinCode: '2222', captainCode: '2299', color: '#10B981' },
+      team_3: { id: 'team_3', name: '3팀 · 여호수아조', joinCode: '3333', captainCode: '3399', color: '#F59E0B' },
+      team_4: { id: 'team_4', name: '4팀 · 다니엘조', joinCode: '4444', captainCode: '4499', color: '#EC4899' }
+    };
+    const PARTY_NPC_DEFAULTS = {
+      npc_squad_1: { id: 'npc_squad_1', name: '솔로몬의 지혜조 (북쪽 포인트)', qrToken: '1001', location: { lat: 37.45125, lng: 127.1525, hintText: '교회 북쪽 정문 인근' }, cardPoolIds: ['card_1', 'card_2', 'card_3'] },
+      npc_squad_2: { id: 'npc_squad_2', name: '미리암의 리듬조 (동쪽 포인트)', qrToken: '2002', location: { lat: 37.4508, lng: 127.15305, hintText: '동쪽 골목 / 공원 입구' }, cardPoolIds: ['card_3', 'card_4', 'card_5'] },
+      npc_squad_3: { id: 'npc_squad_3', name: '기드온의 용사조 (남쪽 포인트)', qrToken: '3003', location: { lat: 37.45035, lng: 127.1525, hintText: '남쪽 카페 거리 / 1층 로비' }, cardPoolIds: ['card_5', 'card_6', 'card_7'] },
+      npc_squad_4: { id: 'npc_squad_4', name: '바나바의 위로조 (서쪽 포인트)', qrToken: '4004', location: { lat: 37.4508, lng: 127.15195, hintText: '서쪽 교육관 / 2층 복도' }, cardPoolIds: ['card_2', 'card_7', 'card_8'] }
+    };
+
+    window.syncPartyRosterToMissionApp = async function (showSuccessToast = false) {
+      const btn = document.getElementById('btn-sync-party-roster');
+      if (btn && showSuccessToast) {
+        btn.disabled = true;
+        btn.textContent = '⏳ 미션 앱 동기화 중...';
+      }
+      try {
+        const [teamsSnap, squadsSnap] = await Promise.all([
+          getDocs(collection(db, 'teams')),
+          getDocs(collection(db, 'npc_squads'))
+        ]);
+
+        const existingTeams = {};
+        teamsSnap.docs.forEach(d => { existingTeams[d.id] = d.data(); });
+        const existingSquads = {};
+        squadsSnap.docs.forEach(d => { existingSquads[d.id] = d.data(); });
+
+        // 기존 팀원들의 MVP 득표/기여 점수 보존
+        const prevStats = {};
+        Object.values(existingTeams).forEach(t => {
+          (t.members || []).forEach(m => {
+            if (!m || !m.memberId) return;
+            prevStats[m.memberId] = {
+              mvpVotesReceived: Number(m.mvpVotesReceived || 0),
+              contributedScore: Number(m.contributedScore || 0)
+            };
+          });
+        });
+
+        const managedIds = new Set(membersCache.map(m => m.id));
+        const managedNames = new Set(membersCache.map(m => String(m.name || '').trim()).filter(Boolean));
+        const writes = [];
+        let syncedPlayers = 0;
+        let syncedNpcs = 0;
+
+        // 1. 플레이어 4팀 동기화 (teams/team_1..4)
+        for (const teamId of Object.keys(PARTY_TEAM_DEFAULTS)) {
+          const def = PARTY_TEAM_DEFAULTS[teamId];
+          const cur = existingTeams[teamId] || null;
+          // allowed_members에 없는 수동 테스트 인원은 유지, 있는 인원은 현재 배정 기준으로 재구성
+          const manualOnly = (cur && Array.isArray(cur.members) ? cur.members : []).filter(m =>
+            m && !managedIds.has(m.memberId) && !managedNames.has(String(m.name || '').trim())
+          );
+          const assigned = membersCache
+            .filter(m => m.approved !== false && (m.partyRole || 'player') === 'player' && m.partyTeamId === teamId)
+            .map(m => {
+              const st = prevStats[m.id] || { mvpVotesReceived: 0, contributedScore: 0 };
+              return {
+                memberId: m.id,
+                name: String(m.name || '회원').trim(),
+                role: m.partyTeamRole === 'captain' ? 'captain' : 'player',
+                mvpVotesReceived: st.mvpVotesReceived,
+                contributedScore: st.contributedScore
+              };
+            });
+          syncedPlayers += assigned.length;
+
+          const teamPayload = cur
+            ? { members: [...assigned, ...manualOnly], updatedAt: serverTimestamp() }
+            : {
+                ...def,
+                baseScore: 0,
+                inventory: {},
+                activeBuffs: [],
+                members: assigned,
+                updatedAt: serverTimestamp()
+              };
+          writes.push(setDoc(doc(db, 'teams', teamId), teamPayload, { merge: true }));
+        }
+
+        // 2. NPC 4조 동기화 (npc_squads/npc_squad_1..4)
+        for (const squadId of Object.keys(PARTY_NPC_DEFAULTS)) {
+          const def = PARTY_NPC_DEFAULTS[squadId];
+          const cur = existingSquads[squadId] || null;
+          const curStaff = (cur && Array.isArray(cur.staffMembers)) ? cur.staffMembers : [];
+          const manualOnly = curStaff.filter(m =>
+            m && !managedIds.has(m.memberId) && !managedNames.has(String(m.name || '').trim())
+          );
+          const assigned = membersCache
+            .filter(m => m.approved !== false && m.partyRole === 'npc' && (m.npcSquadId || 'npc_squad_1') === squadId)
+            .map(m => ({
+              memberId: m.id,
+              name: String(m.name || 'NPC').trim()
+            }));
+          syncedNpcs += assigned.length;
+
+          const mergedStaff = [...assigned, ...manualOnly];
+          const staffNames = [
+            mergedStaff[0]?.name || '미배정',
+            mergedStaff[1]?.name || (mergedStaff.length === 1 ? '' : '미배정')
+          ];
+          const staffIds = mergedStaff.map(x => x.memberId);
+
+          const squadPayload = cur
+            ? {
+                name: (cur.name && !cur.name.startsWith('NPC ')) ? cur.name : def.name,
+                staffMembers: mergedStaff,
+                staffNames,
+                staffIds
+              }
+            : {
+                ...def,
+                staffMembers: mergedStaff,
+                staffNames,
+                staffIds,
+                status: 'AVAILABLE',
+                currentMatch: null,
+                cooldownUntil: null,
+                lastTeamId: null
+              };
+          writes.push(setDoc(doc(db, 'npc_squads', squadId), squadPayload, { merge: true }));
+        }
+
+        // 3. 총괄 관리자 ID 목록 동기화 (game_sessions/current)
+        const adminIds = Array.from(new Set([
+          SUPER_ADMIN_ID,
+          ...membersCache
+            .filter(m => m.approved !== false && m.partyRole === 'admin')
+            .map(m => m.id)
+        ]));
+        writes.push(setDoc(doc(db, 'game_sessions', 'current'), {
+          adminIds,
+          updatedAt: serverTimestamp()
+        }, { merge: true }));
+
+        await Promise.all(writes);
+        if (showSuccessToast) {
+          toast(`✅ 미션 앱에 조 명단 전송 완료! (팀원 ${syncedPlayers}명 · NPC ${syncedNpcs}명)`);
+        }
+        return true;
+      } catch (err) {
+        console.error('Party roster sync error:', err);
+        if (showSuccessToast) {
+          alert('미션 앱 명단 동기화 실패: ' + err.message);
+        } else {
+          toast('⚠️ 저장은 됐으나 미션 앱 명단 동기화에 실패했습니다: ' + err.message);
+        }
+        return false;
+      } finally {
+        if (btn && showSuccessToast) {
+          btn.disabled = false;
+          btn.textContent = '🔄 미션 앱에 조 명단 보내기';
+        }
+      }
+    };
+
     function parsePartyRoleSelect(val) {
       if (val === 'admin') {
         return { partyRole: 'admin', partyTeamId: '', partyTeamRole: 'player', npcSquadId: '' };
@@ -1540,8 +1703,11 @@
           target.partyTeamRole = parsed.partyTeamRole;
           target.npcSquadId = parsed.npcSquadId;
         }
-        toast(`'${name}'님의 파티 역할을 [${describePartySelection(parsed)}]로 변경했습니다!`);
         renderMembersTable();
+        const synced = await window.syncPartyRosterToMissionApp(false);
+        if (synced) {
+          toast(`✅ '${name}' → [${describePartySelection(parsed)}] 미션 앱 반영 완료!`);
+        }
       } catch (err) {
         alert('파티 역할 변경 실패: ' + err.message);
       }
@@ -1573,8 +1739,9 @@
         document.getElementById('new-mem-name').value = '';
         document.getElementById('new-mem-admin').checked = false;
         document.getElementById('new-mem-partyRole').value = 'player';
-        toast(`'${name}' 회원이 등록되었습니다!`);
         await loadMembersData();
+        await window.syncPartyRosterToMissionApp(false);
+        toast(`'${name}' 회원이 등록 및 미션 앱에 반영되었습니다!`);
       } catch (ex) { alert('등록 실패: ' + ex.message); }
     };
 
@@ -1679,8 +1846,9 @@
           updatedAt: serverTimestamp()
         }, { merge: true });
         closeMemberModal();
-        toast('회원 정보가 수정되었습니다.');
         await loadMembersData();
+        await window.syncPartyRosterToMissionApp(false);
+        toast('✅ 회원 정보 수정 및 미션 앱 명단 반영 완료!');
       } catch (err) { alert('수정 실패: ' + err.message); }
     };
 
@@ -1689,8 +1857,9 @@
       if (!confirm(`'${name}' (${id}) 회원을 명단에서 삭제할까요?`)) return;
       try {
         await deleteDoc(doc(db, 'allowed_members', id));
-        toast(`'${name}' 회원이 삭제되었습니다.`);
         await loadMembersData();
+        await window.syncPartyRosterToMissionApp(false);
+        toast(`'${name}' 회원이 삭제 및 미션 앱에서도 제외되었습니다.`);
       } catch (err) { alert('삭제 실패: ' + err.message); }
     };
 
