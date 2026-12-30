@@ -1371,12 +1371,17 @@
       const arTitle = (!ar.title || ar.title.includes('준비 중')) ? 'TOV AR NPC 파티 미션 게임' : ar.title;
       const rawUrl = String(ar.url ?? './game.html').trim();
       const safeUrl = /^(https?:\/\/|\.\/|\/)/i.test(rawUrl) ? rawUrl : '';
-      const isExternal = /^https?:\/\//i.test(safeUrl);
+      let finalUrl = safeUrl;
+      const curUser = window.__tovCurrentUser;
+      if (finalUrl && curUser && curUser.id) {
+        const sep = finalUrl.includes('?') ? '&' : '?';
+        finalUrl = `${finalUrl}${sep}tovId=${encodeURIComponent(curUser.id)}&tovName=${encodeURIComponent(curUser.name || '')}`;
+      }
       const btnText = String(ar.buttonText || '📷 미션 앱 입장하기').trim();
       const showBtn = ar.showButton !== false;
       const actionBtnHtml = !showBtn ? '' : (
-        safeUrl
-          ? `<a href="${esc(safeUrl)}" ${isExternal ? 'target="_blank" rel="noopener noreferrer"' : ''} class="inline-flex items-center gap-1.5 bg-white text-tov-deep hover:bg-cream-light text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><span>${esc(btnText)}</span><span>→</span></a>`
+        finalUrl
+          ? `<a href="${esc(finalUrl)}" class="inline-flex items-center gap-1.5 bg-white text-tov-deep hover:bg-cream-light text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><span>${esc(btnText)}</span><span>→</span></a>`
           : `<button type="button" onclick="showToast('미션 앱 주소가 아직 등록되지 않았습니다.')" class="inline-flex items-center gap-1.5 bg-white/85 text-tov-deep text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><span>${esc(btnText)}</span><span>→</span></button>`
       );
 
@@ -1470,14 +1475,21 @@
 
     function applyUserProfile(data, memberId, fallbackName) {
       const name = data.name || fallbackName || '회원';
-      const displayName = name.endsWith('님') ? name : `${name}님`;
+      const cleanName = name.endsWith('님') ? name.slice(0, -1) : name;
+      const displayName = `${cleanName}님`;
+      window.__tovCurrentUser = {
+        id: memberId,
+        name: cleanName,
+        isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID
+      };
       document.getElementById('header-user-name').textContent = displayName;
       document.getElementById('profile-user-name').textContent = displayName;
       document.getElementById('profile-user-id').textContent = `ID · ${memberId}`;
       document.getElementById('profile-user-role').textContent = data.role || 'TOV YOUTH 멤버';
       document.getElementById('profile-points').textContent = Number(data.points ?? 0).toLocaleString();
       document.getElementById('profile-items').textContent = Number(data.itemsCount ?? 0).toLocaleString();
-      document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !(data.isAdmin === true || memberId === SUPER_ADMIN_ID));
+      document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
+      if (typeof window.renderEvents === 'function') window.renderEvents();
     }
 
     function startContentSync() {
@@ -1574,6 +1586,7 @@
     window.handleLogout = async function () {
       clearAuthErrors();
       if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+      window.__tovCurrentUser = null;
       if (auth.currentUser) await signOut(auth);
       showScreen('auth-login-screen');
       window.switchAuthMode('login');
