@@ -541,22 +541,33 @@
         <div class="card space-y-3">
           <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>신규 회원 개별 추가 (또는 정보 덮어쓰기)</h3>
           <form onsubmit="handleAddMember(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
-            <div class="sm:col-span-3">
-              <label class="lbl">아이디 (10자리 숫자)</label>
+            <div class="sm:col-span-2">
+              <label class="lbl">아이디 (10자리)</label>
               <input id="new-mem-id" type="text" maxlength="10" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="0205121234" class="inp font-mono font-semibold" />
             </div>
             <div class="sm:col-span-2">
               <label class="lbl">이름</label>
               <input id="new-mem-name" type="text" required placeholder="홍길동" class="inp" />
             </div>
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
               <label class="lbl">역할 / 목장</label>
               <input id="new-mem-role" type="text" value="청년부 멤버" class="inp" />
             </div>
-            <div class="sm:col-span-2">
-              <label class="inline-flex items-center gap-1.5 text-xs font-bold text-ink-primary pb-2 cursor-pointer">
+            <div class="sm:col-span-3">
+              <label class="lbl">파티 미션 역할</label>
+              <select id="new-mem-partyRole" class="inp font-bold">
+                <option value="player">일반 참가자</option>
+                <option value="npc:npc_squad_1">🧭 매니저 (NPC 1조)</option>
+                <option value="npc:npc_squad_2">🧭 매니저 (NPC 2조)</option>
+                <option value="npc:npc_squad_3">🧭 매니저 (NPC 3조)</option>
+                <option value="npc:npc_squad_4">🧭 매니저 (NPC 4조)</option>
+                <option value="admin">👑 총괄 관리자</option>
+              </select>
+            </div>
+            <div class="sm:col-span-1">
+              <label class="inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary pb-2 cursor-pointer whitespace-nowrap">
                 <input id="new-mem-admin" type="checkbox" class="w-4 h-4 accent-tov-deep" />
-                <span>관리자 권한</span>
+                <span>임원</span>
               </label>
             </div>
             <div class="sm:col-span-2">
@@ -582,7 +593,7 @@
                   <th class="py-2.5 px-3">이름</th>
                   <th class="py-2.5 px-3">아이디</th>
                   <th class="py-2.5 px-3">역할/소속</th>
-                  <th class="py-2.5 px-3 text-center">포인트</th>
+                  <th class="py-2.5 px-3 text-center">파티 미션 역할 (즉시 변경)</th>
                   <th class="py-2.5 px-3 text-center">권한/상태</th>
                   <th class="py-2.5 px-3 text-right">관리</th>
                 </tr>
@@ -643,6 +654,17 @@
         <div class="grid grid-cols-2 gap-3">
           <div><label class="lbl">보유 포인트 (P)</label><input id="edit-mem-points" type="number" class="inp" /></div>
           <div><label class="lbl">보유 아이템 (개)</label><input id="edit-mem-items" type="number" class="inp" /></div>
+        </div>
+        <div>
+          <label class="lbl">파티 미션 앱 역할 (총괄 관리자 / 매니저·NPC)</label>
+          <select id="edit-mem-partyRole" class="inp font-bold">
+            <option value="player">일반 참가자 (플레이어)</option>
+            <option value="npc:npc_squad_1">🧭 매니저 (NPC 1조)</option>
+            <option value="npc:npc_squad_2">🧭 매니저 (NPC 2조)</option>
+            <option value="npc:npc_squad_3">🧭 매니저 (NPC 3조)</option>
+            <option value="npc:npc_squad_4">🧭 매니저 (NPC 4조)</option>
+            <option value="admin">👑 총괄 관리자</option>
+          </select>
         </div>
         <div class="flex items-center gap-5 pt-1">
           <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
@@ -1419,20 +1441,68 @@
       } catch (e) { alert('삭제 실패: ' + e.message); }
     };
 
+    function parsePartyRoleSelect(val) {
+      if (val === 'admin') return { partyRole: 'admin', npcSquadId: '' };
+      if (val && val.startsWith('npc:')) return { partyRole: 'npc', npcSquadId: val.replace('npc:', '') };
+      return { partyRole: 'player', npcSquadId: '' };
+    }
+
+    function encodePartyRoleSelect(m) {
+      const pr = m.partyRole || (m.id === SUPER_ADMIN_ID ? 'admin' : 'player');
+      if (pr === 'admin') return 'admin';
+      if (pr === 'npc') return `npc:${m.npcSquadId || 'npc_squad_1'}`;
+      return 'player';
+    }
+
+    window.quickSetPartyRole = async function (id, name, val) {
+      const parsed = parsePartyRoleSelect(val);
+      try {
+        await setDoc(doc(db, 'allowed_members', id), {
+          partyRole: parsed.partyRole,
+          npcSquadId: parsed.npcSquadId,
+          updatedAt: serverTimestamp()
+        }, { merge: true });
+        const target = membersCache.find(x => x.id === id);
+        if (target) {
+          target.partyRole = parsed.partyRole;
+          target.npcSquadId = parsed.npcSquadId;
+        }
+        const label = parsed.partyRole === 'admin'
+          ? '👑 총괄 관리자'
+          : parsed.partyRole === 'npc'
+          ? `🧭 매니저 (NPC ${parsed.npcSquadId.replace('npc_squad_', '')}조)`
+          : '일반 참가자';
+        toast(`'${name}'님의 파티 역할을 [${label}]로 변경했습니다!`);
+        renderMembersTable();
+      } catch (err) {
+        alert('파티 역할 변경 실패: ' + err.message);
+      }
+    };
+
     window.handleAddMember = async function (e) {
       e.preventDefault();
       const id = document.getElementById('new-mem-id').value.replace(/[^0-9]/g, '');
       const name = document.getElementById('new-mem-name').value.trim();
       const role = document.getElementById('new-mem-role').value.trim() || '청년부 멤버';
       const isAdmin = document.getElementById('new-mem-admin').checked;
+      const partySel = parsePartyRoleSelect(document.getElementById('new-mem-partyRole').value);
       if (id.length !== 10) return alert('아이디는 10자리 숫자로 입력해 주세요.');
       try {
         await setDoc(doc(db, 'allowed_members', id), {
-          name, role, approved: true, isAdmin, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
+          name,
+          role,
+          approved: true,
+          isAdmin,
+          partyRole: partySel.partyRole,
+          npcSquadId: partySel.npcSquadId,
+          points: 0,
+          itemsCount: 0,
+          updatedAt: serverTimestamp()
         }, { merge: true });
         document.getElementById('new-mem-id').value = '';
         document.getElementById('new-mem-name').value = '';
         document.getElementById('new-mem-admin').checked = false;
+        document.getElementById('new-mem-partyRole').value = 'player';
         toast(`'${name}' 회원이 등록되었습니다!`);
         await loadMembersData();
       } catch (ex) { alert('등록 실패: ' + ex.message); }
@@ -1448,24 +1518,41 @@
       document.getElementById('mgr-members-count').textContent = membersCache.length;
       document.getElementById('mgr-members-tbody').innerHTML = filtered.length === 0
         ? '<tr><td colspan="6" class="py-6 text-center text-ink-muted">표시할 회원이 없습니다.</td></tr>'
-        : filtered.map(m => `
+        : filtered.map(m => {
+          const curVal = encodePartyRoleSelect(m);
+          const selTone = curVal === 'admin'
+            ? 'bg-amber-50 border-amber-300 text-amber-900'
+            : curVal.startsWith('npc:')
+            ? 'bg-tov-tint border-tov text-tov-deep'
+            : 'bg-cream-light border-cream-border text-ink-secondary';
+          return `
           <tr class="hover:bg-cream-light/60">
             <td class="py-2.5 px-3 font-bold text-ink-primary">${esc(m.name)}</td>
             <td class="py-2.5 px-3 font-mono font-semibold text-tov-deep">${esc(m.id)}</td>
             <td class="py-2.5 px-3 text-ink-secondary">${esc(m.role || '청년부 멤버')}</td>
-            <td class="py-2.5 px-3 text-center font-bold">${Number(m.points ?? 0).toLocaleString()} P</td>
+            <td class="py-2.5 px-3 text-center">
+              <select onchange="quickSetPartyRole('${esc(m.id)}','${esc(m.name)}',this.value)" class="rounded-lg border px-2 py-1 text-[11px] font-extrabold cursor-pointer ${selTone}">
+                <option value="player" ${curVal==='player'?'selected':''}>일반 참가자</option>
+                <option value="npc:npc_squad_1" ${curVal==='npc:npc_squad_1'?'selected':''}>🧭 매니저 (NPC 1조)</option>
+                <option value="npc:npc_squad_2" ${curVal==='npc:npc_squad_2'?'selected':''}>🧭 매니저 (NPC 2조)</option>
+                <option value="npc:npc_squad_3" ${curVal==='npc:npc_squad_3'?'selected':''}>🧭 매니저 (NPC 3조)</option>
+                <option value="npc:npc_squad_4" ${curVal==='npc:npc_squad_4'?'selected':''}>🧭 매니저 (NPC 4조)</option>
+                <option value="admin" ${curVal==='admin'?'selected':''}>👑 총괄 관리자</option>
+              </select>
+            </td>
             <td class="py-2.5 px-3 text-center space-x-1">
               ${m.approved === false
                 ? '<span class="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[10.5px] font-bold">차단됨</span>'
                 : '<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10.5px] font-bold">승인</span>'}
               ${(m.isAdmin === true || m.id === SUPER_ADMIN_ID)
-                ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-bold">관리자</span>' : ''}
+                ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-bold">임원</span>' : ''}
             </td>
             <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
               <button onclick="openMemberModal('${esc(m.id)}')" class="bg-cream hover:bg-cream-border/60 text-ink-primary font-bold px-2.5 py-1 rounded-lg">수정</button>
               <button onclick="deleteMember('${esc(m.id)}','${esc(m.name)}')" class="bg-red-50 hover:bg-red-100 text-red-500 font-bold px-2.5 py-1 rounded-lg">삭제</button>
             </td>
-          </tr>`).join('');
+          </tr>`;
+        }).join('');
     };
 
     window.openMemberModal = function (id) {
@@ -1476,6 +1563,7 @@
       document.getElementById('edit-mem-role').value = m.role || '청년부 멤버';
       document.getElementById('edit-mem-points').value = Number(m.points ?? 0);
       document.getElementById('edit-mem-items').value = Number(m.itemsCount ?? 0);
+      document.getElementById('edit-mem-partyRole').value = encodePartyRoleSelect(m);
       document.getElementById('edit-mem-approved').checked = m.approved !== false;
       document.getElementById('edit-mem-admin').checked = m.isAdmin === true || m.id === SUPER_ADMIN_ID;
       document.getElementById('member-edit-modal').classList.remove('hidden');
@@ -1485,12 +1573,15 @@
     window.saveMemberEdit = async function (e) {
       e.preventDefault();
       const id = document.getElementById('edit-mem-id').value;
+      const partySel = parsePartyRoleSelect(document.getElementById('edit-mem-partyRole').value);
       try {
         await setDoc(doc(db, 'allowed_members', id), {
           name: document.getElementById('edit-mem-name').value.trim(),
           role: document.getElementById('edit-mem-role').value.trim(),
           points: Number(document.getElementById('edit-mem-points').value || 0),
           itemsCount: Number(document.getElementById('edit-mem-items').value || 0),
+          partyRole: partySel.partyRole,
+          npcSquadId: partySel.npcSquadId,
           approved: document.getElementById('edit-mem-approved').checked,
           isAdmin: document.getElementById('edit-mem-admin').checked,
           updatedAt: serverTimestamp()

@@ -413,6 +413,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="profile-user-name" class="text-lg font-extrabold text-ink-primary">회원님</h2>
                 <span class="inline-flex items-center gap-1 text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full">✓ 인증된 회원</span>
+                <span id="profile-party-role-badge" class="hidden inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
               </div>
               <p id="profile-user-id" class="text-xs font-medium text-ink-secondary mt-0.5 truncate"></p>
               <p id="profile-user-role" class="text-[11px] font-semibold text-tov-dark mt-1"></p>
@@ -1375,7 +1376,15 @@
       const curUser = window.__tovCurrentUser;
       if (finalUrl && curUser && curUser.id) {
         const sep = finalUrl.includes('?') ? '&' : '?';
-        finalUrl = `${finalUrl}${sep}tovId=${encodeURIComponent(curUser.id)}&tovName=${encodeURIComponent(curUser.name || '')}`;
+        const qs = [
+          `tovId=${encodeURIComponent(curUser.id)}`,
+          `tovName=${encodeURIComponent(curUser.name || '')}`,
+          `tovRole=${encodeURIComponent(curUser.partyRole || 'player')}`
+        ];
+        if (curUser.partyRole === 'npc' && curUser.npcSquadId) {
+          qs.push(`tovSquad=${encodeURIComponent(curUser.npcSquadId)}`);
+        }
+        finalUrl = `${finalUrl}${sep}${qs.join('&')}`;
       }
       const btnText = String(ar.buttonText || '📷 미션 앱 입장하기').trim();
       const showBtn = ar.showButton !== false;
@@ -1477,10 +1486,14 @@
       const name = data.name || fallbackName || '회원';
       const cleanName = name.endsWith('님') ? name.slice(0, -1) : name;
       const displayName = `${cleanName}님`;
+      const partyRole = data.partyRole || (memberId === SUPER_ADMIN_ID ? 'admin' : 'player');
+      const npcSquadId = data.npcSquadId || 'npc_squad_1';
       window.__tovCurrentUser = {
         id: memberId,
         name: cleanName,
-        isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID
+        isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID,
+        partyRole,
+        npcSquadId
       };
       document.getElementById('header-user-name').textContent = displayName;
       document.getElementById('profile-user-name').textContent = displayName;
@@ -1489,6 +1502,19 @@
       document.getElementById('profile-points').textContent = Number(data.points ?? 0).toLocaleString();
       document.getElementById('profile-items').textContent = Number(data.itemsCount ?? 0).toLocaleString();
       document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
+      const prBadge = document.getElementById('profile-party-role-badge');
+      if (prBadge) {
+        if (partyRole === 'admin') {
+          prBadge.textContent = '👑 파티 총괄관리자';
+          prBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full';
+        } else if (partyRole === 'npc') {
+          const sqNum = npcSquadId.replace('npc_squad_', '');
+          prBadge.textContent = `🧭 매니저 (NPC ${sqNum}조)`;
+          prBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full';
+        } else {
+          prBadge.className = 'hidden';
+        }
+      }
       if (typeof window.renderEvents === 'function') window.renderEvents();
     }
 
