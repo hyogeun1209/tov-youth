@@ -1175,4 +1175,449 @@
       const nArchives = getNoticeArchives();
       let matched = -1;
       if (bul) {
-        matched = nArchives.findIndex(na => na.weekTitle === bul.wee
+        matched = nArchives.findIndex(na => na.weekTitle === bul.weekTitle || (bul.shortLabel && na.shortLabel === bul.shortLabel));
+        if (matched === -1 && bulArchiveIdx < nArchives.length) matched = bulArchiveIdx;
+      }
+      noticeSearchQuery = '';
+      const nInp = document.getElementById('notice-search-input');
+      if (nInp) nInp.value = '';
+      const nClr = document.getElementById('notice-search-clear');
+      if (nClr) nClr.classList.add('hidden');
+      currentNoticeArchiveIndex = matched;
+      switchTab('notices');
+      renderNotices();
+    }
+
+    function renderNotices() {
+      const archives = getNoticeArchives();
+      const latestTitle = appData.noticeWeekTitle || (appData.bulletin && appData.bulletin.weekTitle) || '이번 주 광고';
+      const latestShort = appData.noticeShortLabel || (appData.bulletin && appData.bulletin.shortLabel) || '이번 주';
+      const container = document.getElementById('notices-list');
+      const weekCard = document.getElementById('notice-week-card');
+      const arcBanner = document.getElementById('notice-archive-banner');
+      const searchBanner = document.getElementById('notice-search-banner');
+
+      // --- SEARCH MODE: Search across ALL weeks (latest + past archives) ---
+      if (noticeSearchQuery) {
+        weekCard.classList.add('hidden');
+        arcBanner.classList.add('hidden');
+        searchBanner.classList.remove('hidden');
+
+        const qLower = noticeSearchQuery.toLowerCase();
+        const allWeeks = [
+          { idx: -1, isLatest: true, label: `${latestShort} · 최신`, notices: appData.notices || [] },
+          ...[...archives].map((arc, i) => ({
+            idx: i,
+            isLatest: false,
+            label: (arc.shortLabel || (arc.weekTitle || `지난광고 ${i + 1}`).split('(')[0].trim()) + ' · 지난 광고',
+            notices: arc.notices || []
+          })).reverse()
+        ];
+
+        const results = [];
+        allWeeks.forEach(w => {
+          w.notices.forEach((item, nIdx) => {
+            const cat = item.category || '공지';
+            if (currentNoticeFilter !== '전체' && cat !== currentNoticeFilter) return;
+            const hay = `${item.title || ''} ${item.sub || ''} ${cat}`.toLowerCase();
+            if (hay.includes(qLower)) {
+              results.push({ weekIdx: w.idx, isLatest: w.isLatest, weekLabel: w.label, origIdx: nIdx + 1, item, cat });
+            }
+          });
+        });
+
+        document.getElementById('notices-total-count').textContent = `검색 ${results.length}건`;
+        document.getElementById('notice-search-summary').textContent = `🔍 “${noticeSearchQuery}” 전체 주차 검색 결과 ${results.length}건`;
+
+        if (results.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white border border-cream-border rounded-2xl p-7 text-center space-y-1.5 shadow-card">
+              <p class="text-sm font-extrabold text-ink-primary">“${esc(noticeSearchQuery)}” 검색 결과가 없어요</p>
+              <p class="text-xs text-ink-muted">다른 키워드로 검색하거나 카테고리를 [전체]로 바꿔 보세요.</p>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = results.map(r => `
+          <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full ${r.isLatest ? 'bg-tov-tint text-tov-deep' : 'bg-cream text-ink-secondary'} text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${r.origIdx}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5 flex-wrap">
+                  <div class="flex items-center gap-1.5">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                      r.cat === '모집' ? 'bg-tov-tint text-tov-deep' :
+                      r.cat === '일정' ? 'bg-cream text-ink-primary' :
+                      'bg-cream-light text-ink-secondary border border-cream-border'
+                    }">${esc(r.cat)}</span>
+                    <button onclick="jumpToNoticeWeekFromSearch(${r.weekIdx})" class="text-[10px] font-bold px-2 py-0.5 rounded-full ${r.isLatest ? 'bg-tov text-white' : 'bg-cream text-ink-secondary hover:bg-tov-tint hover:text-tov-deep'} transition">
+                      ${esc(r.weekLabel)} →
+                    </button>
+                  </div>
+                </div>
+                <h4 class="text-[13px] font-bold text-ink-primary leading-snug">${highlightText(r.item.title, noticeSearchQuery)}</h4>
+                ${r.item.sub ? `
+                  <div class="mt-2 bg-cream-light border border-cream-border/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <p class="text-[11.5px] font-semibold text-tov-deep leading-relaxed">${highlightText(r.item.sub, noticeSearchQuery)}</p>
+                    ${r.item.hasCopyAccount ? `<button onclick="copyAccountNumber()" class="shrink-0 bg-white hover:bg-tov-tint border border-tov/40 text-tov-deep text-[10.5px] font-bold px-2.5 py-1 rounded-lg active:scale-95 transition">복사</button>` : ''}
+                  </div>` : ''}
+              </div>
+            </div>
+          </div>`).join('');
+        return;
+      }
+
+      // --- NORMAL WEEK-BY-WEEK MODE ---
+      weekCard.classList.remove('hidden');
+      searchBanner.classList.add('hidden');
+
+      const isArchive = currentNoticeArchiveIndex >= 0 && archives[currentNoticeArchiveIndex];
+      const activeObj = isArchive ? archives[currentNoticeArchiveIndex] : null;
+      const all = isArchive ? (activeObj.notices || []) : (appData.notices || []);
+
+      const totalWeeks = archives.length + 1;
+      const pos = isArchive ? (currentNoticeArchiveIndex + 1) : totalWeeks;
+
+      document.getElementById('notice-week-title').textContent = isArchive ? (activeObj.weekTitle || '지난 광고') : latestTitle;
+      document.getElementById('notice-week-sub').textContent = isArchive
+        ? `TOV NEWS · 지난 광고 (${pos}/${totalWeeks})`
+        : `TOV NEWS · 최신 광고 (${pos}/${totalWeeks})`;
+
+      arcBanner.classList.toggle('hidden', !isArchive);
+
+      const pillsEl = document.getElementById('notice-issue-pills');
+      if (archives.length > 0) {
+        pillsEl.classList.remove('hidden');
+        const pillItems = archives.map((arc, i) => ({
+          idx: i,
+          label: arc.shortLabel || (arc.weekTitle || `지난광고 ${i + 1}`).split('(')[0].trim()
+        }));
+        pillItems.push({ idx: -1, label: `${latestShort} · 최신` });
+        pillsEl.innerHTML = pillItems.map(it => {
+          const active = it.idx === currentNoticeArchiveIndex;
+          return `<button onclick="selectNoticeWeek(${it.idx})" class="text-[10.5px] px-2.5 py-1 rounded-full shrink-0 transition ${
+            active ? 'bg-tov text-white font-bold shadow-xs' : 'bg-cream-light text-ink-secondary border border-cream-border font-semibold'
+          }">${esc(it.label)}</button>`;
+        }).join('');
+      } else {
+        pillsEl.classList.add('hidden');
+      }
+
+      document.getElementById('notices-total-count').textContent = `총 ${all.length}건`;
+      const filtered = currentNoticeFilter === '전체' ? all : all.filter(n => (n.category || '공지') === currentNoticeFilter);
+      if (filtered.length === 0) {
+        container.innerHTML = '<div class="bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-ink-muted">해당 카테고리의 광고가 없습니다.</div>';
+        return;
+      }
+      container.innerHTML = filtered.map(item => {
+        const origIdx = all.indexOf(item) + 1;
+        const cat = item.category || '공지';
+        return `
+          <div class="bg-white border border-cream-border rounded-2xl p-3.5 shadow-card ${isArchive ? 'opacity-95' : ''}">
+            <div class="flex items-start gap-2.5">
+              <span class="w-6 h-6 rounded-full ${isArchive ? 'bg-cream text-ink-secondary' : 'bg-tov-tint text-tov-deep'} text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${origIdx}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center gap-1.5 mb-1">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${
+                    cat === '모집' ? 'bg-tov-tint text-tov-deep' :
+                    cat === '일정' ? 'bg-cream text-ink-primary' :
+                    'bg-cream-light text-ink-secondary border border-cream-border'
+                  }">${esc(cat)}</span>
+                  ${isArchive ? '<span class="text-[10px] font-semibold text-ink-muted">지난 광고</span>' : ''}
+                </div>
+                <h4 class="text-[13px] font-bold text-ink-primary leading-snug">${esc(item.title)}</h4>
+                ${item.sub ? `
+                  <div class="mt-2 bg-cream-light border border-cream-border/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                    <p class="text-[11.5px] font-semibold text-tov-deep leading-relaxed">${esc(item.sub)}</p>
+                    ${item.hasCopyAccount ? `<button onclick="copyAccountNumber()" class="shrink-0 bg-white hover:bg-tov-tint border border-tov/40 text-tov-deep text-[10.5px] font-bold px-2.5 py-1 rounded-lg active:scale-95 transition">복사</button>` : ''}
+                  </div>` : ''}
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function filterNotices(category, btnEl) {
+      currentNoticeFilter = category;
+      document.querySelectorAll('.notice-filter-btn').forEach(btn => {
+        btn.classList.remove('bg-tov', 'text-white', 'font-bold', 'shadow-sm');
+        btn.classList.add('bg-white', 'text-ink-secondary', 'border', 'border-cream-border', 'font-semibold');
+      });
+      btnEl.classList.remove('bg-white', 'text-ink-secondary', 'border', 'border-cream-border', 'font-semibold');
+      btnEl.classList.add('bg-tov', 'text-white', 'font-bold', 'shadow-sm');
+      renderNotices();
+    }
+
+    function renderEvents() {
+      const list = appData.events || [];
+      document.getElementById('events-list').innerHTML = list.length === 0
+        ? '<div class="bg-white border border-cream-border rounded-2xl p-6 text-center text-xs text-ink-muted">예정된 행사가 없습니다.</div>'
+        : list.map(ev => {
+          const joined = joinedEventIds.has(ev.id);
+          return `
+            <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card flex items-center justify-between gap-3">
+              <div class="min-w-0">
+                <span class="inline-block text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full mb-1.5">${esc(ev.dday)}</span>
+                <h3 class="text-[14px] font-bold text-ink-primary truncate">${esc(ev.title)}</h3>
+                <p class="text-[11.5px] text-ink-secondary mt-0.5">${esc(ev.date)} · ${esc(ev.place)}</p>
+              </div>
+              <button onclick="toggleEventJoin(${ev.id})" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl transition active:scale-95 ${
+                joined ? 'bg-tov-tint text-tov-deep border border-tov/40' : 'bg-tov hover:bg-tov-dark text-white shadow-sm'
+              }">${joined ? '신청 완료 ✓' : '참여 신청'}</button>
+            </div>`;
+        }).join('');
+
+      const ar = appData.arTeaser || {};
+      const arBadge = (!ar.badge || ar.badge === 'Coming Soon') ? 'PLAY NOW · LIVE' : ar.badge;
+      const arTitle = (!ar.title || ar.title.includes('준비 중')) ? 'TOV AR NPC 파티 미션 게임' : ar.title;
+      const rawUrl = String(ar.url ?? './game.html').trim();
+      const safeUrl = /^(https?:\/\/|\.\/|\/)/i.test(rawUrl) ? rawUrl : '';
+      let finalUrl = safeUrl;
+      const curUser = window.__tovCurrentUser;
+      if (finalUrl && curUser && curUser.id) {
+        const sep = finalUrl.includes('?') ? '&' : '?';
+        const qs = [
+          `tovId=${encodeURIComponent(curUser.id)}`,
+          `tovName=${encodeURIComponent(curUser.name || '')}`,
+          `tovRole=${encodeURIComponent(curUser.partyRole || 'player')}`
+        ];
+        if (curUser.partyRole === 'npc' && curUser.npcSquadId) {
+          qs.push(`tovSquad=${encodeURIComponent(curUser.npcSquadId)}`);
+        }
+        finalUrl = `${finalUrl}${sep}${qs.join('&')}`;
+      }
+      const btnText = String(ar.buttonText || '📷 미션 앱 입장하기').trim();
+      const showBtn = ar.showButton !== false;
+      const actionBtnHtml = !showBtn ? '' : (
+        finalUrl
+          ? `<a href="${esc(finalUrl)}" class="inline-flex items-center gap-1.5 bg-white text-tov-deep hover:bg-cream-light text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><span>${esc(btnText)}</span><span>→</span></a>`
+          : `<button type="button" onclick="showToast('미션 앱 주소가 아직 등록되지 않았습니다.')" class="inline-flex items-center gap-1.5 bg-white/85 text-tov-deep text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm active:scale-95 transition"><span>${esc(btnText)}</span><span>→</span></button>`
+      );
+
+      document.getElementById('events-ar-teaser').innerHTML = ar.visible === false ? '' : `
+        <div class="rounded-3xl border-2 border-tov bg-gradient-to-br from-[#3D8E96] via-[#5BAFB8] to-[#84CCD3] text-white p-5 relative overflow-hidden shadow-soft">
+          <div class="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/15 pointer-events-none"></div>
+          <div class="relative z-10">
+            <div class="flex items-center justify-between mb-2">
+              <span class="bg-amber-300 text-ink-primary text-[10px] font-extrabold px-2.5 py-0.5 rounded-full uppercase tracking-wider">${esc(arBadge)}</span>
+              <span class="text-xl">🎯</span>
+            </div>
+            <h3 class="text-[16.5px] font-extrabold mb-1">${esc(arTitle)}</h3>
+            <p class="text-xs text-white/90 leading-relaxed ${showBtn ? 'mb-4' : ''}">${esc(ar.description || '카메라 방향 표시를 따라 NPC 조를 찾고, 팀 미션과 세트 아이템으로 우승을 겨뤄보세요!')}</p>
+            ${actionBtnHtml}
+          </div>
+        </div>`;
+    }
+
+    function toggleEventJoin(id) {
+      const ev = (appData.events || []).find(e => e.id === id);
+      if (!ev) return;
+      if (joinedEventIds.has(id)) {
+        joinedEventIds.delete(id);
+        showToast(`'${ev.title}' 신청이 취소되었습니다.`);
+      } else {
+        joinedEventIds.add(id);
+        showToast(`'${ev.title}' 참여 신청이 완료되었습니다!`);
+      }
+      localStorage.setItem('tov_joined_events', JSON.stringify([...joinedEventIds]));
+      renderEvents();
+    }
+
+    window.onload = function () { renderAllViews(); };
+  </script>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
+      authDomain: "tov-youth.firebaseapp.com",
+      projectId: "tov-youth",
+      storageBucket: "tov-youth.firebasestorage.app",
+      messagingSenderId: "978304410250",
+      appId: "1:978304410250:web:86d7ee8c23aba41a688373",
+      measurementId: "G-MHQDV1SWVM"
+    };
+
+    const SUPER_ADMIN_ID = "0212096227";
+    const toInternalEmail = (id) => `${id}@tovyouth.app`;
+    const toInternalPassword = (pin) => `TOVPIN_${pin}`;
+    const extractMemberId = (email) => (email || "").split("@")[0];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    let isSigningUp = false;
+    let unsubscribeContent = null;
+
+    function showScreen(screenId) {
+      ['auth-loading-screen', 'auth-login-screen', 'auth-denied-screen', 'main-app-view'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== screenId);
+      });
+    }
+
+    window.switchAuthMode = function (mode) {
+      clearAuthErrors();
+      const loginForm = document.getElementById('id-login-form');
+      const signupForm = document.getElementById('id-signup-form');
+      const loginBtn = document.getElementById('auth-mode-login-btn');
+      const signupBtn = document.getElementById('auth-mode-signup-btn');
+      if (mode === 'login') {
+        loginForm.classList.remove('hidden');
+        signupForm.classList.add('hidden');
+        loginBtn.className = 'bg-white text-ink-primary text-xs font-bold py-2 rounded-xl shadow-sm transition';
+        signupBtn.className = 'text-ink-secondary text-xs font-semibold py-2 rounded-xl transition';
+      } else {
+        loginForm.classList.add('hidden');
+        signupForm.classList.remove('hidden');
+        signupBtn.className = 'bg-white text-ink-primary text-xs font-bold py-2 rounded-xl shadow-sm transition';
+        loginBtn.className = 'text-ink-secondary text-xs font-semibold py-2 rounded-xl transition';
+      }
+    };
+
+    function showAuthError(elId, msg) { const e = document.getElementById(elId); e.textContent = msg; e.classList.remove('hidden'); }
+    function clearAuthErrors() { document.getElementById('login-error-msg').classList.add('hidden'); document.getElementById('signup-error-msg').classList.add('hidden'); }
+
+    function applyUserProfile(data, memberId, fallbackName) {
+      const name = data.name || fallbackName || '회원';
+      const cleanName = name.endsWith('님') ? name.slice(0, -1) : name;
+      const displayName = `${cleanName}님`;
+      const partyRole = data.partyRole || (memberId === SUPER_ADMIN_ID ? 'admin' : 'player');
+      const npcSquadId = data.npcSquadId || 'npc_squad_1';
+      window.__tovCurrentUser = {
+        id: memberId,
+        name: cleanName,
+        isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID,
+        partyRole,
+        npcSquadId
+      };
+      document.getElementById('header-user-name').textContent = displayName;
+      document.getElementById('profile-user-name').textContent = displayName;
+      document.getElementById('profile-user-id').textContent = `ID · ${memberId}`;
+      document.getElementById('profile-user-role').textContent = data.role || 'TOV YOUTH 멤버';
+      document.getElementById('profile-points').textContent = Number(data.points ?? 0).toLocaleString();
+      document.getElementById('profile-items').textContent = Number(data.itemsCount ?? 0).toLocaleString();
+      document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
+      const prBadge = document.getElementById('profile-party-role-badge');
+      if (prBadge) {
+        if (partyRole === 'admin') {
+          prBadge.textContent = '👑 파티 총괄관리자';
+          prBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full';
+        } else if (partyRole === 'npc') {
+          const sqNum = npcSquadId.replace('npc_squad_', '');
+          prBadge.textContent = `🧭 매니저 (NPC ${sqNum}조)`;
+          prBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full';
+        } else {
+          prBadge.className = 'hidden';
+        }
+      }
+      if (typeof window.renderEvents === 'function') window.renderEvents();
+    }
+
+    function startContentSync() {
+      if (unsubscribeContent) unsubscribeContent();
+      unsubscribeContent = onSnapshot(doc(db, 'app_content', 'main'), (snap) => {
+        window.applyAppData(snap.exists() ? snap.data() : null);
+      }, (err) => console.warn('Content sync fallback:', err.message));
+    }
+
+    async function verifyWhitelist(user, fallbackName = null) {
+      showScreen('auth-loading-screen');
+      try {
+        const memberId = extractMemberId(user.email);
+        const snap = await getDoc(doc(db, 'allowed_members', memberId));
+        if (snap.exists() && snap.data().approved !== false) {
+          applyUserProfile(snap.data(), memberId, fallbackName || user.displayName);
+          startContentSync();
+          showScreen('main-app-view');
+          window.switchTab('home');
+        } else if (memberId === SUPER_ADMIN_ID) {
+          applyUserProfile({ name: '안효근', role: '서기 · 관리자', isAdmin: true }, memberId);
+          startContentSync();
+          showScreen('main-app-view');
+          window.switchTab('home');
+        } else {
+          document.getElementById('denied-user-id').textContent = memberId;
+          showScreen('auth-denied-screen');
+        }
+      } catch (err) {
+        console.error(err);
+        showScreen('auth-login-screen');
+        showAuthError('login-error-msg', '회원 명단을 확인하는 중 오류가 발생했습니다. Firestore 보안 규칙을 확인해 주세요.');
+      }
+    }
+
+    showScreen('auth-loading-screen');
+    onAuthStateChanged(auth, (user) => {
+      if (isSigningUp) return;
+      if (user) verifyWhitelist(user);
+      else {
+        if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+        showScreen('auth-login-screen');
+      }
+    });
+
+    window.handleIdLogin = async function (event) {
+      event.preventDefault();
+      clearAuthErrors();
+      const memberId = document.getElementById('login-id').value.replace(/[^0-9]/g, '');
+      const pin = document.getElementById('login-pin').value.replace(/[^0-9]/g, '');
+      if (memberId.length !== 10) return showAuthError('login-error-msg', '아이디는 생년월일 6자리 + 전화번호 뒷 4자리(총 10자리 숫자)로 입력해 주세요.');
+      if (pin.length !== 4) return showAuthError('login-error-msg', '개인 PIN은 숫자 4자리로 입력해 주세요.');
+      const btn = document.getElementById('login-submit-btn');
+      btn.disabled = true; btn.textContent = '로그인 중...';
+      try {
+        await signInWithEmailAndPassword(auth, toInternalEmail(memberId), toInternalPassword(pin));
+      } catch (err) {
+        showAuthError('login-error-msg', err.code === 'auth/too-many-requests' ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.' : '아이디 또는 PIN이 올바르지 않습니다. 처음 방문이라면 [처음 방문 (PIN 등록)]을 이용해 주세요.');
+      } finally { btn.disabled = false; btn.textContent = '로그인'; }
+    };
+
+    window.handleIdSignup = async function (event) {
+      event.preventDefault();
+      clearAuthErrors();
+      const name = document.getElementById('signup-name').value.trim();
+      const memberId = document.getElementById('signup-id').value.replace(/[^0-9]/g, '');
+      const pin = document.getElementById('signup-pin').value.replace(/[^0-9]/g, '');
+      const pinConfirm = document.getElementById('signup-pin-confirm').value.replace(/[^0-9]/g, '');
+      if (!name) return showAuthError('signup-error-msg', '이름을 입력해 주세요.');
+      if (memberId.length !== 10) return showAuthError('signup-error-msg', '아이디는 생년월일 6자리 + 전화번호 뒷 4자리(총 10자리 숫자)로 입력해 주세요.');
+      if (pin.length !== 4) return showAuthError('signup-error-msg', 'PIN은 숫자 4자리로 설정해 주세요.');
+      if (pin !== pinConfirm) return showAuthError('signup-error-msg', '입력한 PIN 번호가 서로 일치하지 않습니다.');
+
+      const btn = document.getElementById('signup-submit-btn');
+      btn.disabled = true; btn.textContent = '등록 중...';
+      isSigningUp = true;
+      try {
+        const cred = await createUserWithEmailAndPassword(auth, toInternalEmail(memberId), toInternalPassword(pin));
+        await updateProfile(cred.user, { displayName: name });
+        try { await setDoc(doc(db, 'signup_requests', memberId), { name, memberId, status: 'pending', requestedAt: serverTimestamp() }); } catch (e) {}
+        isSigningUp = false;
+        await verifyWhitelist(cred.user, name);
+      } catch (err) {
+        isSigningUp = false;
+        showAuthError('signup-error-msg', err.code === 'auth/email-already-in-use' ? '이미 PIN이 등록된 아이디입니다. [로그인] 탭에서 로그인해 주세요.' : 'PIN 등록 중 오류가 발생했습니다.');
+      } finally { btn.disabled = false; btn.textContent = 'PIN 등록 및 시작하기'; }
+    };
+
+    window.recheckWhitelist = async function () {
+      if (auth.currentUser) await verifyWhitelist(auth.currentUser);
+      else window.showToast('로그인 정보를 확인할 수 없습니다.');
+    };
+
+    window.handleLogout = async function () {
+      clearAuthErrors();
+      if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+      window.__tovCurrentUser = null;
+      if (auth.currentUser) await signOut(auth);
+      showScreen('auth-login-screen');
+      window.switchAuthMode('login');
+      window.showToast('로그아웃되었습니다.');
+    };
+  </script>
+</body>
+</html>
