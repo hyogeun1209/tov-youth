@@ -151,10 +151,31 @@
               <input id="f-home-sectionMonthLabel" type="text" class="inp" placeholder="예: 2027년 1월" oninput="onHomeChange()" />
             </div>
           </div>
-          <label class="inline-flex items-center gap-2 text-xs font-bold text-ink-primary cursor-pointer">
-            <input id="f-home-showBanner" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
-            <span>홈 상단 알림 배너 표시하기</span>
-          </label>
+          <div class="pt-3 border-t border-cream-border space-y-2.5">
+            <p class="text-xs font-extrabold text-tov-deep">홈(대표화면) 항목 표시 / 숨김 설정</p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showBanner" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>상단 알림 배너</span>
+              </label>
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showHero" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>대표 행사 카드</span>
+              </label>
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showUpcoming" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>주요 일정 카드</span>
+              </label>
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showWorship" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>이번 주 예배 안내</span>
+              </label>
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showNotices" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>최근 광고 (TOV NEWS)</span>
+              </label>
+            </div>
+          </div>
         </div>
 
         <div class="card space-y-4">
@@ -1002,6 +1023,10 @@
       document.getElementById('f-home-bannerText').value = h.bannerText || '';
       document.getElementById('f-home-sectionMonthLabel').value = h.sectionMonthLabel || '';
       document.getElementById('f-home-showBanner').checked = h.showBanner !== false;
+      document.getElementById('f-home-showHero').checked = h.showHero !== false;
+      document.getElementById('f-home-showUpcoming').checked = h.showUpcoming !== false;
+      document.getElementById('f-home-showWorship').checked = h.showWorship !== false;
+      document.getElementById('f-home-showNotices').checked = h.showNotices !== false;
 
       document.getElementById('f-hero-badge').value = hero.badge || '';
       document.getElementById('f-hero-tag').value = hero.tag || '';
@@ -1035,6 +1060,10 @@
       state.home.bannerText = document.getElementById('f-home-bannerText').value;
       state.home.sectionMonthLabel = document.getElementById('f-home-sectionMonthLabel').value;
       state.home.showBanner = document.getElementById('f-home-showBanner').checked;
+      state.home.showHero = document.getElementById('f-home-showHero').checked;
+      state.home.showUpcoming = document.getElementById('f-home-showUpcoming').checked;
+      state.home.showWorship = document.getElementById('f-home-showWorship').checked;
+      state.home.showNotices = document.getElementById('f-home-showNotices').checked;
 
       const hero = state.home.heroEvent;
       hero.badge = document.getElementById('f-hero-badge').value;

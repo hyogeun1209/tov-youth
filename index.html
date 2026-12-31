@@ -265,7 +265,7 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between pt-1 px-0.5">
+          <div id="home-summary-header" class="flex items-center justify-between pt-1 px-0.5">
             <h2 class="text-[15px] font-bold text-ink-primary flex items-center gap-1.5">
               <span class="w-1.5 h-4 bg-tov rounded-full inline-block"></span>앞으로 1달 내 행사 요약
             </h2>
@@ -274,7 +274,7 @@
 
           <div id="home-hero-container"></div>
 
-          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card space-y-3">
+          <div id="home-upcoming-card" class="bg-white border border-cream-border rounded-2xl p-4 shadow-card space-y-3">
             <div class="flex items-center justify-between">
               <span class="text-xs font-bold text-ink-secondary">주요 일정</span>
               <button onclick="switchTab('events')" class="text-[11px] font-semibold text-tov-dark hover:underline">전체 일정 &gt;</button>
@@ -284,7 +284,7 @@
 
           <div id="home-worship-card" class="bg-cream-light border border-cream-border rounded-2xl p-4 shadow-card"></div>
 
-          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card">
+          <div id="home-notices-card" class="bg-white border border-cream-border rounded-2xl p-4 shadow-card">
             <div class="flex items-center justify-between mb-3">
               <span class="text-xs font-bold text-ink-secondary">최근 광고 (TOV NEWS)</span>
               <button onclick="switchTab('notices')" class="text-[11px] font-semibold text-tov-dark hover:underline">전체 보기 &gt;</button>
@@ -732,8 +732,23 @@
       const hero = home.heroEvent || {};
       const banner = document.getElementById('noti-banner');
       document.getElementById('home-banner-text').textContent = home.bannerText || '';
+      const showHero = home.showHero !== false;
+      const showUpcoming = home.showUpcoming !== false;
+      const showWorship = home.showWorship !== false;
+      const showNotices = home.showNotices !== false;
+
       banner.classList.toggle('hidden', home.showBanner === false);
       document.getElementById('home-month-label').textContent = home.sectionMonthLabel || '';
+      const sumHdr = document.getElementById('home-summary-header');
+      if (sumHdr) sumHdr.classList.toggle('hidden', !showHero && !showUpcoming);
+      const heroWrap = document.getElementById('home-hero-container');
+      if (heroWrap) heroWrap.classList.toggle('hidden', !showHero);
+      const upCard = document.getElementById('home-upcoming-card');
+      if (upCard) upCard.classList.toggle('hidden', !showUpcoming);
+      const wCard = document.getElementById('home-worship-card');
+      if (wCard) wCard.classList.toggle('hidden', !showWorship);
+      const nCard = document.getElementById('home-notices-card');
+      if (nCard) nCard.classList.toggle('hidden', !showNotices);
 
       document.getElementById('home-hero-container').innerHTML = `
         <div class="relative rounded-3xl overflow-hidden shadow-soft border border-tov/30 bg-gradient-to-br from-[#64BDC6] via-[#84CCD3] to-[#A6DCE1] text-white p-5">
