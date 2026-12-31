@@ -265,6 +265,8 @@
             </div>
           </div>
 
+          <div id="home-welcome-card"></div>
+
           <div id="home-summary-header" class="flex items-center justify-between pt-1 px-0.5">
             <h2 class="text-[15px] font-bold text-ink-primary flex items-center gap-1.5">
               <span class="w-1.5 h-4 bg-tov rounded-full inline-block"></span>앞으로 1달 내 행사 요약
@@ -732,12 +734,33 @@
       const hero = home.heroEvent || {};
       const banner = document.getElementById('noti-banner');
       document.getElementById('home-banner-text').textContent = home.bannerText || '';
+      const showWelcome = home.showWelcome !== false;
       const showHero = home.showHero !== false;
       const showUpcoming = home.showUpcoming !== false;
       const showWorship = home.showWorship !== false;
       const showNotices = home.showNotices !== false;
 
       banner.classList.toggle('hidden', home.showBanner === false);
+      const welcomeWrap = document.getElementById('home-welcome-card');
+      if (welcomeWrap) {
+        welcomeWrap.classList.toggle('hidden', !showWelcome);
+        const wTitle = home.welcomeTitle || '환영합니다!';
+        const wSub = home.welcomeSubtitle || '성남성결교회 청년부 TOV YOUTH에 오신 것을 진심으로 환영합니다.\n함께 예배하고 웃으며 은혜를 나눠요!';
+        const curName = (window.__tovCurrentUser && window.__tovCurrentUser.name) ? `${window.__tovCurrentUser.name}님, 반가워요 ✨` : 'WELCOME TO TOV YOUTH';
+        welcomeWrap.innerHTML = `
+          <div class="relative rounded-3xl overflow-hidden shadow-soft border border-tov/40 bg-gradient-to-br from-[#3D8E96] via-[#5BAFB8] to-[#84CCD3] text-white px-6 py-8 text-center">
+            <div class="absolute -top-12 -right-12 w-40 h-40 rounded-full bg-white/15 pointer-events-none"></div>
+            <div class="absolute -bottom-10 -left-10 w-32 h-32 rounded-full bg-white/10 pointer-events-none"></div>
+            <div class="relative z-10 flex flex-col items-center">
+              <span class="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-sm text-white text-[11px] font-extrabold px-3.5 py-1 rounded-full border border-white/30 mb-3">
+                ${esc(curName)}
+              </span>
+              <h1 class="text-[32px] font-extrabold tracking-tight leading-tight mb-2.5 drop-shadow-sm">${esc(wTitle)}</h1>
+              <p class="text-[13px] font-medium text-white/95 leading-relaxed whitespace-pre-line max-w-[300px]">${esc(wSub)}</p>
+            </div>
+          </div>
+        `;
+      }
       document.getElementById('home-month-label').textContent = home.sectionMonthLabel || '';
       const sumHdr = document.getElementById('home-summary-header');
       if (sumHdr) sumHdr.classList.toggle('hidden', !showHero && !showUpcoming);
@@ -1687,6 +1710,7 @@
           prBadge.className = 'hidden';
         }
       }
+      if (typeof window.renderHome === 'function') window.renderHome();
       if (typeof window.renderEvents === 'function') window.renderEvents();
     }
 

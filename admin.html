@@ -155,6 +155,10 @@
             <p class="text-xs font-extrabold text-tov-deep">홈(대표화면) 항목 표시 / 숨김 설정</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
               <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
+                <input id="f-home-showWelcome" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
+                <span>환영합니다! 카드</span>
+              </label>
+              <label class="flex items-center gap-2 bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs font-bold text-ink-primary cursor-pointer">
                 <input id="f-home-showBanner" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
                 <span>상단 알림 배너</span>
               </label>
@@ -174,6 +178,20 @@
                 <input id="f-home-showNotices" type="checkbox" class="w-4 h-4 accent-tov-deep" onchange="onHomeChange()" />
                 <span>최근 광고 (TOV NEWS)</span>
               </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="card space-y-3.5">
+          <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>환영합니다! 대형 카드</h2>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+            <div>
+              <label class="lbl">큰 제목</label>
+              <input id="f-home-welcomeTitle" type="text" class="inp font-bold" placeholder="환영합니다!" oninput="onHomeChange()" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="lbl">환영 문구 (줄바꿈 가능)</label>
+              <textarea id="f-home-welcomeSubtitle" rows="2" class="inp" placeholder="성남성결교회 청년부 TOV YOUTH에 오신 것을 진심으로 환영합니다." oninput="onHomeChange()"></textarea>
             </div>
           </div>
         </div>
@@ -1022,6 +1040,9 @@
       const ar = state.arTeaser;
       document.getElementById('f-home-bannerText').value = h.bannerText || '';
       document.getElementById('f-home-sectionMonthLabel').value = h.sectionMonthLabel || '';
+      document.getElementById('f-home-showWelcome').checked = h.showWelcome !== false;
+      document.getElementById('f-home-welcomeTitle').value = h.welcomeTitle || '환영합니다!';
+      document.getElementById('f-home-welcomeSubtitle').value = h.welcomeSubtitle || '성남성결교회 청년부 TOV YOUTH에 오신 것을 진심으로 환영합니다.\n함께 예배하고 웃으며 은혜를 나눠요!';
       document.getElementById('f-home-showBanner').checked = h.showBanner !== false;
       document.getElementById('f-home-showHero').checked = h.showHero !== false;
       document.getElementById('f-home-showUpcoming').checked = h.showUpcoming !== false;
@@ -1059,6 +1080,9 @@
     window.onHomeChange = function () {
       state.home.bannerText = document.getElementById('f-home-bannerText').value;
       state.home.sectionMonthLabel = document.getElementById('f-home-sectionMonthLabel').value;
+      state.home.showWelcome = document.getElementById('f-home-showWelcome').checked;
+      state.home.welcomeTitle = document.getElementById('f-home-welcomeTitle').value;
+      state.home.welcomeSubtitle = document.getElementById('f-home-welcomeSubtitle').value;
       state.home.showBanner = document.getElementById('f-home-showBanner').checked;
       state.home.showHero = document.getElementById('f-home-showHero').checked;
       state.home.showUpcoming = document.getElementById('f-home-showUpcoming').checked;
