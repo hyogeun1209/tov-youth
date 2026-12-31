@@ -955,11 +955,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.38em;
+      gap: 0.32em;
       font-family: 'Pretendard', monospace, sans-serif;
-      font-size: clamp(17px, 5vw, 23px);
+      font-size: clamp(16px, 4.7vw, 22px);
       font-weight: 900;
-      letter-spacing: 0.03em;
+      letter-spacing: 0.02em;
       white-space: nowrap;
     }
     .wq-grp {
@@ -968,6 +968,9 @@
       padding: 0;
       background: transparent;
       border: none;
+    }
+    .wq-word-gap {
+      margin-left: 0.32em;
     }
     .wq-row-top .wq-grp { color: #FFE082; }
     .wq-row-bot .wq-grp { color: #7DD3FC; }
@@ -1001,21 +1004,24 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.42em;
+      gap: 0.36em;
       font-size: 4.5cqw;
       font-weight: 900;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
     }
     .wq-stage-grp {
       padding: 0;
       background: transparent;
       border: none;
     }
+    .wq-stage-word-gap {
+      margin-left: 0.36em;
+    }
     .wq-stage-roman {
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 0.42em;
+      gap: 0.36em;
       font-size: 3.6cqw;
       font-weight: 900;
       color: #F5C451;
@@ -1173,28 +1179,28 @@
                 <span class="wq-stage-grp">EL</span>
                 <span class="wq-stage-grp">C</span>
                 <span class="wq-stage-grp">OME</span>
-                <span class="wq-stage-grp">TOV</span>
-                <span class="wq-stage-grp">YOU</span>
+                <span class="wq-stage-grp wq-stage-word-gap">TOV</span>
+                <span class="wq-stage-grp wq-stage-word-gap">YOU</span>
                 <span class="wq-stage-grp">T</span>
                 <span class="wq-stage-grp">H</span>
               </div>
               <div id="wq-stage-roman-row" class="wq-stage-roman hidden">
-                <span style="min-width:5cqw;">I</span>
-                <span style="min-width:6.2cqw;">X</span>
-                <span style="min-width:5cqw;">I</span>
-                <span style="min-width:9.2cqw;">III</span>
-                <span style="min-width:8.6cqw;">XI</span>
-                <span style="min-width:9cqw;">IX</span>
-                <span style="min-width:5cqw;">I</span>
-                <span style="min-width:5cqw;">I</span>
+                <span style="min-width:3.5cqw;">I</span>
+                <span style="min-width:4.8cqw;">X</span>
+                <span style="min-width:3.2cqw;">I</span>
+                <span style="min-width:8.5cqw;">III</span>
+                <span class="wq-stage-word-gap" style="min-width:7.8cqw;">XI</span>
+                <span class="wq-stage-word-gap" style="min-width:8.2cqw;">IX</span>
+                <span style="min-width:3cqw;">I</span>
+                <span style="min-width:3.2cqw;">I</span>
               </div>
               <div class="wq-stage-row" style="color:#7DD3FC;">
                 <span class="wq-stage-grp">W</span>
                 <span class="wq-stage-grp">LE</span>
                 <span class="wq-stage-grp">C</span>
                 <span class="wq-stage-grp">OME</span>
-                <span class="wq-stage-grp">OTV</span>
-                <span class="wq-stage-grp">YUO</span>
+                <span class="wq-stage-grp wq-stage-word-gap">OTV</span>
+                <span class="wq-stage-grp wq-stage-word-gap">YUO</span>
                 <span class="wq-stage-grp">T</span>
                 <span class="wq-stage-grp">H</span>
               </div>
@@ -1580,8 +1586,8 @@
               <span class="wq-grp">EL</span>
               <span class="wq-grp">C</span>
               <span class="wq-grp">OME</span>
-              <span class="wq-grp">TOV</span>
-              <span class="wq-grp">YOU</span>
+              <span class="wq-grp wq-word-gap">TOV</span>
+              <span class="wq-grp wq-word-gap">YOU</span>
               <span class="wq-grp">T</span>
               <span class="wq-grp">H</span>
             </div>
@@ -1590,8 +1596,8 @@
               <span class="wq-grp">LE</span>
               <span class="wq-grp">C</span>
               <span class="wq-grp">OME</span>
-              <span class="wq-grp">OTV</span>
-              <span class="wq-grp">YUO</span>
+              <span class="wq-grp wq-word-gap">OTV</span>
+              <span class="wq-grp wq-word-gap">YUO</span>
               <span class="wq-grp">T</span>
               <span class="wq-grp">H</span>
             </div>
@@ -2511,7 +2517,7 @@
       const stageEl = document.getElementById("stage-16-9");
       if (stageEl) stageEl.style.setProperty("--q-scale", String((state.displayFontScale || 100) / 100));
 
-      // Buzzer Banner on Stage (5초 동안 표시 후 자동 숨김)
+      // Buzzer Banner on Stage (3초 동안 표시 후 자동 숨김)
       const buzzEl = document.getElementById("stage-buzzer-banner");
       if (state.buzzer && state.buzzer.winner) {
         const w = state.buzzer.winner;
@@ -2525,7 +2531,7 @@
           buzzerBannerTimer = setTimeout(() => {
             buzzEl.classList.add("hidden");
             buzzerBannerTimer = null;
-          }, 5000);
+          }, 3000);
         }
       } else {
         lastBuzzerShownKey = null;
@@ -3495,20 +3501,9 @@
       const ctrlView = document.getElementById("pl-controller-view");
       const changeBtn = document.getElementById("pl-change-team-btn");
 
-      if (!welcomeQuizUnlocked) {
-        if (wqView) wqView.classList.remove("hidden");
-        joinView.classList.add("hidden");
-        ctrlView.classList.add("hidden");
-        changeBtn.classList.add("hidden");
-        document.getElementById("pl-header-title").textContent = "🔐 웰컴 퀴즈";
-        document.getElementById("pl-team-dot").style.background = "#F5C451";
-        return;
-      }
-
-      if (wqView) wqView.classList.add("hidden");
-
       if (!playerSession.joined) {
         joinView.classList.remove("hidden");
+        if (wqView) wqView.classList.add("hidden");
         ctrlView.classList.add("hidden");
         changeBtn.classList.add("hidden");
         document.getElementById("pl-header-title").textContent = "TOV 플레이어 입장";
@@ -3525,6 +3520,19 @@
         }).join("");
         return;
       }
+
+      if (!welcomeQuizUnlocked) {
+        const selTeam = getTeam(playerSession.teamId) || state.teams[0];
+        joinView.classList.add("hidden");
+        if (wqView) wqView.classList.remove("hidden");
+        ctrlView.classList.add("hidden");
+        changeBtn.classList.remove("hidden");
+        document.getElementById("pl-header-title").textContent = `${selTeam.name} · ${playerSession.name}`;
+        document.getElementById("pl-team-dot").style.background = selTeam.color;
+        return;
+      }
+
+      if (wqView) wqView.classList.add("hidden");
 
       joinView.classList.add("hidden");
       ctrlView.classList.remove("hidden");
