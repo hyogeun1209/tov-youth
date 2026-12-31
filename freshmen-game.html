@@ -924,6 +924,106 @@
       font-variant-numeric: tabular-nums;
       text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
     }
+
+    /* ==================== WELCOME QUIZ GATE (PLAYER & STAGE) ==================== */
+    .wq-card {
+      width: 100%;
+      max-width: 440px;
+      background: rgba(15, 23, 42, 0.95);
+      border: 2px solid rgba(245, 196, 81, 0.55);
+      border-radius: 24px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.78), 0 0 32px rgba(245, 196, 81, 0.14);
+      margin: auto 0;
+    }
+    .wq-puzzle-box {
+      background: #070B19;
+      border: 1.5px solid rgba(56, 189, 248, 0.45);
+      border-radius: 16px;
+      padding: 18px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+      align-items: center;
+      justify-content: center;
+      overflow-x: auto;
+    }
+    .wq-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: 'Pretendard', monospace, sans-serif;
+      font-size: clamp(14px, 4.3vw, 20px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      white-space: nowrap;
+    }
+    .wq-grp {
+      display: inline-flex;
+      justify-content: center;
+      padding: 3px 5px;
+      border-radius: 7px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    .wq-row-top .wq-grp { color: #FFE082; }
+    .wq-row-bot .wq-grp { color: #7DD3FC; }
+    @keyframes wqShake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-7px); }
+      40%, 80% { transform: translateX(7px); }
+    }
+    .wq-shake { animation: wqShake 0.35s ease; }
+
+    /* Stage Welcome Quiz Scene */
+    #scene-welcome-quiz {
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2.2cqh;
+    }
+    .wq-stage-box {
+      width: 92%;
+      padding: 3.4cqh 3cqw;
+      border-radius: 2.2cqw;
+      background: rgba(8, 12, 28, 0.88);
+      border: 2.5px solid rgba(245, 196, 81, 0.55);
+      box-shadow: 0 0 60px rgba(147, 51, 234, 0.28);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2.8cqh;
+    }
+    .wq-stage-row {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6cqw;
+      font-size: 4.1cqw;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+    }
+    .wq-stage-grp {
+      padding: 0.7cqh 1.2cqw;
+      border-radius: 1cqw;
+      background: rgba(30, 41, 59, 0.75);
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      min-width: 5cqw;
+    }
+    .wq-stage-roman {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1.6cqw;
+      font-size: 3.4cqw;
+      font-weight: 900;
+      color: #F5C451;
+      letter-spacing: 0.08em;
+    }
   </style>
 </head>
 <body class="mode-split flex-col">
@@ -1061,6 +1161,53 @@
           </div>
         </div>
 
+        <!-- ==================== SCENE E: 웰컴 퀴즈 (비밀번호 퍼즐) ==================== -->
+        <div id="scene-welcome-quiz" class="scene hidden">
+          <div class="wq-stage-box">
+            <div style="padding:0.6cqh 1.8cqw; border-radius:99px; background:linear-gradient(135deg,#F5C451,#FFE082); color:#090D24; font-weight:900; font-size:1.6cqw; letter-spacing:0.08em;">
+              🔐 WELCOME QUIZ · 입장 비밀번호를 맞혀라!
+            </div>
+            <div style="font-size:2.4cqw; font-weight:800; color:#E2E8F0;">
+              위·아래 문장의 같은 문자를 선으로 연결해 비밀번호를 입력하시오.
+            </div>
+            <div style="width:100%; display:flex; flex-direction:column; gap:2.2cqh; padding:2cqh 1cqw; border-radius:1.6cqw; background:#050816; border:1.5px solid rgba(56,189,248,0.4);">
+              <div class="wq-stage-row" style="color:#FFE082;">
+                <span class="wq-stage-grp">W</span>
+                <span class="wq-stage-grp">EL</span>
+                <span class="wq-stage-grp">C</span>
+                <span class="wq-stage-grp">OME</span>
+                <span class="wq-stage-grp">TOV</span>
+                <span class="wq-stage-grp">YOU</span>
+                <span class="wq-stage-grp">T</span>
+                <span class="wq-stage-grp">H</span>
+              </div>
+              <div id="wq-stage-roman-row" class="wq-stage-roman hidden">
+                <span style="min-width:5cqw;">I</span>
+                <span style="min-width:6.2cqw;">X</span>
+                <span style="min-width:5cqw;">I</span>
+                <span style="min-width:9.2cqw;">III</span>
+                <span style="min-width:8.6cqw;">XI</span>
+                <span style="min-width:9cqw;">IX</span>
+                <span style="min-width:5cqw;">I</span>
+                <span style="min-width:5cqw;">I</span>
+              </div>
+              <div class="wq-stage-row" style="color:#7DD3FC;">
+                <span class="wq-stage-grp">W</span>
+                <span class="wq-stage-grp">LE</span>
+                <span class="wq-stage-grp">C</span>
+                <span class="wq-stage-grp">OME</span>
+                <span class="wq-stage-grp">OTV</span>
+                <span class="wq-stage-grp">YUO</span>
+                <span class="wq-stage-grp">T</span>
+                <span class="wq-stage-grp">H</span>
+              </div>
+            </div>
+            <div id="wq-stage-ans-pill" class="hidden" style="padding:1cqh 2.8cqw; border-radius:1.2cqw; background:rgba(245,196,81,0.2); border:2px solid var(--gold); color:#FEF08A; font-size:3cqw; font-weight:900; letter-spacing:0.12em;">
+              🔓 정답 비밀번호: 1 10 1 3 11 9 1 1 (1101311911)
+            </div>
+          </div>
+        </div>
+
         <!-- Subtle Hover Controls for Display-Only Mode -->
         <div id="display-hover-controls" class="hidden">
           <button onclick="toggleFullscreen()" class="abtn" style="font-size:11px; padding:5px 9px;">⛶ 전체화면</button>
@@ -1090,7 +1237,8 @@
               <button onclick="openResetModal()" class="abtn abtn-rose" style="font-size:11px; padding:4px 8px;">🔄 초기화</button>
             </div>
           </div>
-          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+            <button onclick="setScene('welcome_quiz')" id="btn-sc-wq" class="abtn" style="color:var(--gold); border-color:rgba(245,196,81,0.4);">🔐 웰컴 퀴즈</button>
             <button onclick="setScene('board')" id="btn-sc-board" class="abtn">↩️ 빙고판</button>
             <button onclick="setScene('topic_intro')" id="btn-sc-intro" class="abtn">📢 주제 화면</button>
             <button onclick="setScene('awards')" id="btn-sc-awards" class="abtn">🏆 시상식</button>
@@ -1422,8 +1570,58 @@
         </div>
       </header>
 
+      <!-- Step 0: Welcome Quiz Gate (비밀번호 입력) -->
+      <div id="pl-welcome-quiz" class="player-main">
+        <div id="wq-card-box" class="wq-card">
+          <div style="text-align:center;">
+            <div style="display:inline-block; padding:4px 12px; border-radius:99px; background:rgba(245,196,81,0.2); border:1px solid rgba(245,196,81,0.55); color:#FFE082; font-size:11px; font-weight:900; margin-bottom:8px;">
+              🔐 WELCOME QUIZ
+            </div>
+            <h2 style="font-size:21px; font-weight:900; color:#FFFFFF;">비밀번호를 입력하시오.</h2>
+            <p style="font-size:12px; color:#94A3B8; margin-top:5px; line-height:1.45; word-break:keep-all;">
+              위·아래 문장의 같은 글자를 선으로 연결했을 때<br/>나타나는 문양을 숫자로 읽어 비밀번호를 입력하세요!
+            </p>
+          </div>
+
+          <div class="wq-puzzle-box">
+            <div class="wq-row wq-row-top">
+              <span class="wq-grp">W</span>
+              <span class="wq-grp">EL</span>
+              <span class="wq-grp">C</span>
+              <span class="wq-grp">OME</span>
+              <span class="wq-grp">TOV</span>
+              <span class="wq-grp">YOU</span>
+              <span class="wq-grp">T</span>
+              <span class="wq-grp">H</span>
+            </div>
+            <div class="wq-row wq-row-bot">
+              <span class="wq-grp">W</span>
+              <span class="wq-grp">LE</span>
+              <span class="wq-grp">C</span>
+              <span class="wq-grp">OME</span>
+              <span class="wq-grp">OTV</span>
+              <span class="wq-grp">YUO</span>
+              <span class="wq-grp">T</span>
+              <span class="wq-grp">H</span>
+            </div>
+          </div>
+
+          <form onsubmit="submitWelcomeQuiz(event)" class="flex-col gap-2">
+            <input id="wq-pw-input" type="text" inputmode="numeric" autocomplete="off"
+              placeholder="비밀번호 숫자 입력 (띄어쓰기 무관)"
+              class="ainput" style="text-align:center; font-size:17px; font-weight:900; letter-spacing:0.12em; padding:12px; border-color:rgba(245,196,81,0.5);" />
+            <p id="wq-error-msg" class="hidden" style="font-size:12px; font-weight:800; color:#FDA4AF; text-align:center;">
+              ❌ 비밀번호가 틀렸습니다! 연결선을 로마숫자로 읽어보세요.
+            </p>
+            <button type="submit" class="abtn abtn-gold w-full" style="padding:14px; font-size:15px; border-radius:14px; margin-top:4px;">
+              🔓 비밀번호 확인 & 입장
+            </button>
+          </form>
+        </div>
+      </div>
+
       <!-- Step 1: Player Join / Team Select -->
-      <div id="pl-join-view" class="player-main">
+      <div id="pl-join-view" class="player-main hidden">
         <div class="player-join-card">
           <div style="text-align:center;">
             <div style="font-size:38px; margin-bottom:4px;">🔴</div>
@@ -1858,6 +2056,9 @@
     let activePasteTarget = null; // { tileId, qIdx, slot: 'problem'|'answer'|'layer'|'image' }
 
     // Local Player Session (for ?mode=player)
+    const WELCOME_QUIZ_PASS = "1101311911";
+    const WELCOME_QUIZ_STORAGE_KEY = "tov_freshmen_wq_unlocked_v1";
+    let welcomeQuizUnlocked = false;
     let tovLinkedName = "";
     let playerSession = {
       joined: false,
@@ -2344,10 +2545,17 @@
         buzzEl.classList.add("hidden");
       }
 
+      document.getElementById("scene-welcome-quiz").classList.toggle("hidden", state.scene !== "welcome_quiz");
       document.getElementById("scene-board").classList.toggle("hidden", state.scene !== "board");
       document.getElementById("scene-topic-intro").classList.toggle("hidden", state.scene !== "topic_intro");
       document.getElementById("scene-question").classList.toggle("hidden", state.scene !== "question");
       document.getElementById("scene-awards").classList.toggle("hidden", state.scene !== "awards");
+      if (state.scene === "welcome_quiz") {
+        const rom = document.getElementById("wq-stage-roman-row");
+        const ans = document.getElementById("wq-stage-ans-pill");
+        if (rom) rom.classList.toggle("hidden", !state.answerRevealed);
+        if (ans) ans.classList.toggle("hidden", !state.answerRevealed);
+      }
 
       if (state.scene === "board") renderSceneBoard();
       if (state.scene === "topic_intro") renderSceneTopicIntro();
@@ -2842,7 +3050,10 @@
 
     function renderAdminLive() {
       const pill = document.getElementById("live-status-pill");
-      if (state.scene === "board") {
+      if (state.scene === "welcome_quiz") {
+        pill.textContent = "🔐 웰컴 퀴즈 송출 중";
+        pill.style.background = "rgba(245,196,81,0.22)"; pill.style.color = "#FFE082";
+      } else if (state.scene === "board") {
         pill.textContent = "📋 5×5 빙고판 송출 중";
         pill.style.background = "rgba(56,189,248,0.18)"; pill.style.color = "#7DD3FC";
       } else if (state.scene === "topic_intro") {
@@ -3266,10 +3477,44 @@
     /* =========================================================================
        8-B. PLAYER SCREEN, BUZZER, 60s TAP RACE & BLIND TIMER LOGIC
        ========================================================================= */
+    function submitWelcomeQuiz(e) {
+      if (e) e.preventDefault();
+      const inp = document.getElementById("wq-pw-input");
+      const err = document.getElementById("wq-error-msg");
+      const card = document.getElementById("wq-card-box");
+      const normalized = (inp ? inp.value : "").replace(/[^0-9]/g, "");
+      if (normalized === WELCOME_QUIZ_PASS) {
+        welcomeQuizUnlocked = true;
+        try { sessionStorage.setItem(WELCOME_QUIZ_STORAGE_KEY, "1"); } catch (ex) {}
+        if (err) err.classList.add("hidden");
+        renderPlayerScreen();
+      } else {
+        if (err) err.classList.remove("hidden");
+        if (card) {
+          card.classList.remove("wq-shake");
+          void card.offsetWidth;
+          card.classList.add("wq-shake");
+        }
+      }
+    }
+
     function renderPlayerScreen() {
+      const wqView = document.getElementById("pl-welcome-quiz");
       const joinView = document.getElementById("pl-join-view");
       const ctrlView = document.getElementById("pl-controller-view");
       const changeBtn = document.getElementById("pl-change-team-btn");
+
+      if (!welcomeQuizUnlocked) {
+        if (wqView) wqView.classList.remove("hidden");
+        joinView.classList.add("hidden");
+        ctrlView.classList.add("hidden");
+        changeBtn.classList.add("hidden");
+        document.getElementById("pl-header-title").textContent = "🔐 웰컴 퀴즈";
+        document.getElementById("pl-team-dot").style.background = "#F5C451";
+        return;
+      }
+
+      if (wqView) wqView.classList.add("hidden");
 
       if (!playerSession.joined) {
         joinView.classList.remove("hidden");
@@ -4001,6 +4246,9 @@
        ========================================================================= */
     window.onload = function () {
       loadState();
+      try {
+        welcomeQuizUnlocked = sessionStorage.getItem(WELCOME_QUIZ_STORAGE_KEY) === "1";
+      } catch (e) {}
       const params = new URLSearchParams(window.location.search);
       const tovId = (params.get("tovId") || "").trim();
       const tovName = (params.get("tovName") || "").trim();
