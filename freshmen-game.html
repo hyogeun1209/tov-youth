@@ -28,6 +28,7 @@
     html, body {
       width: 100vw;
       height: 100vh;
+      height: 100dvh;
       overflow: hidden;
       background: var(--bg-outer);
       color: var(--text);
@@ -725,6 +726,176 @@
       padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
       display: flex; flex-direction: column; gap: 12px;
     }
+
+    /* ==================== MOBILE OPTIMIZATION (ADMIN & TOP BAR) ==================== */
+    @media (max-width: 768px) {
+      #top-bar {
+        height: auto;
+        padding: 8px 10px;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .brand-title { font-size: 13px; white-space: nowrap; }
+      .sync-pill { font-size: 10px; padding: 2px 7px; white-space: nowrap; }
+      .mode-group {
+        width: 100%;
+        order: 3;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        padding: 3px;
+      }
+      .mode-btn {
+        padding: 7px 4px;
+        font-size: 11px;
+        white-space: nowrap;
+        text-align: center;
+      }
+      #top-bar > div:last-child {
+        width: 100%;
+        order: 2;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        -webkit-overflow-scrolling: touch;
+      }
+      #top-bar > div:last-child::-webkit-scrollbar { display: none; }
+      .tb-btn {
+        padding: 6px 9px;
+        font-size: 11px;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+
+      /* Split mode stacks vertically on mobile if ever selected */
+      body.mode-split #workspace {
+        flex-direction: column;
+      }
+      body.mode-split #display-host {
+        flex: none;
+        height: 36dvh;
+        padding: 6px;
+      }
+      body.mode-split #admin-panel {
+        width: 100%;
+        flex: 1;
+        border-left: none;
+        border-top: 1px solid var(--border);
+      }
+
+      /* Admin-Only Mode: Full Mobile Touch Optimization */
+      body.mode-admin #admin-panel {
+        width: 100%;
+        max-width: 100%;
+        border: none;
+      }
+      .admin-tabs {
+        padding: 8px 10px;
+        gap: 6px;
+      }
+      .atab-btn {
+        padding: 10px 4px;
+        font-size: 12.5px;
+        border-radius: 10px;
+      }
+      .apane {
+        padding: 12px 12px calc(24px + env(safe-area-inset-bottom, 0px));
+        gap: 12px;
+        -webkit-overflow-scrolling: touch;
+      }
+      .acard {
+        padding: 13px;
+        border-radius: 16px;
+        gap: 10px;
+      }
+      .alabel { font-size: 12px; }
+      .ainput, .aselect, .atextarea {
+        font-size: 16px; /* iOS Safari 자동 줌 방지 */
+        padding: 10px 12px;
+        border-radius: 11px;
+      }
+      .abtn {
+        min-height: 40px;
+        padding: 9px 12px;
+        font-size: 13px;
+        border-radius: 11px;
+      }
+      #admin-mini-grid {
+        gap: 6px !important;
+      }
+      #admin-mini-grid button {
+        height: 48px !important;
+        border-radius: 10px !important;
+      }
+      #admin-mini-grid button span:first-child {
+        font-size: 12px !important;
+      }
+      #admin-mini-grid button span:last-child {
+        font-size: 9.5px !important;
+      }
+      #ar-team-buttons button {
+        min-height: 44px;
+        padding: 10px 12px !important;
+        font-size: 13px !important;
+      }
+      #stage-buzzer-banner {
+        width: 90%;
+        justify-content: center;
+        padding: 12px 18px;
+        font-size: 16px;
+      }
+
+      /* Player Screen Mobile Optimization */
+      .player-header {
+        padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 10px;
+      }
+      .player-main {
+        padding: 14px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+        justify-content: space-between;
+        gap: 12px;
+        overflow-y: auto;
+      }
+      .player-join-card {
+        padding: 20px 16px;
+        margin: auto 0;
+      }
+      #pl-team-select-grid button {
+        min-height: 52px;
+        font-size: 15px !important;
+      }
+      .player-status-box {
+        padding: 12px 14px;
+        border-radius: 16px;
+      }
+      .red-btn-wrap {
+        padding: 8px;
+      }
+      .red-arcade-btn {
+        width: min(62vw, 240px);
+        height: min(62vw, 240px);
+      }
+    }
+
+    /* Player Top Large Scoreboard Card */
+    .player-score-hero {
+      width: 100%;
+      max-width: 440px;
+      padding: 14px 18px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.92));
+      border: 2px solid rgba(245, 196, 81, 0.55);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 24px rgba(245, 196, 81, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .player-score-num {
+      font-size: clamp(32px, 9.5vw, 46px);
+      font-weight: 900;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
   </style>
 </head>
 <body class="mode-split flex-col">
@@ -1229,33 +1400,53 @@
           <div style="text-align:center;">
             <div style="font-size:38px; margin-bottom:4px;">🔴</div>
             <h2 style="font-size:21px; font-weight:900; color:var(--gold);">플레이어 입장</h2>
-            <p style="font-size:12px; color:#CBD5E1; margin-top:4px;">소속 팀을 선택하고 이름을 입력해 주세요.</p>
+            <p id="pl-join-subtitle" style="font-size:12.5px; color:#CBD5E1; margin-top:4px;">소속 팀을 선택하고 입장해 주세요.</p>
           </div>
 
-          <div>
+          <!-- TOV 앱에서 이름이 전달된 경우: 이름 고정 표시 -->
+          <div id="pl-tov-name-badge" class="hidden" style="background:rgba(56,189,248,0.12); border:1.5px solid rgba(56,189,248,0.45); border-radius:14px; padding:11px 14px; display:flex; align-items:center; justify-content:space-between;">
+            <span style="font-size:12px; font-weight:800; color:#7DD3FC;">👤 참가자</span>
+            <span id="pl-tov-name-text" style="font-size:16px; font-weight:900; color:#FFFFFF;">홍길동</span>
+          </div>
+
+          <!-- 단독 접속(TOV 이름 없음)일 때만 이름 입력칸 표시 -->
+          <div id="pl-name-input-wrap">
             <div style="font-size:11px; font-weight:800; color:#7DD3FC; margin-bottom:4px;">이름 (또는 닉네임)</div>
-            <input id="pl-name-input" type="text" placeholder="예: 홍길동" class="ainput" style="padding:10px 12px; font-size:14px;" />
+            <input id="pl-name-input" type="text" placeholder="예: 홍길동" class="ainput" style="padding:10px 12px; font-size:15px;" />
           </div>
 
           <div>
-            <div style="font-size:11px; font-weight:800; color:#7DD3FC; margin-bottom:6px;">소속 팀 선택</div>
-            <div id="pl-team-select-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+            <div style="font-size:12px; font-weight:800; color:#7DD3FC; margin-bottom:8px;">소속 팀 선택</div>
+            <div id="pl-team-select-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:9px;"></div>
           </div>
 
-          <button onclick="joinAsPlayer()" class="abtn abtn-gold w-full" style="padding:12px; font-size:15px;">🎮 입장하기</button>
+          <button onclick="joinAsPlayer()" class="abtn abtn-gold w-full" style="padding:14px; font-size:16px; border-radius:14px;">🎮 입장하기</button>
         </div>
       </div>
 
       <!-- Step 2: Active Player Big Red Button View -->
       <div id="pl-controller-view" class="player-main hidden">
+        <!-- 상단 초대형 팀 점수 카드 -->
+        <div id="pl-score-hero" class="player-score-hero">
+          <div style="min-width:0;">
+            <div style="font-size:11px; font-weight:800; color:#94A3B8; letter-spacing:0.04em;">OUR TEAM SCORE</div>
+            <div id="pl-score-team-name" class="truncate" style="font-size:17px; font-weight:900; color:#F8FAFC; margin-top:2px;">1팀 루비</div>
+            <div id="pl-score-sub" style="font-size:11.5px; font-weight:700; color:#7DD3FC; margin-top:2px;">점령 0칸</div>
+          </div>
+          <div style="text-align:right; flex-shrink:0;">
+            <span id="pl-score-big" class="player-score-num" style="color:var(--gold);">0</span>
+            <span style="font-size:16px; font-weight:900; color:#CBD5E1; margin-left:3px;">점</span>
+          </div>
+        </div>
+
         <div class="player-status-box">
           <div id="pl-mode-badge" style="display:inline-block; padding:4px 12px; border-radius:99px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#FCA5A5; font-size:11px; font-weight:900; margin-bottom:6px;">
             🚨 부저 대기 모드
           </div>
-          <div id="pl-status-main" style="font-size:20px; font-weight:900; color:#F8FAFC; line-height:1.3;">
+          <div id="pl-status-main" style="font-size:19px; font-weight:900; color:#F8FAFC; line-height:1.3; word-break:keep-all;">
             버튼을 눌러 순서를 선점하세요!
           </div>
-          <div id="pl-status-sub" style="font-size:13px; font-weight:700; color:#94A3B8; margin-top:4px;">
+          <div id="pl-status-sub" style="font-size:13px; font-weight:700; color:#94A3B8; margin-top:4px; word-break:keep-all;">
             진행자의 신호에 맞춰 가운데 빨간 버튼을 누르세요.
           </div>
         </div>
@@ -1265,10 +1456,6 @@
             <span id="pl-btn-label" class="red-btn-label">PUSH</span>
             <span id="pl-btn-sub" class="red-btn-sub">부저 누르기</span>
           </button>
-        </div>
-
-        <div id="pl-footer-stat" style="font-size:13px; font-weight:800; color:#CBD5E1; background:rgba(8,12,28,0.75); padding:9px 18px; border-radius:99px; border:1px solid var(--border);">
-          우리 팀 현재 점수: 0점
         </div>
       </div>
     </section>
@@ -1633,12 +1820,15 @@
     let selectedAwardTeamId = "t1";
     let ttsRate = 1.0;
     let timerInterval = null;
+    let buzzerBannerTimer = null;
+    let lastBuzzerShownKey = null;
     let tapRaceInterval = null;
     let blindClockRaf = null;
     let overlayFilterOnly = false;
     let activePasteTarget = null; // { tileId, qIdx, slot: 'problem'|'answer'|'layer'|'image' }
 
     // Local Player Session (for ?mode=player)
+    let tovLinkedName = "";
     let playerSession = {
       joined: false,
       teamId: "t1",
@@ -1903,7 +2093,8 @@
           teamName: team.name,
           teamColor: team.color,
           playerName: pName,
-          time: new Date().toLocaleTimeString("ko-KR", { hour12: false })
+          time: new Date().toLocaleTimeString("ko-KR", { hour12: false }),
+          pressedAt: Date.now()
         };
         saveAndBroadcast({ kind: "SFX", name: "ding" });
       }
@@ -2098,14 +2289,28 @@
       const stageEl = document.getElementById("stage-16-9");
       if (stageEl) stageEl.style.setProperty("--q-scale", String((state.displayFontScale || 100) / 100));
 
-      // Buzzer Banner on Stage
+      // Buzzer Banner on Stage (5초 동안 표시 후 자동 숨김)
       const buzzEl = document.getElementById("stage-buzzer-banner");
       if (state.buzzer && state.buzzer.winner) {
         const w = state.buzzer.winner;
-        document.getElementById("stage-buzzer-text").textContent = `${w.teamName} (${w.playerName}) 부저!!`;
-        buzzEl.style.borderColor = w.teamColor || "#FEF08A";
-        buzzEl.classList.remove("hidden");
+        const bKey = `${w.pressedAt || w.time}_${w.teamId}_${w.playerName}`;
+        if (bKey !== lastBuzzerShownKey) {
+          lastBuzzerShownKey = bKey;
+          document.getElementById("stage-buzzer-text").textContent = `${w.teamName} (${w.playerName}) 부저!!`;
+          buzzEl.style.borderColor = w.teamColor || "#FEF08A";
+          buzzEl.classList.remove("hidden");
+          if (buzzerBannerTimer) clearTimeout(buzzerBannerTimer);
+          buzzerBannerTimer = setTimeout(() => {
+            buzzEl.classList.add("hidden");
+            buzzerBannerTimer = null;
+          }, 5000);
+        }
       } else {
+        lastBuzzerShownKey = null;
+        if (buzzerBannerTimer) {
+          clearTimeout(buzzerBannerTimer);
+          buzzerBannerTimer = null;
+        }
         buzzEl.classList.add("hidden");
       }
 
@@ -3060,9 +3265,20 @@
       changeBtn.classList.remove("hidden");
 
       const myTeam = getTeam(playerSession.teamId) || state.teams[0];
+      const claimedCnt = Object.values(state.tileStates).filter(s => s.claimedBy === myTeam.id).length;
       document.getElementById("pl-team-dot").style.background = myTeam.color;
       document.getElementById("pl-header-title").textContent = `${myTeam.name} · ${playerSession.name}`;
-      document.getElementById("pl-footer-stat").textContent = `${myTeam.name} 현재 점수: ${myTeam.score.toLocaleString()}점`;
+      const scoreHero = document.getElementById("pl-score-hero");
+      if (scoreHero) scoreHero.style.borderColor = myTeam.color;
+      const scoreTeamEl = document.getElementById("pl-score-team-name");
+      if (scoreTeamEl) scoreTeamEl.textContent = myTeam.name;
+      const scoreSubEl = document.getElementById("pl-score-sub");
+      if (scoreSubEl) scoreSubEl.textContent = `빙고 점령 ${claimedCnt}칸 · ${playerSession.name}`;
+      const scoreBigEl = document.getElementById("pl-score-big");
+      if (scoreBigEl) {
+        scoreBigEl.textContent = myTeam.score.toLocaleString();
+        scoreBigEl.style.color = myTeam.color;
+      }
 
       const tile = getTile(state.activeTileId);
       const badge = document.getElementById("pl-mode-badge");
@@ -3152,7 +3368,8 @@
     }
 
     function joinAsPlayer() {
-      const nameVal = document.getElementById("pl-name-input").value.trim();
+      const inputEl = document.getElementById("pl-name-input");
+      const nameVal = tovLinkedName || (inputEl ? inputEl.value.trim() : "");
       const team = getTeam(playerSession.teamId) || state.teams[0];
       playerSession.name = nameVal || `${team.name} 플레이어`;
       playerSession.teamId = team.id;
@@ -3773,11 +3990,18 @@
       if (plAdmBtn) plAdmBtn.classList.toggle("hidden", !isTovAdminUser);
       if (plDispBtn) plDispBtn.classList.toggle("hidden", !isTovAdminUser);
 
-      // TOV 앱에서 전달된 회원 이름 자동 입력
+      // TOV 앱에서 전달된 회원 이름 자동 적용 (입력칸 숨기고 팀 선택만 표시)
       if (tovName) {
+        tovLinkedName = tovName;
         playerSession.name = tovName;
-        const nameInput = document.getElementById("pl-name-input");
-        if (nameInput) nameInput.value = tovName;
+        const nameInputWrap = document.getElementById("pl-name-input-wrap");
+        const tovBadge = document.getElementById("pl-tov-name-badge");
+        const tovNameText = document.getElementById("pl-tov-name-text");
+        const joinSub = document.getElementById("pl-join-subtitle");
+        if (nameInputWrap) nameInputWrap.classList.add("hidden");
+        if (tovBadge) tovBadge.classList.remove("hidden");
+        if (tovNameText) tovNameText.textContent = tovName;
+        if (joinSub) joinSub.textContent = "소속 팀만 선택하면 바로 입장됩니다!";
       }
 
       const m = params.get("mode");
