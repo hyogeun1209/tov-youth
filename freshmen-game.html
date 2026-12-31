@@ -2785,11 +2785,11 @@
           canvas.innerHTML = rev
             ? `<div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:var(--gold); margin-bottom:1.2cqh;">✅ 겹쳐있던 개별 이미지 공개!</div>
                <div class="overlay-reveal-grid">
-                 ${qObj.layers.map(src => `<div class="overlay-reveal-item"><img src="${src}" /></div>`).join("")}
+                 ${qObj.layers.map(src => `<div class="overlay-reveal-item"><img src="${escapeHtml(normalizeMediaSrc(src))}" /></div>`).join("")}
                </div>`
             : `<div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1cqh;">${escapeHtml(qObj.q)}</div>
                <div class="overlay-blend-box">
-                 ${qObj.layers.map(src => `<img src="${src}" class="overlay-blend-layer" style="opacity:${op};" />`).join("")}
+                 ${qObj.layers.map(src => `<img src="${escapeHtml(normalizeMediaSrc(src))}" class="overlay-blend-layer" style="opacity:${op};" />`).join("")}
                </div>`;
         } else {
           const imgSrc = rev ? (qObj.answerImage || qObj.problemImage) : qObj.problemImage;
@@ -2797,7 +2797,7 @@
             canvas.innerHTML = `
               <div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:${rev ? "var(--gold)" : "#7DD3FC"}; margin-bottom:1cqh;">${escapeHtml(qObj.q)}</div>
               <div class="overlay-blend-box">
-                <img src="${imgSrc}" style="max-width:100%; max-height:100%; object-fit:contain; padding:1cqw;" />
+                <img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" style="max-width:100%; max-height:100%; object-fit:contain; padding:1cqw;" />
               </div>`;
           } else {
             const svg = BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.overlay_animals_a;
@@ -2814,8 +2814,9 @@
         `;
       } else if (tile.type === "zoom") {
         const z = rev ? 1 : (state.zoomLevel || 5);
-        const mediaHtml = qObj.image
-          ? `<img src="${qObj.image}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
+        const zoomSrc = normalizeMediaSrc(qObj.image);
+        const mediaHtml = zoomSrc
+          ? `<img src="${escapeHtml(zoomSrc)}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
           : `<div style="width:100%; height:100%; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
         canvas.innerHTML = `
           <div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1cqh;">
@@ -3235,21 +3236,23 @@
                     onclick="focusPasteTarget(${tile.id},${idx},'problemImage', this)"
                     ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'problemImage',this)">
                     <div style="font-size:10px; font-weight:900; color:#7DD3FC; margin-bottom:4px;">📷 겹쳐진 문제 이미지</div>
-                    ${qObj.problemImage ? `<img src="${qObj.problemImage}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
+                    ${qObj.problemImage ? `<img src="${escapeHtml(normalizeMediaSrc(qObj.problemImage))}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
                     <div class="flex justify-center gap-1">
                       <label class="abtn" style="font-size:10px; padding:3px 7px; cursor:pointer;">파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'problemImage',this)" /></label>
                       ${qObj.problemImage ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'problemImage')" class="abtn abtn-rose" style="font-size:10px; padding:3px 6px;">삭제</button>` : ""}
                     </div>
+                    <input type="text" value="${escapeHtml(qObj.problemImage || "")}" onclick="event.stopPropagation()" onchange="updateQ(${tile.id},${idx},'problemImage',this.value.trim()); loadContentEditor();" class="ainput" style="margin-top:5px; padding:4px 6px; font-size:10px;" placeholder="./assets/eye_a1_q.jpg 또는 GitHub URL" />
                   </div>
                   <div class="img-dropzone" tabindex="0"
                     onclick="focusPasteTarget(${tile.id},${idx},'answerImage', this)"
                     ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'answerImage',this)">
                     <div style="font-size:10px; font-weight:900; color:var(--gold); margin-bottom:4px;">✅ 정답 공개 이미지</div>
-                    ${qObj.answerImage ? `<img src="${qObj.answerImage}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
+                    ${qObj.answerImage ? `<img src="${escapeHtml(normalizeMediaSrc(qObj.answerImage))}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
                     <div class="flex justify-center gap-1">
                       <label class="abtn" style="font-size:10px; padding:3px 7px; cursor:pointer;">파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'answerImage',this)" /></label>
                       ${qObj.answerImage ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'answerImage')" class="abtn abtn-rose" style="font-size:10px; padding:3px 6px;">삭제</button>` : ""}
                     </div>
+                    <input type="text" value="${escapeHtml(qObj.answerImage || "")}" onclick="event.stopPropagation()" onchange="updateQ(${tile.id},${idx},'answerImage',this.value.trim()); loadContentEditor();" class="ainput" style="margin-top:5px; padding:4px 6px; font-size:10px;" placeholder="./assets/eye_a1_a.jpg 또는 GitHub URL" />
                   </div>
                 </div>
               ` : `
@@ -3260,7 +3263,7 @@
                   <div class="flex justify-center gap-1" style="flex-wrap:wrap; margin-bottom:6px;">
                     ${layers.map((src, li) => `
                       <div style="position:relative; width:54px; height:54px; border-radius:7px; overflow:hidden; border:1px solid var(--cyan); background:#0F172A;">
-                        <img src="${src}" style="width:100%;height:100%;object-fit:cover;" />
+                        <img src="${escapeHtml(normalizeMediaSrc(src))}" style="width:100%;height:100%;object-fit:cover;" />
                         <button onclick="event.stopPropagation(); removeLayer(${tile.id},${idx},${li})" style="position:absolute; top:1px; right:1px; width:16px; height:16px; border-radius:99px; background:#E11D48; color:#fff; font-size:10px; font-weight:900;">×</button>
                       </div>
                     `).join("")}
@@ -3269,6 +3272,10 @@
                     + 여러 장 파일 선택 (${layers.length}/5)
                     <input type="file" accept="image/*" multiple class="hidden" onchange="uploadLayers(${tile.id},${idx},this)" />
                   </label>
+                  <div class="flex gap-1" style="margin-top:6px;" onclick="event.stopPropagation()">
+                    <input id="layer-url-in-${tile.id}-${idx}" type="text" class="ainput" style="padding:4px 7px; font-size:10px;" placeholder="./assets/layer1.jpg 또는 GitHub URL 추가" />
+                    <button type="button" onclick="addLayerUrl(${tile.id},${idx})" class="abtn abtn-gold" style="padding:4px 8px; font-size:10px; flex-shrink:0;">+ 경로</button>
+                  </div>
                 </div>
               `}
             </div>
@@ -3287,11 +3294,12 @@
             <div class="img-dropzone" tabindex="0"
               onclick="focusPasteTarget(${tile.id},${idx},'image', this)"
               ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'image',this)">
-              ${qObj.image ? `<img src="${qObj.image}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); margin-bottom:4px;">사진 첨부 (드래그 / 클릭후 Ctrl+V)</div>`}
+              ${qObj.image ? `<img src="${escapeHtml(normalizeMediaSrc(qObj.image))}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); margin-bottom:4px;">사진 첨부 (드래그 / 클릭후 Ctrl+V / GitHub 경로)</div>`}
               <div class="flex justify-center gap-1">
                 <label class="abtn" style="font-size:10px; padding:3px 8px; cursor:pointer;">📷 파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'image',this)" /></label>
                 ${qObj.image ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'image')" class="abtn abtn-rose" style="font-size:10px; padding:3px 7px;">사진 제거</button>` : ""}
               </div>
+              <input type="text" value="${escapeHtml(qObj.image || "")}" onclick="event.stopPropagation()" onchange="updateQ(${tile.id},${idx},'image',this.value.trim()); loadContentEditor();" class="ainput" style="margin-top:5px; padding:4px 7px; font-size:10px;" placeholder="./assets/zoom_burger.jpg 또는 GitHub URL" />
             </div>
           </div>
         `;
@@ -3300,6 +3308,19 @@
 
     function escapeHtml(s) {
       return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function normalizeMediaSrc(src) {
+      const raw = String(src || "").trim();
+      if (!raw) return "";
+      if (raw.startsWith("data:image/")) return raw;
+      // Convert github.com/.../blob/... URLs to raw.githubusercontent.com
+      const ghBlob = raw.match(/^https?:\/\/github\.com\/([^\/]+)\/([^\/]+)\/blob\/(.+)$/i);
+      if (ghBlob) {
+        return `https://raw.githubusercontent.com/${ghBlob[1]}/${ghBlob[2]}/${ghBlob[3]}`;
+      }
+      if (/^(https?:\/\/|\.\/|\/)/i.test(raw)) return raw;
+      return "./" + raw.replace(/^\/+/, "");
     }
 
     function renderAdminTeams() {
@@ -3870,13 +3891,13 @@
       saveAndBroadcast({ kind: "TOAST", icon: "🔀", text: mode === "all" ? "빙고판 25칸을 랜덤으로 섞었습니다!" : "아직 안 연 칸들만 안전하게 섞었습니다!" });
     }
 
-    // Image Compression + Firebase Storage Upload (avoids Firestore 1MB doc limit)
+    // Image Compression Helper (Storage 결제 없이 로컬/경로 중심으로 동작)
     function compressImageFile(file, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
-        img.onload = async () => {
-          const maxDim = 1280;
+        img.onload = () => {
+          const maxDim = 900;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -3885,22 +3906,7 @@
           const c = document.createElement("canvas");
           c.width = w; c.height = h;
           c.getContext("2d").drawImage(img, 0, 0, w, h);
-          const dataUrl = c.toDataURL("image/jpeg", 0.8);
-
-          if (window.__fbUploadGameImage) {
-            try {
-              showStageToast("☁️", "사진을 Storage에 업로드 중...", 2200);
-              const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.8));
-              const url = await window.__fbUploadGameImage(blob || file);
-              if (url) {
-                callback(url);
-                return;
-              }
-            } catch (err) {
-              console.warn("Storage upload fallback to dataUrl:", err);
-            }
-          }
-          callback(dataUrl);
+          callback(c.toDataURL("image/jpeg", 0.72));
         };
         img.src = e.target.result;
       };
@@ -3988,6 +3994,17 @@
           }
         });
       });
+    }
+    function addLayerUrl(tileId, qIdx) {
+      const inp = document.getElementById(`layer-url-in-${tileId}-${qIdx}`);
+      const val = (inp ? inp.value : "").trim();
+      if (!val) return;
+      const qObj = getTile(tileId).questions[qIdx];
+      qObj.layers = qObj.layers || [];
+      if (qObj.layers.length < 5) {
+        qObj.layers.push(val);
+        saveAndBroadcast(); loadContentEditor();
+      }
     }
     function removeLayer(tileId, qIdx, li) {
       const qObj = getTile(tileId).questions[qIdx];
@@ -4291,7 +4308,6 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
     import {
       getFirestore,
       doc,
@@ -4316,16 +4332,6 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
-    const storage = getStorage(app);
-
-    window.__fbUploadGameImage = async function (blobOrFile) {
-      if (!blobOrFile) return null;
-      const path = `freshmen_bingo/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
-      const storageRef = ref(storage, path);
-      await uploadBytes(storageRef, blobOrFile, { contentType: "image/jpeg" });
-      return await getDownloadURL(storageRef);
-    };
-
     const CLIENT_ID = "cli_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     const STATE_DOC = doc(db, "freshmen_bingo", "state");
     const ACTIONS_COL = collection(db, "freshmen_bingo_actions");
