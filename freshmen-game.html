@@ -1,0 +1,3690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>토브 신입생 게임 — TOV 청년부 5×5 빙고 게임쇼</title>
+  <style>
+    :root {
+      --bg-outer: #040611;
+      --bg-stage-1: #16143D;
+      --bg-stage-2: #090D24;
+      --bg-stage-3: #040612;
+      --bg-admin: #0B1021;
+      --bg-card: #121933;
+      --bg-input: #080C1A;
+      --border: rgba(148, 163, 184, 0.22);
+      --gold: #F5C451;
+      --gold-bright: #FFE082;
+      --purple: #9333EA;
+      --cyan: #38BDF8;
+      --emerald: #34D399;
+      --rose: #FB7185;
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: var(--bg-outer);
+      color: var(--text);
+      font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', system-ui, -apple-system, sans-serif;
+      user-select: none;
+    }
+    input, textarea, select { user-select: text; font-family: inherit; }
+    button { font-family: inherit; cursor: pointer; border: none; outline: none; transition: all 0.16s ease; }
+    button:active { transform: scale(0.97); }
+
+    /* Scrollbar */
+    .scroll-y { overflow-y: auto; }
+    .scroll-y::-webkit-scrollbar { width: 6px; }
+    .scroll-y::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.4); }
+    .scroll-y::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+    .scroll-y::-webkit-scrollbar-thumb:hover { background: rgba(245, 196, 81, 0.65); }
+
+    .hidden { display: none !important; }
+    .flex { display: flex; }
+    .flex-col { display: flex; flex-direction: column; }
+    .items-center { align-items: center; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .gap-1 { gap: 4px; }
+    .gap-2 { gap: 8px; }
+    .gap-3 { gap: 12px; }
+    .w-full { width: 100%; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* ==================== TOP GLOBAL TOOLBAR ==================== */
+    #top-bar {
+      height: 46px;
+      background: #070B19;
+      border-bottom: 1px solid var(--border);
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+      z-index: 50;
+      gap: 10px;
+    }
+    .brand-logo {
+      width: 28px; height: 28px; border-radius: 8px;
+      background: linear-gradient(135deg, #FFE082, #F59E0B);
+      color: #090D24; font-weight: 900; font-size: 14px;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 0 14px rgba(245, 196, 81, 0.45);
+    }
+    .brand-title { font-size: 14px; font-weight: 900; letter-spacing: -0.02em; }
+    .sync-pill {
+      font-size: 11px; font-weight: 800; padding: 3px 9px; border-radius: 99px;
+      background: rgba(52, 211, 153, 0.14); color: #6EE7B7; border: 1px solid rgba(52, 211, 153, 0.35);
+    }
+    .mode-group {
+      display: flex; background: #0E152B; padding: 3px; border-radius: 10px; border: 1px solid var(--border); gap: 3px;
+    }
+    .mode-btn {
+      padding: 5px 11px; border-radius: 7px; font-size: 12px; font-weight: 800;
+      background: transparent; color: var(--muted);
+    }
+    .mode-btn:hover { color: var(--text); background: rgba(255,255,255,0.06); }
+    .mode-btn.active { background: var(--gold); color: #090D24; }
+
+    .tb-btn {
+      padding: 6px 11px; border-radius: 9px; font-size: 12px; font-weight: 800;
+      background: #16203F; color: var(--text); border: 1px solid var(--border);
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .tb-btn:hover { background: #1E2C54; border-color: rgba(245, 196, 81, 0.5); }
+    .tb-btn-primary {
+      background: linear-gradient(135deg, #38BDF8, #818CF8); color: #050816; border: none; font-weight: 900;
+    }
+    .tb-btn-primary:hover { filter: brightness(1.1); }
+
+    /* ==================== WORKSPACE LAYOUT ==================== */
+    #workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      overflow: hidden;
+    }
+
+    /* Stage Host & 16:9 Container */
+    #display-host {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #03050D;
+      padding: 12px;
+      position: relative;
+    }
+    .stage-16-9 {
+      aspect-ratio: 16 / 9;
+      width: 100%;
+      max-height: 100%;
+      max-width: calc((100vh - 70px) * 16 / 9);
+      container-type: size;
+      --q-scale: 1;
+      background: radial-gradient(circle at 22% 15%, var(--bg-stage-1) 0%, var(--bg-stage-2) 52%, var(--bg-stage-3) 100%);
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 0 60px rgba(0, 0, 0, 0.9), 0 0 0 1.5px rgba(245, 196, 81, 0.25);
+    }
+    /* ==================== SCENE C: QUESTION STAGE (ULTRA-LARGE VISIBILITY) ==================== */
+    #scene-question {
+      padding: 1.1cqh 1.4cqw;
+      gap: 1cqh;
+    }
+    .q-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 1cqw;
+      padding: 0.9cqh 1.5cqw; border-radius: 1.2cqw;
+      background: rgba(8, 12, 28, 0.84); border: 1.5px solid rgba(56, 189, 248, 0.35);
+      flex-shrink: 0;
+    }
+    .q-canvas {
+      flex: 1; min-height: 0; border-radius: 1.8cqw;
+      background: rgba(8, 12, 28, 0.72); border: 2px solid rgba(148, 163, 184, 0.28);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 1.6cqh 2cqw; position: relative; overflow: hidden;
+    }
+    .q-answer-banner {
+      flex-shrink: 0; padding: 1.3cqh 2.2cqw; border-radius: 1.4cqw;
+      background: linear-gradient(90deg, rgba(245, 196, 81, 0.22), rgba(255, 224, 130, 0.32), rgba(245, 196, 81, 0.22));
+      border: 2.5px solid var(--gold); box-shadow: 0 0 32px rgba(245, 196, 81, 0.45);
+      display: flex; align-items: center; justify-content: center; gap: 1.4cqw;
+      animation: slideUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.86); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes slideUp {
+      0% { transform: translateY(18px); opacity: 0; }
+      100% { transform: translateY(0); opacity: 1; }
+    }
+    @keyframes eqBar {
+      0%, 100% { height: 22%; }
+      50% { height: 100%; }
+    }
+    .eq-bar {
+      width: 1.4cqw; border-radius: 99px;
+      background: linear-gradient(to top, #38BDF8, #F5C451);
+      animation: eqBar 0.65s ease-in-out infinite;
+    }
+
+    /* Overlay Blending Stage (75%+ Height) */
+    .overlay-blend-box {
+      position: relative; width: 92%; height: 73cqh;
+      border-radius: 1.6cqw; overflow: hidden; background: #0B1021;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .overlay-blend-layer {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: contain; padding: 1cqw;
+      transition: opacity 0.25s ease;
+    }
+    .overlay-reveal-grid {
+      display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+      gap: 1.2cqw; width: 96%; max-height: 73cqh;
+    }
+    .overlay-reveal-item {
+      background: #0F172A; border: 2px solid var(--gold); border-radius: 1.2cqw;
+      padding: 0.6cqw; width: 17cqw; height: 24cqh;
+      display: flex; align-items: center; justify-content: center;
+      animation: popIn 0.35s ease;
+    }
+    .overlay-reveal-item img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.6cqw; }
+
+    /* 2D Dynamic Scatter Stage for 문장 맞추기 */
+    .scatter-stage {
+      position: relative; width: 100%; height: 74cqh;
+      overflow: hidden;
+    }
+    .scatter-tile {
+      position: absolute;
+      transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(var(--sc, 1));
+      padding: 0.8cqh 1.4cqw;
+      min-width: calc(6.4cqw * var(--q-scale, 1));
+      min-height: calc(6.4cqw * var(--q-scale, 1));
+      border-radius: 1.3cqw;
+      display: flex; align-items: center; justify-content: center;
+      font-size: calc(4.8cqw * var(--q-scale, 1));
+      font-weight: 900;
+      color: #090D24;
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52), inset 0 2px 0 rgba(255, 255, 255, 0.5);
+      border: 2.5px solid rgba(255, 255, 255, 0.65);
+      transition: all 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      animation: scatterFloat var(--fdur, 3.6s) ease-in-out infinite alternate;
+      animation-delay: var(--fdel, 0s);
+      white-space: nowrap;
+      line-height: 1.05;
+    }
+    @keyframes scatterFloat {
+      0% { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(var(--sc, 1)) translateY(0px); }
+      100% { transform: translate(-50%, -50%) rotate(calc(var(--rot, 0deg) + 3deg)) scale(var(--sc, 1)) translateY(-0.9cqh); }
+    }
+    .scatter-stage.is-revealed .scatter-tile {
+      opacity: 0.14;
+      filter: blur(3px);
+      animation: none;
+    }
+    .scatter-answer-overlay {
+      position: absolute; inset: 0; z-index: 15;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 2cqw; text-align: center;
+      animation: popIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scatter-answer-card {
+      padding: 2.8cqh 3.8cqw; border-radius: 2.2cqw;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.94), rgba(30, 27, 75, 0.94));
+      border: 3.5px solid var(--gold);
+      box-shadow: 0 0 60px rgba(245, 196, 81, 0.65), 0 20px 50px rgba(0, 0, 0, 0.8);
+      font-size: calc(5.2cqw * var(--q-scale, 1));
+      font-weight: 900; color: #FEF08A; line-height: 1.3; word-break: keep-all;
+    }
+
+    /* Option Number Game (1~10 Live Board & Rule Stage) */
+    .optnum-rule-box {
+      width: 94%; padding: 2.8cqh 3.2cqw; border-radius: 2cqw;
+      background: rgba(15, 23, 42, 0.88); border: 2.5px solid rgba(56, 189, 248, 0.5);
+      display: flex; flex-direction: column; align-items: center; gap: 2cqh;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+    }
+    .optnum-ex-row {
+      display: flex; flex-wrap: wrap; justify-content: center; gap: 0.9cqw; width: 100%;
+    }
+    .optnum-ex-pill {
+      padding: 0.9cqh 1.4cqw; border-radius: 1cqw;
+      background: #16203F; border: 2px solid rgba(148, 163, 184, 0.35);
+      font-size: calc(2.4cqw * var(--q-scale, 1)); font-weight: 900; color: #E2E8F0;
+    }
+    .optnum-ex-pill.is-ex-changed {
+      background: linear-gradient(135deg, #F5C451, #FFE082);
+      border-color: #FFFFFF; color: #090D24;
+      box-shadow: 0 0 22px rgba(245, 196, 81, 0.65);
+    }
+    .optnum-grid {
+      display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(2, 1fr);
+      gap: 1.4cqw; width: 96%; height: 64cqh;
+    }
+    .optnum-card {
+      position: relative; border-radius: 1.6cqw; padding: 1cqh 1cqw;
+      background: linear-gradient(145deg, #161E46 0%, #0C122B 100%);
+      border: 2.5px solid rgba(56, 189, 248, 0.38);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center; box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+      transition: all 0.25s ease; overflow: hidden;
+    }
+    .optnum-card.is-changed {
+      background: linear-gradient(145deg, #F59E0B 0%, #FFE082 100%);
+      border: 3px solid #FFFFFF;
+      box-shadow: 0 0 32px rgba(245, 196, 81, 0.65), 0 12px 26px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .optnum-num-badge {
+      position: absolute; top: 0.9cqh; left: 1cqw;
+      padding: 0.25cqh 0.7cqw; border-radius: 0.6cqw;
+      background: rgba(9, 13, 36, 0.82); color: #FFE082;
+      font-size: 1.3cqw; font-weight: 900;
+    }
+    .optnum-value {
+      font-size: calc(5.2cqw * var(--q-scale, 1)); font-weight: 900; color: #F8FAFC;
+      line-height: 1.1; word-break: keep-all;
+    }
+    .optnum-card.is-changed .optnum-value {
+      font-size: calc(3.5cqw * var(--q-scale, 1)); color: #090D24;
+      margin-top: 1.2cqh;
+    }
+
+    /* Display-Only & Admin-Only Layout Modes */
+    body.mode-display #top-bar,
+    body.mode-display #admin-panel { display: none !important; }
+    body.mode-display #display-host { padding: 0; }
+    body.mode-display .stage-16-9 {
+      max-width: calc(100vh * 16 / 9);
+      border-radius: 0;
+    }
+
+    body.mode-admin #display-host { display: none !important; }
+    body.mode-admin #admin-panel {
+      width: 100%; max-width: 900px; margin: 0 auto; border-left: 1px solid var(--border); border-right: 1px solid var(--border);
+    }
+
+    body.mode-player #top-bar,
+    body.mode-player #display-host,
+    body.mode-player #admin-panel { display: none !important; }
+    body.mode-player #player-host { display: flex !important; }
+
+    /* ==================== PLAYER SCREEN (BIG RED BUTTON) ==================== */
+    #player-host {
+      display: none;
+      width: 100%;
+      height: 100%;
+      flex-direction: column;
+      background: radial-gradient(circle at 50% 25%, #1A1B4B 0%, #090D24 58%, #040612 100%);
+      position: relative;
+      overflow: hidden;
+    }
+    .player-header {
+      padding: 12px 16px;
+      background: rgba(8, 12, 28, 0.85);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 10;
+    }
+    .player-main {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-evenly;
+      padding: 18px 20px 28px;
+      position: relative;
+      z-index: 5;
+    }
+    .player-status-box {
+      width: 100%;
+      max-width: 440px;
+      padding: 14px 18px;
+      border-radius: 18px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1.5px solid rgba(56, 189, 248, 0.4);
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .red-btn-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .red-arcade-btn {
+      width: min(68vw, 290px);
+      height: min(68vw, 290px);
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 28%, #FF7A8A 0%, #EF4444 38%, #DC2626 72%, #991B1B 100%);
+      border: 6px solid rgba(255, 255, 255, 0.25);
+      box-shadow:
+        0 16px 0 #7F1D1D,
+        0 24px 44px rgba(0, 0, 0, 0.72),
+        0 0 55px rgba(239, 68, 68, 0.55),
+        inset 0 8px 18px rgba(255, 255, 255, 0.4);
+      color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.06s ease, box-shadow 0.06s ease, filter 0.15s ease;
+    }
+    .red-arcade-btn:active,
+    .red-arcade-btn.is-pressed {
+      transform: translateY(12px) scale(0.97);
+      box-shadow:
+        0 4px 0 #7F1D1D,
+        0 10px 22px rgba(0, 0, 0, 0.7),
+        0 0 75px rgba(248, 113, 113, 0.85),
+        inset 0 4px 12px rgba(255, 255, 255, 0.45);
+    }
+    .red-arcade-btn.is-disabled {
+      filter: grayscale(0.65) brightness(0.65);
+      box-shadow: 0 10px 0 #334155, 0 14px 28px rgba(0, 0, 0, 0.6);
+      cursor: not-allowed;
+    }
+    .red-btn-label {
+      font-size: clamp(28px, 8vw, 42px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-shadow: 0 3px 10px rgba(0, 0, 0, 0.45);
+    }
+    .red-btn-sub {
+      font-size: clamp(13px, 3.6vw, 17px);
+      font-weight: 800;
+      color: rgba(255, 255, 255, 0.92);
+      text-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+    }
+    .player-join-card {
+      width: 100%;
+      max-width: 400px;
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(245, 196, 81, 0.5);
+      border-radius: 24px;
+      padding: 24px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      box-shadow: 0 20px 55px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Stage Buzzer Alert Banner */
+    #stage-buzzer-banner {
+      position: absolute;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 76;
+      padding: 14px 32px;
+      border-radius: 20px;
+      background: linear-gradient(135deg, #DC2626, #EF4444, #F97316);
+      border: 3px solid #FEF08A;
+      color: #FFFFFF;
+      font-weight: 900;
+      font-size: 24px;
+      box-shadow: 0 0 48px rgba(239, 68, 68, 0.9), 0 12px 32px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      animation: popIn 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* Tap Race & Blind Timer Stage Styles */
+    .tap-race-list {
+      width: 94%;
+      display: flex;
+      flex-direction: column;
+      gap: 1.6cqh;
+    }
+    .tap-race-row {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid rgba(148, 163, 184, 0.28);
+      border-radius: 1.4cqw;
+      padding: 1.5cqh 2cqw;
+      display: flex;
+      flex-direction: column;
+      gap: 0.9cqh;
+    }
+    .blind-clock-display {
+      padding: 2.2cqh 4.5cqw;
+      border-radius: 2cqw;
+      background: rgba(15, 23, 42, 0.92);
+      border: 3px solid rgba(56, 189, 248, 0.6);
+      font-size: calc(8.2cqw * var(--q-scale, 1));
+      font-weight: 900;
+      font-variant-numeric: tabular-nums;
+      color: #FFE082;
+      box-shadow: 0 0 40px rgba(56, 189, 248, 0.28);
+      margin-bottom: 2.4cqh;
+      letter-spacing: 0.04em;
+    }
+    .blind-team-grid {
+      width: 95%;
+      display: grid;
+      gap: 1.4cqw;
+    }
+    .blind-team-card {
+      background: rgba(15, 23, 42, 0.88);
+      border: 2.5px solid rgba(148, 163, 184, 0.3);
+      border-radius: 1.5cqw;
+      padding: 2cqh 1.4cqw;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.9cqh;
+    }
+
+    /* Stage Background Pattern */
+    .stage-bg-pattern {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background-image:
+        radial-gradient(rgba(147, 51, 234, 0.14) 1px, transparent 1px),
+        radial-gradient(rgba(245, 196, 81, 0.08) 1px, transparent 1px);
+      background-size: 28px 28px;
+      background-position: 0 0, 14px 14px;
+    }
+    #stage-confetti {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 80;
+    }
+
+    /* Stage Toast */
+    #stage-toast {
+      position: absolute; top: 56px; left: 50%; transform: translateX(-50%); z-index: 75;
+      padding: 12px 26px; border-radius: 16px;
+      background: linear-gradient(135deg, #F59E0B, #FFE082, #F59E0B);
+      color: #090D24; font-weight: 900; font-size: 19px;
+      box-shadow: 0 0 36px rgba(245, 196, 81, 0.85);
+      display: flex; align-items: center; gap: 10px;
+      animation: popIn 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* ==================== SCENE A: 5x5 BINGO BOARD ==================== */
+    .scene {
+      position: relative; z-index: 10; flex: 1; min-height: 0;
+      display: flex; flex-direction: column; padding: 14px 18px; gap: 10px;
+    }
+    .stage-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 16px; border-radius: 14px;
+      background: rgba(8, 12, 28, 0.72); border: 1px solid rgba(245, 196, 81, 0.25);
+      backdrop-filter: blur(8px); flex-shrink: 0;
+    }
+    .stage-badge {
+      padding: 4px 12px; border-radius: 9px; font-size: 11px; font-weight: 900;
+      background: linear-gradient(135deg, #F5C451, #FFE082); color: #090D24;
+    }
+    .bingo-grid {
+      flex: 1; min-height: 0;
+      display: grid; grid-template-columns: repeat(5, 1fr); grid-template-rows: repeat(5, 1fr);
+      gap: 9px;
+    }
+    .bingo-card { perspective: 1000px; width: 100%; height: 100%; }
+    .bingo-card-inner {
+      position: relative; width: 100%; height: 100%;
+      transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .bingo-card.is-open .bingo-card-inner { transform: rotateY(180deg); }
+    .bingo-face {
+      position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+      border-radius: 12px; padding: 7px 8px;
+      display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+    }
+    .bingo-front {
+      background: linear-gradient(145deg, #1B1E4B 0%, #0E1330 100%);
+      border: 1.5px solid rgba(148, 163, 184, 0.26);
+      box-shadow: inset 0 1px 0 rgba(255,255,255,0.12), 0 5px 14px rgba(0,0,0,0.38);
+    }
+    .bingo-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, #21255C 0%, #11163A 100%);
+      border: 2px solid rgba(56, 189, 248, 0.5);
+      box-shadow: 0 5px 16px rgba(0,0,0,0.45);
+    }
+    .bingo-card.shuffle-anim {
+      animation: shufflePop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes shufflePop {
+      0% { transform: scale(0.84) rotate(-3deg); opacity: 0.5; }
+      60% { transform: scale(1.04) rotate(1.5deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0); opacity: 1; }
+    }
+    @keyframes goldGlow {
+      0%, 100% { box-shadow: 0 0 16px rgba(245, 196, 81, 0.65), inset 0 0 10px rgba(245, 196, 81, 0.25); }
+      50% { box-shadow: 0 0 30px rgba(245, 196, 81, 1), inset 0 0 20px rgba(245, 196, 81, 0.45); }
+    }
+    .bingo-line-win .bingo-back { border-color: var(--gold) !important; animation: goldGlow 1.7s infinite; }
+
+    .scoreboard-bar {
+      display: grid; gap: 9px; flex-shrink: 0;
+    }
+    .team-chip {
+      background: rgba(8, 12, 28, 0.78); border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 13px; padding: 7px 13px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    /* ==================== SCENE B: FULL-SCREEN TOPIC INTRO ==================== */
+    #scene-topic-intro {
+      align-items: center; justify-content: center; text-align: center;
+      background: radial-gradient(circle at 50% 42%, rgba(147, 51, 234, 0.35) 0%, rgba(245, 196, 81, 0.12) 34%, transparent 70%);
+    }
+    .topic-spotlight {
+      position: relative; z-index: 2;
+      max-width: 82%; width: 100%;
+      padding: 36px 40px; border-radius: 32px;
+      background: rgba(9, 13, 36, 0.78);
+      border: 2px solid rgba(245, 196, 81, 0.55);
+      box-shadow: 0 0 70px rgba(147, 51, 234, 0.35), 0 0 40px rgba(245, 196, 81, 0.2);
+      backdrop-filter: blur(12px);
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+      animation: popIn 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .topic-num-badge {
+      padding: 6px 20px; border-radius: 99px;
+      background: linear-gradient(135deg, #F5C451, #FFE082);
+      color: #090D24; font-weight: 900; font-size: 15px; letter-spacing: 0.12em;
+      box-shadow: 0 0 22px rgba(245, 196, 81, 0.5);
+    }
+    .topic-icon-big {
+      font-size: 86px; line-height: 1;
+      filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.5));
+      animation: floatY 2.8s ease-in-out infinite;
+    }
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-8px); }
+    }
+    .topic-title-big {
+      font-size: clamp(34px, 4.4vw, 64px);
+      font-weight: 900; line-height: 1.15; letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #FFFFFF 0%, #FFE082 50%, #FFFFFF 100%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 4px 18px rgba(245, 196, 81, 0.35));
+      word-break: keep-all;
+    }
+    .topic-rule-line {
+      font-size: clamp(16px, 1.8vw, 24px);
+      font-weight: 700; color: #CBD5E1; max-width: 780px; word-break: keep-all;
+    }
+    .topic-pts-pill {
+      padding: 8px 24px; border-radius: 14px;
+      background: rgba(56, 189, 248, 0.16); border: 1.5px solid rgba(56, 189, 248, 0.55);
+      color: #7DD3FC; font-weight: 900; font-size: 20px; letter-spacing: 0.04em;
+    }
+
+    /* Hover Controls in Display-Only Mode */
+    #display-hover-controls {
+      position: absolute; bottom: 12px; right: 12px; z-index: 90;
+      display: flex; gap: 6px; padding: 6px 10px; border-radius: 12px;
+      background: rgba(8, 12, 28, 0.85); border: 1px solid var(--border);
+      opacity: 0; transition: opacity 0.25s ease;
+    }
+    #display-hover-controls:hover { opacity: 1; }
+
+    /* ==================== ADMIN PANEL ==================== */
+    #admin-panel {
+      width: 470px;
+      height: 100%;
+      background: var(--bg-admin);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      overflow: hidden;
+    }
+    .admin-tabs {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+      padding: 8px; background: #070B19; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .atab-btn {
+      padding: 8px 4px; border-radius: 10px; font-size: 12px; font-weight: 800;
+      background: transparent; color: var(--muted);
+    }
+    .atab-btn:hover { background: rgba(255,255,255,0.05); color: var(--text); }
+    .atab-btn.active { background: var(--gold); color: #090D24; font-weight: 900; }
+
+    .apane {
+      flex: 1; min-height: 0; padding: 11px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .acard {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 11px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .acard-gold { border-color: rgba(245, 196, 81, 0.45); }
+    .alabel { font-size: 11px; font-weight: 900; color: var(--cyan); letter-spacing: 0.02em; }
+    .ainput, .aselect, .atextarea {
+      width: 100%; padding: 7px 10px; border-radius: 9px;
+      background: var(--bg-input); border: 1px solid rgba(148, 163, 184, 0.3);
+      color: var(--text); font-size: 12px; font-weight: 600;
+    }
+    .ainput:focus, .aselect:focus, .atextarea:focus { border-color: var(--gold); outline: none; }
+
+    .abtn {
+      padding: 7px 10px; border-radius: 9px; font-size: 12px; font-weight: 800;
+      background: #1C264A; color: var(--text); border: 1px solid rgba(148,163,184,0.2);
+    }
+    .abtn:hover { background: #263464; }
+    .abtn-gold { background: linear-gradient(135deg, #F5C451, #FFE082); color: #090D24; border: none; font-weight: 900; }
+    .abtn-cyan { background: linear-gradient(135deg, #38BDF8, #60A5FA); color: #050816; border: none; font-weight: 900; }
+    .abtn-emerald { background: linear-gradient(135deg, #34D399, #10B981); color: #050816; border: none; font-weight: 900; }
+    .abtn-purple { background: linear-gradient(135deg, #A855F7, #C084FC); color: #050816; border: none; font-weight: 900; }
+    .abtn-rose { background: rgba(251, 113, 133, 0.16); color: #FDA4AF; border: 1px solid rgba(251, 113, 133, 0.4); }
+
+    /* Dropzone for Image Upload & Ctrl+V */
+    .img-dropzone {
+      border: 1.5px dashed rgba(56, 189, 248, 0.45);
+      background: rgba(8, 12, 26, 0.75);
+      border-radius: 10px; padding: 8px; text-align: center;
+      cursor: pointer; transition: all 0.16s ease;
+      position: relative;
+    }
+    .img-dropzone:hover, .img-dropzone.drag-over, .img-dropzone:focus {
+      border-color: var(--gold); background: rgba(245, 196, 81, 0.08); outline: none;
+    }
+    .img-thumb {
+      max-height: 76px; max-width: 100%; object-fit: contain; border-radius: 6px; margin: 0 auto 4px; display: block;
+    }
+
+    /* Custom Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 120;
+      background: rgba(4, 6, 17, 0.85); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-box {
+      width: 100%; max-width: 400px; background: #101730;
+      border: 2px solid rgba(245, 196, 81, 0.5); border-radius: 20px;
+      padding: 20px; box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+  </style>
+</head>
+<body class="mode-split flex-col">
+
+  <!-- ==================== TOP GLOBAL TOOLBAR ==================== -->
+  <nav id="top-bar">
+    <div class="flex items-center gap-2">
+      <div class="brand-logo">T</div>
+      <span class="brand-title">토브 신입생 게임</span>
+      <span class="sync-pill">실시간 듀얼 스크린</span>
+    </div>
+
+    <div class="mode-group">
+      <button onclick="switchViewMode('split')" id="btn-mode-split" class="mode-btn active">분할 미리보기</button>
+      <button onclick="switchViewMode('display')" id="btn-mode-display" class="mode-btn">📺 송출 전용</button>
+      <button onclick="switchViewMode('admin')" id="btn-mode-admin" class="mode-btn">🎛️ 관리자 전용</button>
+      <button onclick="switchViewMode('player')" id="btn-mode-player" class="mode-btn">🔴 플레이어</button>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <a href="./index.html" class="tb-btn" style="text-decoration:none; color:#7DD3FC; border-color:rgba(56,189,248,0.4);">← TOV 앱</a>
+      <button onclick="exportDataJSON()" class="tb-btn" title="업로드한 이미지 포함 JSON 백업">💾 내보내기</button>
+      <label class="tb-btn" style="cursor:pointer" title="백업한 JSON 파일 불러오기">
+        📂 불러오기
+        <input type="file" accept=".json" class="hidden" onchange="importDataJSON(this)" />
+      </label>
+      <button onclick="openPlayerPopup()" class="tb-btn" style="background:rgba(239,68,68,0.22); border-color:rgba(239,68,68,0.55); color:#FCA5A5;">🔴 플레이어 창 열기</button>
+      <button onclick="openDisplayPopup()" class="tb-btn tb-btn-primary">📺 송출 화면 새 창 열기</button>
+    </div>
+  </nav>
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div id="workspace">
+
+    <!-- ==================== STAGE DISPLAY (16:9 송출 화면) ==================== -->
+    <div id="display-host">
+      <div id="stage-16-9" class="stage-16-9">
+        <div class="stage-bg-pattern"></div>
+        <canvas id="stage-confetti"></canvas>
+
+        <!-- Stage Toast Banner -->
+        <div id="stage-toast" class="hidden">
+          <span id="stage-toast-icon">🎉</span>
+          <span id="stage-toast-text">알림</span>
+        </div>
+
+        <!-- Stage Buzzer Alert Banner -->
+        <div id="stage-buzzer-banner" class="hidden">
+          <span style="font-size:28px;">🚨</span>
+          <span id="stage-buzzer-text">1팀 루비 부저!</span>
+        </div>
+
+        <!-- ==================== SCENE A: 5×5 빙고판 ==================== -->
+        <div id="scene-board" class="scene">
+          <header class="stage-header">
+            <div class="flex items-center gap-3">
+              <span class="stage-badge">TOV 청년부 신입생 환영회</span>
+              <span style="font-size:17px; font-weight:900; letter-spacing:-0.02em;">5×5 빙고 레크레이션</span>
+            </div>
+            <div style="font-size:13px; font-weight:800; color:#CBD5E1;">
+              열린 칸 <strong id="disp-opened-count" style="color:var(--gold); font-size:15px;">0</strong> / 25
+            </div>
+          </header>
+
+          <div id="disp-bingo-grid" class="bingo-grid"></div>
+          <footer id="disp-scoreboard-bar" class="scoreboard-bar"></footer>
+        </div>
+
+        <!-- ==================== SCENE B: 초대형 주제 소개 화면 (TOPIC_INTRO) ==================== -->
+        <div id="scene-topic-intro" class="scene hidden">
+          <div class="topic-spotlight">
+            <div id="ti-badge" class="topic-num-badge">BINGO #01</div>
+            <div id="ti-icon" class="topic-icon-big">👀</div>
+            <h1 id="ti-title" class="topic-title-big">눈썰미 퀴즈 A</h1>
+            <p id="ti-rule" class="topic-rule-line">겹쳐있는 이미지 속 숨겨진 대상을 빠르게 찾아보세요!</p>
+            <div id="ti-pts" class="topic-pts-pill">+15 PTS</div>
+          </div>
+        </div>
+
+        <!-- ==================== SCENE C: 초대형 문제 진행 화면 ==================== -->
+        <div id="scene-question" class="scene hidden">
+          <div class="q-topbar">
+            <div class="flex items-center gap-2" style="min-width:0">
+              <span id="sq-tile-num" style="padding:0.4cqh 0.9cqw; border-radius:0.7cqw; background:var(--gold); color:#090D24; font-weight:900; font-size:1.4cqw;">#01</span>
+              <span id="sq-title" class="truncate" style="font-size:1.8cqw; font-weight:900;">게임 제목</span>
+              <span id="sq-progress" style="padding:0.35cqh 0.8cqw; border-radius:0.7cqw; background:#16203F; color:var(--cyan); font-weight:900; font-size:1.25cqw; border:1px solid rgba(56,189,248,0.35); flex-shrink:0;">1 / 5</span>
+              <span id="sq-points" style="padding:0.35cqh 0.8cqw; border-radius:0.7cqw; background:rgba(245,196,81,0.18); color:var(--gold); font-weight:900; font-size:1.25cqw; border:1px solid rgba(245,196,81,0.4); flex-shrink:0;">+15 PTS</span>
+            </div>
+            <div class="flex items-center gap-2" style="flex-shrink:0">
+              <div style="width:9cqw; height:1cqh; background:#1E293B; border-radius:99px; overflow:hidden;">
+                <div id="sq-timer-bar" style="height:100%; width:100%; background:linear-gradient(90deg,#38BDF8,#34D399); transition:width 0.3s linear;"></div>
+              </div>
+              <div id="sq-timer-text" style="font-size:2cqw; font-weight:900; color:var(--cyan); min-width:5.5cqw; text-align:right; font-variant-numeric:tabular-nums;">30초</div>
+            </div>
+          </div>
+
+          <div id="sq-canvas" class="q-canvas"></div>
+
+          <div id="sq-answer-banner" class="q-answer-banner hidden">
+            <span style="padding:0.5cqh 1.1cqw; border-radius:0.8cqw; background:var(--gold); color:#090D24; font-weight:900; font-size:1.5cqw; flex-shrink:0;">정답 공개</span>
+            <span id="sq-answer-text" style="font-size:calc(4.4cqw * var(--q-scale, 1)); font-weight:900; color:#FEF08A; text-align:center; line-height:1.15; word-break:keep-all;">정답</span>
+          </div>
+        </div>
+
+        <!-- ==================== SCENE D: 최종 정산 & 시상식 ==================== -->
+        <div id="scene-awards" class="scene hidden" style="padding:24px 30px;">
+          <!-- Step 1: Score Review -->
+          <div id="awards-step-1" class="flex-col justify-between" style="flex:1; min-height:0; gap:14px;">
+            <div style="text-align:center">
+              <div style="font-size:12px; font-weight:900; letter-spacing:0.25em; color:var(--gold);">TOV YOUTH WELCOME PARTY</div>
+              <h2 style="font-size:28px; font-weight:900; margin-top:4px;">📊 최종 점수 리뷰 & 정산</h2>
+            </div>
+            <div id="awards-review-bars" class="flex-col justify-center gap-3" style="flex:1; max-width:860px; width:100%; margin:0 auto;"></div>
+            <div style="text-align:center; font-size:12px; font-weight:700; color:var(--muted);">기본 득점 + 빙고 라인 보너스 + 특별 보너스 합산</div>
+          </div>
+
+          <!-- Step 2: Podium Reveal -->
+          <div id="awards-step-2" class="hidden flex-col justify-between items-center" style="flex:1; min-height:0;">
+            <div style="text-align:center">
+              <div style="font-size:12px; font-weight:900; letter-spacing:0.25em; color:var(--gold);">AWARDS CEREMONY</div>
+              <h2 style="font-size:28px; font-weight:900; margin-top:4px;">🥁 두근두근 최종 순위 공개</h2>
+            </div>
+            <div id="awards-podium-grid" class="flex justify-center" style="align-items:flex-end; gap:18px; width:100%; max-width:960px; flex:1; padding-bottom:14px;"></div>
+          </div>
+
+          <!-- Step 3: Grand Champion -->
+          <div id="awards-step-3" class="hidden flex-col items-center justify-center" style="flex:1; text-align:center;">
+            <div style="font-size:88px; margin-bottom:10px; animation:floatY 2s infinite;">🏆</div>
+            <div id="awards-champ-sub" style="font-size:14px; font-weight:900; letter-spacing:0.28em; color:var(--gold); margin-bottom:8px;">GRAND CHAMPION</div>
+            <h1 id="awards-champ-name" style="font-size:56px; font-weight:900; background:linear-gradient(90deg,#FEF08A,#F5C451,#FEF08A); -webkit-background-clip:text; -webkit-text-fill-color:transparent; margin-bottom:10px;">1팀 루비</h1>
+            <div id="awards-champ-score" style="font-size:30px; font-weight:900; margin-bottom:18px;">0점</div>
+            <div style="padding:12px 32px; border-radius:16px; background:rgba(245,196,81,0.2); border:2px solid var(--gold); color:#FEF08A; font-size:20px; font-weight:900;">
+              🎉 최종 우승을 진심으로 축하합니다!
+            </div>
+          </div>
+        </div>
+
+        <!-- Subtle Hover Controls for Display-Only Mode -->
+        <div id="display-hover-controls" class="hidden">
+          <button onclick="toggleFullscreen()" class="abtn" style="font-size:11px; padding:5px 9px;">⛶ 전체화면</button>
+          <button onclick="switchViewMode('split')" class="abtn" style="font-size:11px; padding:5px 9px; color:var(--gold);">분할 모드로</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== ADMIN CONTROLLER PANEL (관리자 페이지) ==================== -->
+    <aside id="admin-panel">
+      <div class="admin-tabs">
+        <button onclick="setAdminTab('live')" id="atab-live" class="atab-btn active">🎮 진행</button>
+        <button onclick="setAdminTab('content')" id="atab-content" class="atab-btn">🖼️ 문제/사진</button>
+        <button onclick="setAdminTab('teams')" id="atab-teams" class="atab-btn">👥 팀/기록</button>
+        <button onclick="setAdminTab('awards')" id="atab-awards" class="atab-btn">🏆 시상식</button>
+      </div>
+
+      <!-- TAB 1: 🎮 진행 -->
+      <div id="apane-live" class="apane scroll-y">
+        <!-- Scene Status & Quick Controls -->
+        <div class="acard">
+          <div class="flex items-center justify-between">
+            <span id="live-status-pill" style="font-size:11px; font-weight:900; padding:3px 9px; border-radius:99px; background:rgba(56,189,248,0.18); color:#7DD3FC;">📋 5×5 빙고판 송출 중</span>
+            <div class="flex gap-1">
+              <button onclick="toggleMute()" id="admin-mute-btn" class="abtn" style="font-size:11px; padding:4px 8px;">🔊 ON</button>
+              <button onclick="openShuffleModal()" class="abtn" style="font-size:11px; padding:4px 8px; color:var(--gold);">🔀 섞기</button>
+              <button onclick="openResetModal()" class="abtn abtn-rose" style="font-size:11px; padding:4px 8px;">🔄 초기화</button>
+            </div>
+          </div>
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+            <button onclick="setScene('board')" id="btn-sc-board" class="abtn">↩️ 빙고판</button>
+            <button onclick="setScene('topic_intro')" id="btn-sc-intro" class="abtn">📢 주제 화면</button>
+            <button onclick="setScene('awards')" id="btn-sc-awards" class="abtn">🏆 시상식</button>
+          </div>
+        </div>
+
+        <!-- Player Buzzer Controller (For Turn Order / Quick Buzz) -->
+        <div class="acard" style="border-color:rgba(239,68,68,0.45); background:rgba(239,68,68,0.08);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="alabel" style="color:#FCA5A5;">🚨 플레이어 부저 (순서 선정 / 선착순)</span>
+            <span id="ar-buzzer-status" style="font-size:11px; font-weight:900; color:#FEF08A;">대기 중</span>
+          </div>
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+            <button onclick="adminResetBuzzer()" class="abtn abtn-gold" style="padding:6px 10px; font-size:11px;">🔔 부저 열기 / 초기화</button>
+            <button onclick="adminToggleBuzzerLock()" id="ar-buzzer-lock-btn" class="abtn" style="padding:6px 8px; font-size:11px;">🔒 잠금</button>
+          </div>
+        </div>
+
+        <!-- Mini 5x5 Selector -->
+        <div class="acard">
+          <div class="flex items-center justify-between">
+            <span class="alabel">미니 5×5 빙고판 (클릭: 열기+주제 크게 띄우기)</span>
+          </div>
+          <div id="admin-mini-grid" style="display:grid; grid-template-columns:repeat(5,1fr); gap:5px;"></div>
+        </div>
+
+        <!-- Active Topic / Question Remote -->
+        <div class="acard acard-gold">
+          <div class="flex items-center justify-between gap-2">
+            <div class="truncate">
+              <span id="ar-tile-badge" style="font-size:12px; font-weight:900; color:var(--gold);">#01 눈썰미 퀴즈 A</span>
+              <span id="ar-q-idx" style="font-size:11px; font-weight:700; color:var(--muted); margin-left:4px;">(1 / 4)</span>
+            </div>
+            <div class="flex gap-1" style="flex-shrink:0">
+              <button onclick="adminPrevQ()" class="abtn" style="padding:4px 9px; font-size:11px;">◀ 이전</button>
+              <button onclick="adminNextQ()" class="abtn" style="padding:4px 9px; font-size:11px;">다음 ▶</button>
+            </div>
+          </div>
+
+          <!-- Big Start Question CTA when in TOPIC_INTRO -->
+          <div id="ar-intro-cta" class="hidden">
+            <button onclick="startQuestionFromIntro()" class="abtn abtn-emerald w-full" style="padding:11px; font-size:14px;">
+              ▶️ 문제 시작하기 (1번 문항 송출)
+            </button>
+          </div>
+
+          <!-- Admin-Only Cheat Sheet -->
+          <div style="background:rgba(245,196,81,0.1); border:1px solid rgba(245,196,81,0.4); border-radius:10px; padding:9px;">
+            <div style="font-size:10px; font-weight:900; color:var(--gold); margin-bottom:3px;">🔒 관리자 전용 문제 & 정답 미리보기</div>
+            <div id="ar-cheat-q" style="font-size:12px; font-weight:700; color:#E2E8F0; margin-bottom:4px;">-</div>
+            <div id="ar-cheat-a" style="font-size:13px; font-weight:900; color:var(--gold-bright);">정답: -</div>
+          </div>
+
+          <!-- Display Font Scale Slider -->
+          <div class="flex items-center justify-between gap-2" style="background:#090E20; border:1px solid var(--border); border-radius:9px; padding:6px 9px;">
+            <span style="font-size:11px; font-weight:800; color:#7DD3FC; flex-shrink:0;">🔍 송출 글자 크기</span>
+            <input id="ar-font-scale" type="range" min="80" max="140" step="5" value="100" oninput="setDisplayFontScale(this.value)" style="flex:1; accent-color:var(--gold);" />
+            <span id="ar-font-scale-val" style="font-size:11px; font-weight:900; color:var(--gold); width:38px; text-align:right;">100%</span>
+          </div>
+
+          <!-- Scramble Controls (문장 맞추기 전용) -->
+          <div id="ar-scramble-controls" class="hidden flex-col gap-2" style="background:rgba(168,85,247,0.12); border:1px solid rgba(168,85,247,0.4); border-radius:10px; padding:8px;">
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; font-weight:900; color:#D8B4FE;">🧩 문장 흩뿌리기 설정</span>
+              <button onclick="reshuffleScatter()" class="abtn abtn-gold" style="padding:4px 9px; font-size:11px;">🔀 글자 다시 흩뿌리기</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <button onclick="setScatterMode('char')" id="btn-sc-char" class="abtn abtn-purple" style="padding:5px; font-size:11px;">글자 단위 흩뿌리기</button>
+              <button onclick="setScatterMode('word')" id="btn-sc-word" class="abtn" style="padding:5px; font-size:11px;">단어 단위 흩뿌리기</button>
+            </div>
+          </div>
+
+          <!-- Option Number Controls (옵션 숫자 게임 전용) -->
+          <div id="ar-option-num-controls" class="hidden flex-col gap-2" style="background:rgba(56,189,248,0.1); border:1px solid rgba(56,189,248,0.4); border-radius:10px; padding:8px;">
+            <div class="flex items-center justify-between gap-1">
+              <span style="font-size:11px; font-weight:900; color:#7DD3FC;">🔢 1~10 옵션 실시간 입력</span>
+              <button onclick="resetOptionNumBoard()" class="abtn abtn-rose" style="padding:3px 8px; font-size:10px;">↺ 옵션 비우기</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <button onclick="setOptionNumView(0)" id="btn-opt-rule" class="abtn" style="padding:5px; font-size:11px;">📜 규칙 & 예시 보기</button>
+              <button onclick="setOptionNumView(1)" id="btn-opt-board" class="abtn abtn-cyan" style="padding:5px; font-size:11px;">🔢 1~10 보드 송출</button>
+            </div>
+            <div id="ar-option-num-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px;"></div>
+          </div>
+
+          <!-- Tap Race Controls (60초 광클 버튼 대결 전용) -->
+          <div id="ar-tap-race-controls" class="hidden flex-col gap-2" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:9px;">
+            <div class="flex items-center justify-between">
+              <span style="font-size:11px; font-weight:900; color:#FCA5A5;">⚡ 60초 광클 대결 컨트롤</span>
+              <span id="ar-tap-status" style="font-size:11px; font-weight:900; color:var(--gold);">대기 (60초)</span>
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:5px;">
+              <button onclick="toggleTapRace()" id="ar-tap-start-btn" class="abtn abtn-emerald" style="padding:7px; font-size:12px;">▶ 60초 시작</button>
+              <button onclick="resetTapRace()" class="abtn abtn-rose" style="padding:7px; font-size:11px;">↺ 초기화</button>
+              <button onclick="selectTapRaceWinner()" class="abtn abtn-gold" style="padding:7px; font-size:11px;">🏆 1등선택</button>
+            </div>
+          </div>
+
+          <!-- Blind Timer Controls (숨겨진 시간 맞추기 전용) -->
+          <div id="ar-blind-timer-controls" class="hidden flex-col gap-2" style="background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.45); border-radius:10px; padding:9px;">
+            <div class="flex items-center justify-between">
+              <span style="font-size:11px; font-weight:900; color:#7DD3FC;">⏱️ 숨겨진 시간 맞추기 컨트롤</span>
+              <span id="ar-blind-status" style="font-size:11px; font-weight:900; color:var(--gold);">대기 중</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; color:#CBD5E1; font-weight:700;">목표 시간(초)</span>
+              <div class="flex gap-1 items-center">
+                <button onclick="setBlindTarget(7)" class="abtn" style="padding:3px 7px; font-size:10px;">7초</button>
+                <button onclick="setBlindTarget(10)" class="abtn" style="padding:3px 7px; font-size:10px;">10초</button>
+                <button onclick="setBlindTarget(15)" class="abtn" style="padding:3px 7px; font-size:10px;">15초</button>
+                <input id="ar-blind-target-in" type="number" step="0.5" min="3" max="60" value="10" onchange="setBlindTarget(this.value)" class="ainput" style="width:54px; padding:3px 6px; font-size:11px; color:var(--gold); font-weight:900;" />
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; color:#CBD5E1; font-weight:700;">시간 숨김 시점</span>
+              <div class="flex gap-1">
+                <button onclick="setBlindHideAfter(0)" id="btn-bh-0" class="abtn" style="padding:3px 8px; font-size:10px;">즉시 숨김</button>
+                <button onclick="setBlindHideAfter(3)" id="btn-bh-3" class="abtn abtn-cyan" style="padding:3px 8px; font-size:10px;">3초 뒤 숨김</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:5px;">
+              <button onclick="toggleBlindTimer()" id="ar-blind-start-btn" class="abtn abtn-emerald" style="padding:7px; font-size:12px;">▶ 측정 시작</button>
+              <button onclick="resetBlindTimer()" class="abtn abtn-rose" style="padding:7px; font-size:11px;">↺ 초기화</button>
+              <button onclick="selectBlindTimerWinner()" class="abtn abtn-gold" style="padding:7px; font-size:11px;">🏆 1등선택</button>
+            </div>
+          </div>
+
+          <!-- Shortcut for Overlay Quiz Image Edit -->
+          <div id="ar-overlay-controls" class="hidden flex-col gap-2">
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; font-weight:800; color:#7DD3FC;">👁️ 겹침 투명도 조절</span>
+              <input id="ar-overlay-opacity" type="range" min="25" max="85" value="48" oninput="setOverlayOpacity(this.value)" style="flex:1; accent-color:var(--gold);" />
+              <span id="ar-overlay-opacity-val" style="font-size:11px; font-weight:900; color:var(--gold); width:34px; text-align:right;">48%</span>
+            </div>
+            <button onclick="jumpToContentEditor()" class="abtn abtn-cyan w-full" style="font-size:11px;">🖼️ 이 눈썰미 문제 이미지 바로 수정 / 추가</button>
+          </div>
+
+          <!-- Zoom Controls -->
+          <div id="ar-zoom-controls" class="hidden flex-col gap-1">
+            <span style="font-size:10px; font-weight:800; color:#7DD3FC;">🔍 확대 축소 단계 송출</span>
+            <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:5px;">
+              <button onclick="setZoomLevel(5)" class="zoom-btn abtn" data-z="5">500%</button>
+              <button onclick="setZoomLevel(3)" class="zoom-btn abtn" data-z="3">300%</button>
+              <button onclick="setZoomLevel(1.5)" class="zoom-btn abtn" data-z="1.5">150%</button>
+              <button onclick="setZoomLevel(1)" class="zoom-btn abtn" data-z="1">100%</button>
+            </div>
+          </div>
+
+          <!-- TTS Controls -->
+          <div id="ar-tts-controls" class="hidden flex-col gap-2">
+            <div class="flex items-center justify-between">
+              <span style="font-size:11px; font-weight:800; color:#D8B4FE;">🎧 찬양 TTS 음성</span>
+              <div class="flex gap-1">
+                <button onclick="setTtsRate(0.8)" class="tts-rate-btn abtn" style="padding:3px 7px; font-size:10px;" data-r="0.8">0.8x</button>
+                <button onclick="setTtsRate(1)" class="tts-rate-btn abtn abtn-purple" style="padding:3px 7px; font-size:10px;" data-r="1">1.0x</button>
+                <button onclick="setTtsRate(1.3)" class="tts-rate-btn abtn" style="padding:3px 7px; font-size:10px;" data-r="1.3">1.3x</button>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+              <button onclick="triggerTTS()" class="abtn abtn-purple">🔊 가사 읽어주기</button>
+              <button onclick="stopTTS()" class="abtn">⏹ 정지</button>
+            </div>
+          </div>
+
+          <!-- Answer Reveal Toggle -->
+          <button onclick="toggleRevealAnswer()" id="ar-reveal-btn" class="abtn abtn-gold w-full" style="padding:9px; font-size:13px;">
+            👁️ 큰 화면에 정답 송출
+          </button>
+
+          <!-- Timer Remote -->
+          <div class="flex items-center justify-between gap-1" style="padding-top:6px; border-top:1px solid var(--border);">
+            <div class="flex gap-1">
+              <button onclick="adminSetTimer(15)" class="abtn" style="padding:4px 7px; font-size:11px;">15초</button>
+              <button onclick="adminSetTimer(30)" class="abtn" style="padding:4px 7px; font-size:11px;">30초</button>
+              <button onclick="adminSetTimer(60)" class="abtn" style="padding:4px 7px; font-size:11px;">60초</button>
+            </div>
+            <span id="ar-timer-val" style="font-size:14px; font-weight:900; color:var(--cyan); font-variant-numeric:tabular-nums;">30초</span>
+            <div class="flex gap-1">
+              <button onclick="adminToggleTimer()" id="ar-timer-btn" class="abtn abtn-cyan" style="padding:4px 9px; font-size:11px;">▶ 시작</button>
+              <button onclick="adminResetTimer()" class="abtn" style="padding:4px 7px; font-size:11px;">↺</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Score & Claim -->
+        <div class="acard">
+          <span class="alabel" style="color:var(--emerald);">🎯 점수 부여 & 빙고 칸 점령</span>
+          <div id="ar-team-buttons" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;"></div>
+          <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px;">
+            <button onclick="setAwardPts(10)" class="abtn" style="padding:5px; font-size:11px;">+10</button>
+            <button onclick="setAwardPts(15)" class="abtn" style="padding:5px; font-size:11px;">+15</button>
+            <button onclick="setAwardPts(20)" class="abtn" style="padding:5px; font-size:11px;">+20</button>
+            <button onclick="setAwardPts(30)" class="abtn" style="padding:5px; font-size:11px;">+30</button>
+            <button onclick="setAwardPts(-10)" class="abtn abtn-rose" style="padding:5px; font-size:11px;">-10</button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="ar-pts-input" type="number" value="15" class="ainput" style="width:78px; color:var(--gold); font-weight:900;" />
+            <label class="flex items-center gap-1" style="font-size:11px; font-weight:700; color:#CBD5E1; cursor:pointer;">
+              <input id="ar-claim-check" type="checkbox" checked style="accent-color:var(--gold);" />
+              <span>이 빙고 칸 점령 처리</span>
+            </label>
+          </div>
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+            <button onclick="adminAwardScore()" class="abtn abtn-emerald" style="padding:9px;">✨ 점수 부여 & 송출</button>
+            <button onclick="adminReleaseTile()" class="abtn">점령 해제</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: 🖼️ 문제/사진 관리 -->
+      <div id="apane-content" class="apane scroll-y hidden">
+        <div class="acard">
+          <div class="flex items-center justify-between gap-2">
+            <span class="alabel">빙고 칸 선택 & 필터</span>
+            <div class="flex gap-1">
+              <button onclick="toggleOverlayFilter()" id="btn-overlay-filter" class="abtn" style="font-size:11px; padding:4px 8px;">👁️ 눈썰미 퀴즈만 보기</button>
+              <button onclick="openShuffleModal()" class="abtn" style="font-size:11px; padding:4px 8px; color:var(--gold);">🔀 섞기</button>
+            </div>
+          </div>
+          <select id="ce-tile-select" onchange="loadContentEditor()" class="aselect"></select>
+
+          <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+            <div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">주제 제목</div>
+              <input id="ce-title" type="text" onchange="saveTileMeta()" class="ainput" />
+            </div>
+            <div>
+              <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">기본 점수</div>
+              <input id="ce-points" type="number" onchange="saveTileMeta()" class="ainput" style="color:var(--gold); font-weight:900;" />
+            </div>
+          </div>
+
+          <div>
+            <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">한 줄 규칙 설명 (주제 소개 화면에 표시)</div>
+            <input id="ce-rule" type="text" onchange="saveTileMeta()" class="ainput" />
+          </div>
+
+          <div>
+            <div style="font-size:10px; color:var(--muted); margin-bottom:2px;">게임 유형</div>
+            <select id="ce-type" onchange="saveTileMeta()" class="aselect" style="color:var(--cyan);">
+              <option value="overlay">overlay (눈썰미 퀴즈 — 문제/정답 컷 & 다중 겹치기)</option>
+              <option value="emoji">emoji (초대형 이모지)</option>
+              <option value="zoom">zoom (500%→100% 확대 축소)</option>
+              <option value="tap_race">tap_race (60초 광클 버튼 대결 — 플레이어 연동)</option>
+              <option value="blind_timer">blind_timer (숨겨진 시간 맞추기 — 플레이어 연동)</option>
+              <option value="choice4">choice4 (4지선다 퀴즈)</option>
+              <option value="image">image (사진/이미지 전체)</option>
+              <option value="text">text (일반 텍스트/상식/넌센스)</option>
+              <option value="blank">blank (성경 빈칸 채우기)</option>
+              <option value="scramble">scramble (문장 맞추기)</option>
+              <option value="tts">tts (찬양 TTS 음성)</option>
+              <option value="option_num">option_num (옵션 숫자 게임 — 1~10 실시간 보드)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span style="font-size:12px; font-weight:900; color:var(--gold);">문항 편집 (클릭 후 Ctrl+V로 이미지 붙여넣기 가능!)</span>
+          <button onclick="addQuestionToTile()" class="abtn abtn-cyan" style="padding:5px 10px; font-size:11px;">+ 새 문항 추가</button>
+        </div>
+
+        <div id="ce-questions-list" class="flex-col gap-2"></div>
+      </div>
+
+      <!-- TAB 3: 👥 팀/기록 관리 -->
+      <div id="apane-teams" class="apane scroll-y hidden">
+        <div class="acard">
+          <div class="flex items-center justify-between">
+            <span class="alabel">팀 구성 (2~6팀)</span>
+            <button onclick="addTeam()" class="abtn abtn-cyan" style="padding:4px 9px; font-size:11px;">+ 팀 추가</button>
+          </div>
+          <div id="admin-teams-list" class="flex-col gap-2"></div>
+          <div class="flex items-center justify-between" style="padding-top:8px; border-top:1px solid var(--border);">
+            <span style="font-size:12px; font-weight:700;">빙고 1줄 완성 보너스</span>
+            <div class="flex items-center gap-1">
+              <input id="admin-bingo-bonus" type="number" step="10" onchange="updateBingoBonus(this.value)" class="ainput" style="width:74px; text-align:right; color:var(--gold); font-weight:900;" />
+              <span style="font-size:12px; color:var(--muted);">점</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="acard">
+          <span class="alabel" style="color:var(--gold);">🎁 특별 보너스 수동 지급</span>
+          <div class="flex gap-2">
+            <select id="manual-bonus-team" class="aselect" style="flex:1"></select>
+            <input id="manual-bonus-pts" type="number" value="20" class="ainput" style="width:68px; color:var(--gold); font-weight:900;" />
+          </div>
+          <div class="flex gap-2">
+            <input id="manual-bonus-memo" type="text" value="응원상 보너스" class="ainput" style="flex:1" />
+            <button onclick="giveManualBonus()" class="abtn abtn-emerald" style="padding:6px 14px;">지급</button>
+          </div>
+        </div>
+
+        <div class="acard">
+          <span class="alabel" style="color:#CBD5E1;">📜 점수 기록 로그 (취소 가능)</span>
+          <div id="admin-logs-list" class="flex-col gap-1 scroll-y" style="max-height:240px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB 4: 🏆 시상식 컨트롤 -->
+      <div id="apane-awards" class="apane scroll-y hidden">
+        <div class="acard acard-gold">
+          <span class="alabel" style="color:var(--gold);">🎬 시상식 단계별 송출 리모컨</span>
+          <button onclick="setAwardsStep(1)" class="abtn w-full" style="text-align:left; padding:10px 12px;">1단계: 📊 최종 점수 리뷰 송출</button>
+          <button onclick="setAwardsStep(2)" class="abtn w-full" style="text-align:left; padding:10px 12px;">2단계: 🥁 두근두근 순위 공개 화면 송출</button>
+          <div id="awards-reveal-buttons" class="flex-col gap-1" style="padding-left:10px; border-left:2px solid rgba(245,196,81,0.4);"></div>
+          <button onclick="setAwardsStep(3)" class="abtn abtn-gold w-full" style="padding:11px; font-size:13px;">3단계: 🏆 최종 우승팀 피날레 & 축포</button>
+        </div>
+
+        <div class="acard">
+          <button onclick="triggerConfettiRemote()" class="abtn abtn-cyan w-full" style="padding:9px;">🎉 송출 화면 축포 발사</button>
+          <button onclick="copyFinalReport()" class="abtn abtn-emerald w-full" style="padding:9px;">📋 최종 결과 리포트 복사 (카톡/노션용)</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ==================== PLAYER SCREEN HOST (플레이어 전용 화면) ==================== -->
+    <section id="player-host">
+      <header class="player-header">
+        <div class="flex items-center gap-2" style="min-width:0;">
+          <span id="pl-team-dot" style="width:12px; height:12px; border-radius:99px; background:#EF4444; flex-shrink:0;"></span>
+          <span id="pl-header-title" class="truncate" style="font-size:14px; font-weight:900;">TOV 플레이어</span>
+        </div>
+        <div class="flex items-center gap-1">
+          <button onclick="leavePlayerTeam()" id="pl-change-team-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px;">팀 변경</button>
+          <button onclick="switchViewMode('admin')" id="pl-admin-switch-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px; color:var(--gold);">🎛️ 관리자</button>
+          <button onclick="switchViewMode('display')" id="pl-display-switch-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px; color:#7DD3FC;">📺 송출</button>
+          <a href="./index.html" class="abtn" style="font-size:11px; padding:5px 9px; text-decoration:none; color:#CBD5E1;">← TOV 앱</a>
+        </div>
+      </header>
+
+      <!-- Step 1: Player Join / Team Select -->
+      <div id="pl-join-view" class="player-main">
+        <div class="player-join-card">
+          <div style="text-align:center;">
+            <div style="font-size:38px; margin-bottom:4px;">🔴</div>
+            <h2 style="font-size:21px; font-weight:900; color:var(--gold);">플레이어 입장</h2>
+            <p style="font-size:12px; color:#CBD5E1; margin-top:4px;">소속 팀을 선택하고 이름을 입력해 주세요.</p>
+          </div>
+
+          <div>
+            <div style="font-size:11px; font-weight:800; color:#7DD3FC; margin-bottom:4px;">이름 (또는 닉네임)</div>
+            <input id="pl-name-input" type="text" placeholder="예: 홍길동" class="ainput" style="padding:10px 12px; font-size:14px;" />
+          </div>
+
+          <div>
+            <div style="font-size:11px; font-weight:800; color:#7DD3FC; margin-bottom:6px;">소속 팀 선택</div>
+            <div id="pl-team-select-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:8px;"></div>
+          </div>
+
+          <button onclick="joinAsPlayer()" class="abtn abtn-gold w-full" style="padding:12px; font-size:15px;">🎮 입장하기</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Active Player Big Red Button View -->
+      <div id="pl-controller-view" class="player-main hidden">
+        <div class="player-status-box">
+          <div id="pl-mode-badge" style="display:inline-block; padding:4px 12px; border-radius:99px; background:rgba(239,68,68,0.2); border:1px solid rgba(239,68,68,0.5); color:#FCA5A5; font-size:11px; font-weight:900; margin-bottom:6px;">
+            🚨 부저 대기 모드
+          </div>
+          <div id="pl-status-main" style="font-size:20px; font-weight:900; color:#F8FAFC; line-height:1.3;">
+            버튼을 눌러 순서를 선점하세요!
+          </div>
+          <div id="pl-status-sub" style="font-size:13px; font-weight:700; color:#94A3B8; margin-top:4px;">
+            진행자의 신호에 맞춰 가운데 빨간 버튼을 누르세요.
+          </div>
+        </div>
+
+        <div class="red-btn-wrap">
+          <button id="player-red-btn" class="red-arcade-btn" onpointerdown="onPlayerRedButtonDown(event)">
+            <span id="pl-btn-label" class="red-btn-label">PUSH</span>
+            <span id="pl-btn-sub" class="red-btn-sub">부저 누르기</span>
+          </button>
+        </div>
+
+        <div id="pl-footer-stat" style="font-size:13px; font-weight:800; color:#CBD5E1; background:rgba(8,12,28,0.75); padding:9px 18px; border-radius:99px; border:1px solid var(--border);">
+          우리 팀 현재 점수: 0점
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== SHUFFLE MODAL ==================== -->
+  <div id="shuffle-modal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <h3 style="font-size:17px; font-weight:900; color:var(--gold);">🔀 빙고판 항목 섞기</h3>
+      <p style="font-size:12px; color:#CBD5E1;">원하는 섞기 방식을 선택하면 송출 화면의 5×5 카드가 즉시 재배치됩니다.</p>
+
+      <label class="flex items-center gap-2" style="font-size:12px; font-weight:800; background:#090E20; padding:9px 11px; border-radius:10px; border:1px solid var(--border); cursor:pointer;">
+        <input id="shuffle-lock-center" type="checkbox" checked style="accent-color:var(--gold); width:15px; height:15px;" />
+        <span>⭐ 중앙 13번 칸(황금 찬스) 위치 고정</span>
+      </label>
+
+      <button onclick="executeShuffle('all')" class="abtn abtn-gold w-full" style="padding:10px;">① 전체 25칸 랜덤 섞기</button>
+      <button onclick="executeShuffle('unopened')" class="abtn abtn-cyan w-full" style="padding:10px;">② 아직 안 연 칸만 섞기 (진행 중 안전)</button>
+      <button onclick="closeShuffleModal()" class="abtn w-full">취소</button>
+    </div>
+  </div>
+
+  <!-- ==================== RESET CONFIRM MODAL ==================== -->
+  <div id="reset-modal" class="modal-backdrop hidden">
+    <div class="modal-box" style="border-color:rgba(251,113,133,0.6); text-align:center;">
+      <div style="font-size:36px;">⚠️</div>
+      <h3 style="font-size:17px; font-weight:900;">게임 진행을 초기화할까요?</h3>
+      <p style="font-size:12px; color:#CBD5E1;">빙고판 열림/점령 상태, 팀 점수, 로그가 초기화됩니다.<br/>(직접 추가한 눈썰미 사진과 문항은 안전하게 유지됩니다)</p>
+      <div class="flex gap-2 justify-center" style="margin-top:6px;">
+        <button onclick="closeResetModal()" class="abtn" style="flex:1">취소</button>
+        <button onclick="confirmReset()" class="abtn" style="flex:1; background:#E11D48; color:#fff;">초기화 진행</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. BUILT-IN SVG ILLUSTRATIONS (FALLBACK FOR ZOOM & OVERLAY)
+       ========================================================================= */
+    const BUILTIN_SVGS = {
+      hamburger: `<svg viewBox="0 0 240 240" style="width:100%;height:100%"><rect width="240" height="240" fill="#1E293B" rx="22"/><path d="M40 105 C40 48, 200 48, 200 105 Z" fill="#F59E0B"/><circle cx="85" cy="75" r="4" fill="#FEF3C7"/><circle cx="120" cy="66" r="4" fill="#FEF3C7"/><circle cx="155" cy="78" r="4" fill="#FEF3C7"/><path d="M34 112 Q60 102 85 114 T135 114 T185 112 T206 114 L202 126 L38 126 Z" fill="#22C55E"/><rect x="42" y="124" width="156" height="14" rx="5" fill="#EF4444"/><rect x="36" y="136" width="168" height="26" rx="12" fill="#78350F"/><polygon points="52,136 95,136 74,158" fill="#FACC15"/><polygon points="135,136 185,136 162,158" fill="#FACC15"/><path d="M42 166 L198 166 C198 192, 180 198, 120 198 C60 198, 42 192, 42 166 Z" fill="#D97706"/></svg>`,
+      chicken: `<svg viewBox="0 0 240 240" style="width:100%;height:100%"><rect width="240" height="240" fill="#1E293B" rx="22"/><path d="M62 156 L110 112 L134 134 L86 178 Z" fill="#F8FAFC"/><circle cx="62" cy="166" r="14" fill="#F8FAFC"/><circle cx="74" cy="178" r="14" fill="#F8FAFC"/><ellipse cx="144" cy="96" rx="58" ry="48" transform="rotate(-25 144 96)" fill="#D97706"/><ellipse cx="148" cy="92" rx="46" ry="36" transform="rotate(-25 148 92)" fill="#F59E0B"/></svg>`,
+      pizza: `<svg viewBox="0 0 240 240" style="width:100%;height:100%"><rect width="240" height="240" fill="#1E293B" rx="22"/><path d="M42 74 Q120 32 198 74 L120 206 Z" fill="#FACC15"/><path d="M36 74 Q120 24 204 74 L194 90 Q120 48 46 90 Z" fill="#D97706"/><circle cx="100" cy="105" r="14" fill="#DC2626"/><circle cx="142" cy="102" r="14" fill="#DC2626"/><circle cx="120" cy="146" r="14" fill="#DC2626"/></svg>`,
+      bible: `<svg viewBox="0 0 240 240" style="width:100%;height:100%"><rect width="240" height="240" fill="#1E293B" rx="22"/><rect x="52" y="34" width="136" height="172" rx="14" fill="#1E3A8A" stroke="#F5C451" stroke-width="5"/><rect x="115" y="70" width="16" height="82" rx="3" fill="#F5C451"/><rect x="92" y="92" width="62" height="16" rx="3" fill="#F5C451"/></svg>`,
+      cross: `<svg viewBox="0 0 240 240" style="width:100%;height:100%"><rect width="240" height="240" fill="#0F172A" rx="22"/><circle cx="120" cy="108" r="72" fill="#F5C451" opacity="0.18"/><rect x="104" y="36" width="32" height="168" rx="8" fill="#F5C451"/><rect x="56" y="76" width="128" height="32" rx="8" fill="#F5C451"/></svg>`,
+      overlay_animals_a: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="180" y="135" text-anchor="middle" font-size="110" opacity="0.46">🦅</text><text x="145" y="145" text-anchor="middle" font-size="100" opacity="0.46">🦒</text><text x="215" y="140" text-anchor="middle" font-size="95" opacity="0.46">🐰</text><text x="175" y="155" text-anchor="middle" font-size="105" opacity="0.46">🐯</text><text x="195" y="125" text-anchor="middle" font-size="90" opacity="0.46">🐶</text></svg>`,
+      overlay_fruits_a: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="175" y="140" text-anchor="middle" font-size="110" opacity="0.46">🍉</text><text x="145" y="135" text-anchor="middle" font-size="100" opacity="0.46">🍇</text><text x="210" y="145" text-anchor="middle" font-size="100" opacity="0.46">🍊</text><text x="180" y="125" text-anchor="middle" font-size="95" opacity="0.46">🍎</text></svg>`,
+      overlay_snacks: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="165" y="140" text-anchor="middle" font-size="100" opacity="0.46">🍜</text><text x="200" y="140" text-anchor="middle" font-size="100" opacity="0.46">🌭</text><text x="180" y="130" text-anchor="middle" font-size="100" opacity="0.46">🍱</text><text x="150" y="145" text-anchor="middle" font-size="95" opacity="0.46">🍣</text></svg>`,
+      overlay_chips: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="170" y="140" text-anchor="middle" font-size="105" opacity="0.46">🥔</text><text x="205" y="135" text-anchor="middle" font-size="100" opacity="0.46">🍪</text><text x="150" y="145" text-anchor="middle" font-size="100" opacity="0.46">🍤</text><text x="185" y="125" text-anchor="middle" font-size="95" opacity="0.46">🍿</text></svg>`,
+      overlay_animals_b: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="175" y="140" text-anchor="middle" font-size="105" opacity="0.46">🦛</text><text x="145" y="135" text-anchor="middle" font-size="100" opacity="0.46">🐱</text><text x="210" y="145" text-anchor="middle" font-size="100" opacity="0.46">🦈</text><text x="185" y="125" text-anchor="middle" font-size="100" opacity="0.46">🐄</text></svg>`,
+      overlay_fruits_b: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="175" y="140" text-anchor="middle" font-size="105" opacity="0.46">🍌</text><text x="145" y="135" text-anchor="middle" font-size="100" opacity="0.46">🍈</text><text x="210" y="145" text-anchor="middle" font-size="100" opacity="0.46">🍒</text><text x="185" y="125" text-anchor="middle" font-size="100" opacity="0.46">🍍</text></svg>`,
+      overlay_veggies: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="175" y="140" text-anchor="middle" font-size="105" opacity="0.46">🧅</text><text x="145" y="135" text-anchor="middle" font-size="100" opacity="0.46">🥒</text><text x="210" y="145" text-anchor="middle" font-size="100" opacity="0.46">🍅</text><text x="185" y="125" text-anchor="middle" font-size="100" opacity="0.46">🥔</text></svg>`,
+      overlay_drinks: `<svg viewBox="0 0 360 220" style="width:100%;height:100%"><rect width="360" height="220" fill="#0F172A" rx="18"/><text x="170" y="140" text-anchor="middle" font-size="105" opacity="0.46">🥤</text><text x="200" y="135" text-anchor="middle" font-size="100" opacity="0.46">🧃</text><text x="155" y="145" text-anchor="middle" font-size="100" opacity="0.46">🍾</text><text x="185" y="125" text-anchor="middle" font-size="95" opacity="0.46">🥫</text></svg>`
+    };
+
+    /* =========================================================================
+       2. 25-TILE DATASET (MERGED EMOJI + CHURCH TRIVIA + OPTION NUMBER GAMES)
+       ========================================================================= */
+    const CHURCH_QUIZ_TILE = {
+      id: 17, title: "교회 상식 퀴즈", type: "text", points: 20, icon: "⛪",
+      rule: "우리 성남성결교회와 청년부에 대한 상식 퀴즈를 맞혀 보세요!",
+      questions: [
+        { q: "1. 교회 설립연도는?", a: "1957년 3월" },
+        { q: "2. 성남성결교회의 표어는?", a: "\"하나님께서 우리에게 웃음을 주셨구나\"" },
+        { q: "3. 지난주 말씀 제목은?", a: "아직 뜯지 않은 선물" },
+        { q: "4. 우리 교회 본당의 이름은?", a: "쉐키나 성전" },
+        { q: "5. 현 청년부 회장의 생일은?", a: "10월 19일" },
+        { q: "6. 2026 청년부 주제는?", a: "“회복의 은혜, 다시 웃는 삶”" }
+      ]
+    };
+
+    function createOptionNumTile(id, suffix) {
+      return {
+        id,
+        title: `옵션 숫자 게임 ${suffix}`,
+        type: "option_num",
+        points: 25,
+        icon: "🔢",
+        rule: "각 조 막내가 1~10까지 세고, 마지막 사람이 숫자 하나를 행동이나 글자로 변경! 틀리면 탈락, 최후의 1인이 승리!",
+        questions: [
+          {
+            q: "각 조의 막내들이 나와 1부터 10까지의 숫자를 차례대로 셉니다.\n그 후 마지막 순서의 사람이 1~10 중 하나의 숫자를 행동이나 다른 글자로 변경합니다.\n다시 마지막 순서의 사람부터 숫자를 세며, 틀린 사람이 나오면 탈락! 최후의 1인이 승리!",
+            a: "예시) 3을 '아멘'으로 변경 시 → 1, 2, 아멘, 4, 5, 6, 7, 8, 9, 10",
+            mode: "rule"
+          },
+          {
+            q: "실시간 1~10 옵션 보드! 변경된 숫자를 확인하며 차례대로 세어 보세요!",
+            a: "최후에 남은 1인의 팀이 승리!",
+            mode: "board"
+          }
+        ]
+      };
+    }
+
+    const TAP_RACE_TILE = {
+      id: 4, title: "60초 광클 버튼 대결", type: "tap_race", points: 25, icon: "⚡",
+      rule: "제한 시간 1분(60초) 안에 빨간 버튼을 가장 많이 누른 팀이 승리합니다!",
+      questions: [
+        { q: "1분(60초) 동안 빨간 버튼을 가장 많이 연타하는 팀이 승리!", a: "최다 클릭 수 기록 팀 승리!" }
+      ]
+    };
+
+    const BLIND_TIMER_TILE = {
+      id: 22, title: "숨겨진 시간 맞추기", type: "blind_timer", points: 25, icon: "⏱️",
+      rule: "시간이 가려진 상태에서 목표 시간에 가장 가깝게 빨간 버튼을 눌러 멈춘 팀이 승리!",
+      questions: [
+        { q: "정해진 목표 시간에 가장 가깝게 빨간 버튼을 눌러 타이머를 멈추세요!", a: "목표 시간과 오차가 가장 적은 팀 승리!" }
+      ]
+    };
+
+    const DEFAULT_TILES = [
+      {
+        id: 1, title: "눈썰미 퀴즈 A", type: "overlay", points: 15, icon: "👀",
+        rule: "겹쳐있는 이미지 속 숨겨진 대상 5가지를 모두 찾아보세요!",
+        questions: [
+          { q: "겹쳐진 그림 속 숨겨진 동물 5종을 찾아보세요!", svgKey: "overlay_animals_a", a: "독수리, 기린, 토끼, 호랑이, 강아지", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 과일 5종을 찾아보세요!", svgKey: "overlay_fruits_a", a: "수박, 포도, 귤, 감, 사과", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 분식 5종을 찾아보세요!", svgKey: "overlay_snacks", a: "떡볶이, 컵라면, 핫도그, 돈까스, 김밥", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 과자 5종을 찾아보세요!", svgKey: "overlay_chips", a: "허니버터칩, 맛동산, 포카칩, 홈런볼, 새우깡", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] }
+        ]
+      },
+      {
+        id: 2, title: "이모지 [단어]", type: "emoji", points: 10, icon: "😊",
+        rule: "화면에 나온 이모지를 보고 연상되는 성경 단어를 맞혀 보세요!",
+        questions: [
+          { q: "🍞🍞🍞🍞🍞 🐟🐟", a: "오병이어" },
+          { q: "🌈 🚢 🦒🐘", a: "노아의 방주" },
+          { q: "☀️ 🎁 💛", a: "은혜" },
+          { q: "🪨 ➡️ ✨✝️", a: "부활" },
+          { q: "💧 ➡️ 🍷 💒", a: "가나의 혼인 잔치" },
+          { q: "⛰️ ✍️ 🔟", a: "십계명" },
+          { q: "🚢 🕊️ 🌿", a: "언약" },
+          { q: "🪙 💰 2️⃣", a: "달란트" },
+          { q: "😭 ✝️ 🙏", a: "회개기도" },
+          { q: "⚔️ 🔥 ✝️", a: "영적 전쟁" }
+        ]
+      },
+      {
+        id: 3, title: "성경 상식 [초급]", type: "text", points: 15, icon: "📖",
+        rule: "내가 가진 성경 지식을 활용해 초급 퀴즈의 정답을 맞혀 보세요!",
+        questions: [
+          { q: "예수님은 어디에서 태어나셨을까요?", a: "베들레헴" },
+          { q: "하나님께서 모세를 통해 가르쳐주신 10가지 계명은?", a: "십계명" },
+          { q: "다윗이 물리친 거인의 이름은 무엇일까요?", a: "골리앗" },
+          { q: "예수님이 십자가에 달리신 후 며칠 만에 부활하셨나요?", a: "3일" },
+          { q: "성경의 가장 마지막 책은 무엇인가요?", a: "요한계시록" }
+        ]
+      },
+      JSON.parse(JSON.stringify(TAP_RACE_TILE)),
+      {
+        id: 5, title: "확대 축소 게임", type: "zoom", points: 15, icon: "🔍",
+        rule: "500%부터 점점 축소되는 이미지를 보고 무엇인지 맞혀 보세요!",
+        questions: [
+          { q: "확대된 이미지를 보고 무엇인지 맞혀 보세요!", svgKey: "hamburger", a: "햄버거" },
+          { q: "확대된 이미지를 보고 무엇인지 맞혀 보세요!", svgKey: "chicken", a: "치킨" },
+          { q: "확대된 이미지를 보고 무엇인지 맞혀 보세요!", svgKey: "pizza", a: "피자" },
+          { q: "확대된 이미지를 보고 무엇인지 맞혀 보세요!", svgKey: "bible", a: "성경책" },
+          { q: "확대된 이미지를 보고 무엇인지 맞혀 보세요!", svgKey: "cross", a: "십자가" }
+        ]
+      },
+      {
+        id: 6, title: "이모지 [인물]", type: "emoji", points: 10, icon: "👤",
+        rule: "이모지 조합을 보고 연상되는 성경 인물을 맞혀 보세요!",
+        questions: [
+          { q: "🌊 🪄 🌊", a: "모세" },
+          { q: "👫 🍎 🌳", a: "아담과 하와" },
+          { q: "👴 👦 🗡️ 🐑 ⛰️", a: "아브라함과 이삭" },
+          { q: "🐓 🐓 🐓 😭 🙅‍♂️", a: "베드로" },
+          { q: "😴 💭 👘", a: "요셉" },
+          { q: "👦 ✂️ 💪", a: "삼손" },
+          { q: "💸 👨 🌳", a: "삭개오" },
+          { q: "👶 🌊 🧺", a: "요게벳" },
+          { q: "⭐ 🐴 🍼", a: "동방박사" },
+          { q: "👑 👶 🗡️ 🧠 ⚖️", a: "솔로몬" }
+        ]
+      },
+      {
+        id: 7, title: "찬양 번역 맞추기 A", type: "text", points: 20, icon: "🌐",
+        rule: "직역된 영어 가사를 보고 어떤 찬양인지 제목을 맞혀 보세요!",
+        questions: [
+          { q: "When it feels as though you are living in this world all alone,\nand the Lord seems distant and far away,\nwe must look toward Him—\nthe Lord who once came to us.", a: "공감하시네 (WELOVE)" },
+          { q: "When the dark days have passed, \nHe shall shine forth;\nThe Lord will sustain our faltering souls.\nWe shall not cease, for this path has an end;\nStep by step, we shall walk with the Lord.", a: "어둔 날 다 지나고 (WELOVE)" },
+          { q: "I sing of the Father’s love,\nI sing of the Father’s grace—\nA love that is unchanging, a love that is true,\nA love that is ever faithful.", a: "그 사랑 (마커스워십)" },
+          { q: "Why do You leave me all alone\nin the depths of the darkness?\nWhy was the long, dark night so drawn out?\nYou left me in solitude, brought me low,\nand took away every place in this world where I might lean—\nnow I stand in the wilderness, the wilderness.", a: "광야를 지나며 (히즈윌)" }
+        ]
+      },
+      {
+        id: 8, title: "성경 빈칸 채우기 A", type: "blank", points: 15, icon: "✍️",
+        rule: "유명한 성경 말씀의 빈칸에 들어갈 단어를 정확히 채워 보세요!",
+        questions: [
+          { q: "시몬 베드로가 대답하여 이르되 [?] 그리스도시요 살아 계신 하나님의 [?]이시니이다 (마 16:16)", blanks: ["주는", "아들"], a: "주는 / 아들" },
+          { q: "그런즉 너희는 먼저 그의 [?]와 그의 의를 구하라 그리하면 이 모든 것을 [?]에게 더하시리라 (마 6:33)", blanks: ["나라", "너희"], a: "나라 / 너희" },
+          { q: "하나님이 [?]을 이처럼 사랑하사 독생자를 주셨으니 멸망하지 않고 [?]을 얻게 하려 하심이라 (요 3:16)", blanks: ["세상", "영생"], a: "세상 / 영생" },
+          { q: "내게 [?] 주시는 자 안에서 [?] 모든 것을 할 수 있느니라 (빌 4:13)", blanks: ["능력", "내가"], a: "능력 / 내가" }
+        ]
+      },
+      {
+        id: 9, title: "넌센스 퀴즈 A", type: "text", points: 10, icon: "🤣",
+        rule: "유쾌한 기독교 넌센스 퀴즈! 센스 있게 정답을 외쳐 보세요!",
+        questions: [
+          { q: "성경 인물 중 가장 작은 사람은?", a: "아담" },
+          { q: "인류 최초의 동물원은?", a: "노아의 방주" },
+          { q: "성경 인물 중 가장 수학을 못하는 사람은?", a: "모세 (못 세)" },
+          { q: "크리스천이 싫어하는 벌레는?", a: "무당벌레" },
+          { q: "성경 속 가장 어린 왕은?", a: "느부갓네살 왕 (네 살)" }
+        ]
+      },
+      {
+        id: 10, title: "성경 상식 [중급]", type: "text", points: 20, icon: "📘",
+        rule: "조금 더 깊은 성경 지식! 중급 성경 상식 퀴즈에 도전하세요!",
+        questions: [
+          { q: "모세가 하나님으로부터 십계명을 받은 산의 이름은?", a: "시내산" },
+          { q: "예수님이 변화산에서 함께 나타난 두 구약 인물은?", a: "모세와 엘리야" },
+          { q: "바울의 원래 이름은 무엇이었을까요?", a: "사울" },
+          { q: "여리고 성이 무너질 때 이스라엘 백성은 며칠 동안 돌았나요?", a: "7일" },
+          { q: "초대 교회에서 일곱 집사 중 첫 순교자는 누구인가요?", a: "스데반" }
+        ]
+      },
+      {
+        id: 11, title: "이모지 [찬양]", type: "emoji", points: 15, icon: "🎵",
+        rule: "이모지를 보고 연상되는 찬양 제목을 맞혀 보세요!",
+        questions: [
+          { q: "🦅 1️⃣ 🦅 1️⃣", a: "매일매일" },
+          { q: "😢 ➡️ 💪", a: "약할 때 강함 되시네" },
+          { q: "1️⃣ 🙅‍♂️ 🚶", a: "혼자 걷지 않을 거예요" },
+          { q: "⏰ 💥 🏃", a: "시간을 뚫고" },
+          { q: "1️⃣ 0️⃣ 0️⃣ 0️⃣ 🎤", a: "천번을 불러도" },
+          { q: "😍 🥰 😘 🗣️", a: "사랑한다 말하시네" },
+          { q: "✝️ 🔍 👥👥👥", a: "주를 찾는 모든 자들이" },
+          { q: "🌾", a: "밀알" },
+          { q: "🙋‍♂️ 🪑 ❌", a: "나는 일어섭니다" },
+          { q: "✝️ 🙏", a: "주기도문" }
+        ]
+      },
+      {
+        id: 12, title: "문장 맞추기 게임", type: "scramble", points: 20, icon: "🧩",
+        rule: "화면에 사방으로 흩뿌려진 글자/단어를 조합해 성경 문장을 완성해 보세요!",
+        questions: [
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (1/15)", a: "강하고 담대하라 두려워 말라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (2/15)", a: "믿음 소망 사랑 중 제일은 사랑" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (3/15)", a: "구하라 찾으라 문을 두드리라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (4/15)", a: "수고하고 무거운 짐 진 자들아" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (5/15)", a: "네 이웃을 네 몸 같이 사랑하라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (6/15)", a: "하나님은 사랑이시니라 아멘" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (7/15)", a: "주께서 너와 함께 하시느니라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (8/15)", a: "주는 나의 반석이요 구원이라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (9/15)", a: "주의 모든 계명은 진리니이다" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (10/15)", a: "주의 인자하심이 영원하도다" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (11/15)", a: "믿는 자에게 능치 못함이 없다" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (12/15)", a: "주의 기쁨이 너희 힘이 되리라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (13/15)", a: "사랑 안에 두려움이 없느니라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (14/15)", a: "감사함으로 그 문에 들어가라" },
+          { q: "흩뿌려진 글자를 조합해 성경 문장을 완성하세요! (15/15)", a: "믿음의 주요 온전케 하시는 주" }
+        ]
+      },
+      {
+        id: 13, title: "⭐ 황금 찬스 (센터 보너스)", type: "text", points: 30, icon: "⭐",
+        rule: "중앙 13번 황금 찬스! 특별 미션을 수행하고 보너스 점수를 받으세요!",
+        questions: [
+          { q: "🌟 신입생 환영 특별 미션!\n우리 팀 신입생(또는 막내)과 함께 단체 시그니처 포즈 5초 유지!", a: "성공 시 30점 즉시 획득!" },
+          { q: "🌟 팀워크 미션!\n팀원 전원 5초 안에 하이파이브 & 응원 구호 외치기!", a: "성공 시 30점 즉시 획득!" },
+          { q: "🌟 대표 대결!\n진행자와 가위바위보 대표 대결 승리 시 30점!", a: "승리 시 30점 즉시 획득!" }
+        ]
+      },
+      {
+        id: 14, title: "눈썰미 퀴즈 B", type: "overlay", points: 15, icon: "👁️",
+        rule: "겹쳐있는 이미지 속 숨겨진 대상 5가지를 모두 찾아보세요!",
+        questions: [
+          { q: "겹쳐진 그림 속 숨겨진 동물 5종을 찾아보세요!", svgKey: "overlay_animals_b", a: "하마, 고양이, 미어캣, 상어, 소", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 과일 5종을 찾아보세요!", svgKey: "overlay_fruits_b", a: "바나나, 메론, 배, 체리, 파인애플", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 과자 5종을 찾아보세요!", svgKey: "overlay_veggies", a: "고구마깡, 감자깡, 새우깡, 바나나킥, 양파깡", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] },
+          { q: "겹쳐진 그림 속 숨겨진 음료 5종을 찾아보세요!", svgKey: "overlay_drinks", a: "박카스, 콜라, 환타, 사이다, 비타500", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] }
+        ]
+      },
+      {
+        id: 15, title: "네버티 찬양 TTS A", type: "tts", points: 25, icon: "🎧",
+        rule: "TTS가 읽어주는 가사를 듣고 어떤 찬양인지 제목을 맞혀 보세요!",
+        questions: [
+          { q: "우리는 주의 몸 된 교회\n모든 지체가 하나될 때\n예수님의 마음을 닮아가며\n고통과 즐거움 함께 나누네", a: "함께 지어져 가네" },
+          { q: "나의 시선이 나의 마음을 향할 때\n작고 초라한 모습과 두려움뿐이네\n나의 시선을 당신께 돌릴 때\n비로소 내 맘 평안해\n비로소 내 맘 평안해", a: "주를 바라보며" },
+          { q: "나의 모든 발걸음\n주가 아시나니\n날 인도 하소서\n주의 날개 아래 거하는 것\n주의 임재 안에 거하는 것\n나의 가장 큰 소망\n나의 가장 큰 은혜", a: "내 모습 이대로" },
+          { q: "그 날에 하늘이 열리고\n모든 이가 보게 되리라\n마침내 꽃들이 피고\n영광의 주가 오시리라", a: "꽃들도" },
+          { q: "이젠 아무 걱정 하지 마 내가 널 붙들어주리\n내가 너와 항상 함께 하리라 내가 너를 지키리라\n실망치 말고 나를 보아라 나는 너의 하나님이라", a: "왜 슬퍼하느냐" }
+        ]
+      },
+      {
+        id: 16, title: "성경 상식 [고급]", type: "text", points: 30, icon: "🎓",
+        rule: "최고 난이도 성경 상식 퀴즈! 맞히면 무려 30점!",
+        questions: [
+          { q: "므두셀라는 몇 세까지 살았을까요?", a: "969세" },
+          { q: "엘리야가 하늘로 올라갈 때 타고 간 것은 무엇일까요?", a: "불병거" },
+          { q: "에스더 왕비의 사촌이자 보호자는 누구였을까요?", a: "모르드개" },
+          { q: "바울이 회심하던 길에 가고 있던 도시는 어디일까요?", a: "다메섹" },
+          { q: "바울이 기록한 목회서신 3권은 무엇인가요?", a: "디모데전서, 디모데후서, 디도서" }
+        ]
+      },
+      JSON.parse(JSON.stringify(CHURCH_QUIZ_TILE)),
+      createOptionNumTile(18, "A"),
+      createOptionNumTile(19, "B"),
+      {
+        id: 20, title: "말씀 발음 게임", type: "text", points: 20, icon: "🗣️",
+        rule: "성경 이야기를 재미있게 풀어낸 문장을 정확하고 빠르게 읽어 보세요!",
+        questions: [
+          { q: "홍해 × 10 빠르게 읽기!\n(*홍예 / 옹해 / 헝해 안됨!)", a: "정확히 10번 성공 시 정답!" },
+          { q: "야곱이 에서에게:\n붉은 팥 풋팥죽하고 햇콩단콩 콩죽, 깨죽은 검은깨 깨죽 중에 형이 먹고 싶은게 뭐야?", a: "정확히 완독 시 성공!" },
+          { q: "주가 쓰시겠다 하라:\n예루살렘의 당나귀가 매여있는 말뚝이 말 맬 말뚝인가 말 못 맬 말뚝인가", a: "정확히 완독 시 성공!" },
+          { q: "리더의 덕목:\n전달력 결단력 단결력 결속력 발견력이 있고 당결력 공격력 분열력 단절력 편파력 등이 있다", a: "정확히 완독 시 성공!" }
+        ]
+      },
+      {
+        id: 21, title: "넌센스 퀴즈 B", type: "text", points: 10, icon: "🤣",
+        rule: "유쾌한 기독교 넌센스 퀴즈! 센스 있게 정답을 외쳐 보세요!",
+        questions: [
+          { q: "예수님이 하늘로 올라가신다를 4글자로?", a: "주가 상승" },
+          { q: "하나님께서 화를 내시면?", a: "신발끈 (신 발끈)" },
+          { q: "크리스천이 한식을 못 먹는 이유는?", a: "일용할 양식을 주셔서" },
+          { q: "교회가 급하게 눈물을 흘리면?", a: "응급 처치" },
+          { q: "예수님이 앉은뱅이를 일으키셨다를 5글자로?", a: "두발 자유화" }
+        ]
+      },
+      JSON.parse(JSON.stringify(BLIND_TIMER_TILE)),
+      {
+        id: 23, title: "성경 빈칸 채우기 B", type: "blank", points: 15, icon: "✍️",
+        rule: "유명한 성경 말씀의 빈칸에 들어갈 단어를 정확히 채워 보세요!",
+        questions: [
+          { q: "너는 내게 부르짖으라 내가 네게 [?]하겠고 네가 알지 못하는 크고 [?]한 일을 네게 보이리라 (렘 33:3)", blanks: ["응답", "은밀"], a: "응답 / 은밀" },
+          { q: "오직 성령이 너희에게 임하시면 너희가 [?]을 받고 땅 끝까지 이르러 내 [?]이 되리라 (행 1:8)", blanks: ["권능", "증인"], a: "권능 / 증인" },
+          { q: "영접하는 자 곧 그 이름을 [?] 자들에게는 하나님의 [?]가 되는 권세를 주셨으니 (요 1:12)", blanks: ["믿는", "자녀"], a: "믿는 / 자녀" }
+        ]
+      },
+      {
+        id: 24, title: "찬양 번역 맞추기 B", type: "text", points: 20, icon: "🌐",
+        rule: "직역된 영어 가사를 보고 어떤 찬양인지 제목을 맞혀 보세요!",
+        questions: [
+          { q: "I am a worshiper\nwho worships God.\nWherever I stand,\nI worship God.\nMy soul reaches toward His holy grace,\nmy heart turns toward the perfect God;\nright here, in this very moment,\nI worship God.", a: "나는 예배자입니다 (어노인팅)" },
+          { q: "In the dark of night, in the pitch-black night,\nI set out in search of the dawn.\nThough the bell tolls and the rooster crows,\nto my eyes, it remains only night.", a: "실로암(마커스워십)" },
+          { q: "Everything I have enjoyed,\nall the time I have passed through,\nevery moment I have walked—\nnone of it was something to be taken for granted; it was all a grace.", a: "은혜" },
+          { q: "Our Father in heaven\nHallowed be your name.\nYour kingdom come,\nYour will be done,\nOn earth as it is in heaven.", a: "주기도문" }
+        ]
+      },
+      {
+        id: 25, title: "네버티 찬양 TTS B", type: "tts", points: 25, icon: "🎧",
+        rule: "TTS가 읽어주는 가사를 듣고 어떤 찬양인지 제목을 맞혀 보세요!",
+        questions: [
+          { q: "주는 나를 붙드시고\n부르짖음 들으시며\n날 귀하다 하시네\n주님은 나의 죄를 보시고\n사랑의 눈으로 날 일으키시네\n바다를 잠잠하게 하시듯\n내 영혼의 폭풍 고요케 하시네", a: "온 땅의 주인" },
+          { q: "주의 약속하신 말씀 위에서\n세상 염려 내게 엄습할 때에\n말씀으로 힘써 싸워 이기며\n약속 믿고 굳게 서리라\n성령의 검을 들고\n구원의 투구를 쓰고", a: "주의 약속하신 말씀 위에서 (어노인팅)" },
+          { q: "나의 모든 삶을 남은 모든 인생을\n예수님과 함께 걷겠습니다\n내가 가장 후회하지 않는 일\n예수를 따르는 일\n내 그물 버리고 내 사랑들 뒤로하고\n나를 부르신 주님과 동행하는 일\n나의 평생에 소원하는 일\n예수를 닮아 가는 일", a: "베드로의 고백" },
+          { q: "주님 우리 안에 함께 하시니\n형제 자매의 기쁨과 슬픔 느끼네\n내 안에 있는 주님 모습 보네\n그분 기뻐하시네\n그분 기뻐하시네\n주님 우릴 통해 계획하신 일\n부족한 입술로 찬양하게 하신 일", a: "주 안에 우린 하나" }
+        ]
+      }
+    ];
+
+    /* =========================================================================
+       3. STATE & DUAL-SCREEN REAL-TIME SYNC (BroadcastChannel v3 + localStorage)
+       ========================================================================= */
+    const STORAGE_KEY = "tov_bingo_dual_state_v3";
+    const CHANNEL_NAME = "tov_bingo_sync_v3";
+    const bc = typeof BroadcastChannel !== "undefined" ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    let viewMode = "split";
+    let adminTab = "live";
+    let selectedAwardTeamId = "t1";
+    let ttsRate = 1.0;
+    let timerInterval = null;
+    let tapRaceInterval = null;
+    let blindClockRaf = null;
+    let overlayFilterOnly = false;
+    let activePasteTarget = null; // { tileId, qIdx, slot: 'problem'|'answer'|'layer'|'image' }
+
+    // Local Player Session (for ?mode=player)
+    let playerSession = {
+      joined: false,
+      teamId: "t1",
+      name: ""
+    };
+
+    let state = {
+      scene: "board", // 'board' | 'topic_intro' | 'question' | 'awards'
+      activeTileId: 1,
+      activeQIdx: 0,
+      answerRevealed: false,
+      zoomLevel: 5,
+      overlayOpacity: 48, // %
+      displayFontScale: 100, // 80 ~ 140%
+      scatterSeed: 20261231,
+      scatterMode: "char", // 'char' | 'word'
+      optionNumBoards: {}, // tileId -> Array(10) of custom strings
+      buzzer: {
+        locked: false,
+        winner: null // { teamId, teamName, teamColor, playerName, time }
+      },
+      tapRace: {
+        running: false,
+        duration: 60,
+        remaining: 60,
+        counts: {} // teamId -> number
+      },
+      blindTimer: {
+        running: false,
+        targetSec: 10.0,
+        hideAfterSec: 3.0,
+        startTimeMs: 0,
+        records: {} // teamId -> { elapsedSec, diffSec, playerName }
+      },
+      timerDuration: 30,
+      timerRemaining: 30,
+      timerRunning: false,
+      soundMuted: false,
+      bingoBonus: 50,
+      awardsStep: 1,
+      awardsRevealedRankIds: [],
+      teams: [
+        { id: "t1", name: "1팀 루비", color: "#FB7185", score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 },
+        { id: "t2", name: "2팀 사파이어", color: "#38BDF8", score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 },
+        { id: "t3", name: "3팀 에메랄드", color: "#34D399", score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 },
+        { id: "t4", name: "4팀 앰버", color: "#F5C451", score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 }
+      ],
+      tiles: JSON.parse(JSON.stringify(DEFAULT_TILES)),
+      tileStates: {},
+      completedBingoKeys: [],
+      logs: []
+    };
+
+    function initTileStates() {
+      state.tiles.forEach(t => {
+        if (!state.tileStates[t.id]) state.tileStates[t.id] = { opened: false, claimedBy: null };
+      });
+      if (!state.optionNumBoards || typeof state.optionNumBoards !== "object") {
+        state.optionNumBoards = {};
+      }
+      if (!state.buzzer) state.buzzer = { locked: false, winner: null };
+      if (!state.tapRace) state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
+      if (!state.blindTimer) state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
+      state.teams.forEach(t => {
+        if (typeof state.tapRace.counts[t.id] !== "number") state.tapRace.counts[t.id] = 0;
+      });
+    }
+
+    // 기존 저장 데이터에 '이단 분별 게임 A/B'가 남아있으면 60초 광클 대결 & 숨겨진 시간 맞추기로 자동 교체
+    function migrateHeresyToPlayerGames(targetState) {
+      if (!targetState || !Array.isArray(targetState.tiles)) return false;
+      let changed = false;
+      targetState.tiles.forEach((tile, idx) => {
+        if (tile.id === 4 && (tile.type === "choice4" || (tile.title && tile.title.includes("이단")))) {
+          targetState.tiles[idx] = JSON.parse(JSON.stringify(TAP_RACE_TILE));
+          if (targetState.tileStates && targetState.tileStates[4]) {
+            targetState.tileStates[4] = { opened: false, claimedBy: null };
+          }
+          changed = true;
+        }
+        if (tile.id === 22 && (tile.type === "choice4" || (tile.title && tile.title.includes("이단")))) {
+          targetState.tiles[idx] = JSON.parse(JSON.stringify(BLIND_TIMER_TILE));
+          if (targetState.tileStates && targetState.tileStates[22]) {
+            targetState.tileStates[22] = { opened: false, claimedBy: null };
+          }
+          changed = true;
+        }
+      });
+      return changed;
+    }
+
+    // 기존 백업 JSON이나 localStorage에 이모지 A/B가 분리되어 있으면
+    // 업로드된 이미지/커스텀 데이터는 그대로 보존하면서 자동으로 이모지 통합 + 신규 3종을 반영합니다.
+    function migrateEmojiAndNewGames(targetState) {
+      if (!targetState || !Array.isArray(targetState.tiles)) return false;
+      const t17 = targetState.tiles.find(t => t.id === 17);
+      const t18 = targetState.tiles.find(t => t.id === 18);
+      const t19 = targetState.tiles.find(t => t.id === 19);
+
+      const needsMigration =
+        (t17 && t17.type === "emoji") ||
+        (t18 && t18.type === "emoji") ||
+        (t19 && t19.type === "emoji");
+
+      if (!needsMigration) return false;
+
+      const mergePair = (targetId, sourceId, newTitle) => {
+        const mainTile = targetState.tiles.find(t => t.id === targetId);
+        const subTile = targetState.tiles.find(t => t.id === sourceId);
+        if (mainTile) {
+          mainTile.title = newTitle;
+          if (subTile && Array.isArray(subTile.questions)) {
+            const existingKeys = new Set(mainTile.questions.map(x => `${x.q}__${x.a}`));
+            subTile.questions.forEach(qItem => {
+              const k = `${qItem.q}__${qItem.a}`;
+              if (!existingKeys.has(k)) {
+                mainTile.questions.push(JSON.parse(JSON.stringify(qItem)));
+                existingKeys.add(k);
+              }
+            });
+          }
+        }
+      };
+
+      // 이모지 A + B 통합 (단어: 2+17, 인물: 6+18, 찬양: 11+19)
+      mergePair(2, 17, "이모지 [단어]");
+      mergePair(6, 18, "이모지 [인물]");
+      mergePair(11, 19, "이모지 [찬양]");
+
+      // 비워진 17, 18, 19 슬롯에 신규 게임 3종 삽입 (기존 셔플 위치 유지!)
+      const replaceById = (id, newObj) => {
+        const idx = targetState.tiles.findIndex(t => t.id === id);
+        if (idx !== -1) {
+          targetState.tiles[idx] = newObj;
+          if (targetState.tileStates && targetState.tileStates[id]) {
+            targetState.tileStates[id] = { opened: false, claimedBy: null };
+          }
+        }
+      };
+
+      replaceById(17, JSON.parse(JSON.stringify(CHURCH_QUIZ_TILE)));
+      replaceById(18, createOptionNumTile(18, "A"));
+      replaceById(19, createOptionNumTile(19, "B"));
+
+      if (!targetState.optionNumBoards) targetState.optionNumBoards = {};
+      return true;
+    }
+
+    function loadState() {
+      let migrated = false;
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
+            state = { ...state, ...parsed };
+            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state);
+          }
+        }
+      } catch (e) {}
+      initTileStates();
+      if (!state.teams.find(t => t.id === selectedAwardTeamId) && state.teams.length > 0) {
+        selectedAwardTeamId = state.teams[0].id;
+      }
+      if (migrated) {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      }
+    }
+
+    function saveAndBroadcast(ephemeralEvent = null) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (bc) bc.postMessage({ type: "STATE_SYNC", state, ephemeralEvent });
+      if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
+      renderAll();
+    }
+
+    if (bc) {
+      bc.onmessage = (ev) => {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.type === "STATE_SYNC") {
+          state = msg.state;
+          initTileStates();
+          renderAll();
+          if (msg.ephemeralEvent) handleEphemeralEvent(msg.ephemeralEvent);
+        } else if (msg.type === "PLAYER_ACTION" && (viewMode === "split" || viewMode === "admin")) {
+          handlePlayerActionOnHost(msg);
+        }
+      };
+    }
+
+    function handlePlayerActionOnHost(msg) {
+      const team = getTeam(msg.teamId);
+      if (!team) return;
+      const pName = msg.playerName || team.name;
+      const tile = getTile(state.activeTileId);
+
+      if (msg.action === "TAP") {
+        if (state.scene === "question" && tile.type === "tap_race" && state.tapRace.running && state.tapRace.remaining > 0) {
+          state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + 1;
+          saveAndBroadcast();
+        }
+        return;
+      }
+
+      if (msg.action === "STOP_TIMER") {
+        if (state.scene === "question" && tile.type === "blind_timer" && state.blindTimer.running) {
+          if (state.blindTimer.records[team.id]) return; // 이미 멈춘 팀
+          const elapsed = Math.max(0, (Date.now() - state.blindTimer.startTimeMs) / 1000);
+          const diff = Math.abs(elapsed - state.blindTimer.targetSec);
+          state.blindTimer.records[team.id] = {
+            elapsedSec: Number(elapsed.toFixed(2)),
+            diffSec: Number(diff.toFixed(2)),
+            playerName: pName
+          };
+          saveAndBroadcast({ kind: "SFX", name: "flip" });
+        }
+        return;
+      }
+
+      if (msg.action === "BUZZ") {
+        if (state.buzzer.locked || state.buzzer.winner) return;
+        state.buzzer.winner = {
+          teamId: team.id,
+          teamName: team.name,
+          teamColor: team.color,
+          playerName: pName,
+          time: new Date().toLocaleTimeString("ko-KR", { hour12: false })
+        };
+        saveAndBroadcast({ kind: "SFX", name: "ding" });
+      }
+    }
+
+    window.addEventListener("storage", (e) => {
+      if (e.key === STORAGE_KEY && e.newValue) {
+        try { state = JSON.parse(e.newValue); renderAll(); } catch (err) {}
+      }
+    });
+
+    function handleEphemeralEvent(ev) {
+      const canFX = (viewMode === "display" || viewMode === "split");
+      if (!canFX) return;
+      if (ev.kind === "CONFETTI") fireConfetti();
+      if (ev.kind === "TOAST") showStageToast(ev.icon, ev.text, ev.duration || 2800);
+      if (ev.kind === "SFX" && SFX[ev.name]) SFX[ev.name]();
+      if (ev.kind === "TTS") playKoreanTTS(ev.text, ev.rate || 1.0);
+      if (ev.kind === "TTS_STOP") { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
+      if (ev.kind === "SHUFFLE_FX") {
+        document.querySelectorAll("#disp-bingo-grid .bingo-card").forEach((el, i) => {
+          el.classList.remove("shuffle-anim");
+          void el.offsetWidth;
+          el.style.animationDelay = `${(i % 5) * 35}ms`;
+          el.classList.add("shuffle-anim");
+        });
+      }
+    }
+
+    /* =========================================================================
+       4. WEB AUDIO API SFX & KOREAN TTS
+       ========================================================================= */
+    let audioCtx = null;
+    function getAudio() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+      return audioCtx;
+    }
+    function tone(freq, dur, type = "sine", vol = 0.14, delay = 0) {
+      if (state.soundMuted) return;
+      try {
+        const ctx = getAudio();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + dur + 0.02);
+      } catch (e) {}
+    }
+    const SFX = {
+      flip() { tone(330, 0.08, "triangle", 0.12, 0); tone(540, 0.12, "triangle", 0.12, 0.06); },
+      intro() { tone(440, 0.1, "sine", 0.14, 0); tone(554, 0.1, "sine", 0.14, 0.08); tone(659, 0.22, "sine", 0.16, 0.16); },
+      reveal() { tone(523, 0.12, "sine", 0.14, 0); tone(659, 0.12, "sine", 0.14, 0.08); tone(784, 0.22, "sine", 0.16, 0.16); },
+      ding() { tone(880, 0.12, "sine", 0.15, 0); tone(1318, 0.26, "sine", 0.16, 0.08); },
+      tick() { tone(700, 0.08, "square", 0.07, 0); },
+      buzzer() { tone(220, 0.45, "sawtooth", 0.14, 0); },
+      drumroll() { for (let i = 0; i < 10; i++) tone(110 + (i % 3) * 20, 0.06, "triangle", 0.12, i * 0.065); },
+      fanfare() {
+        const n = [523, 659, 784, 1046, 784, 1046];
+        const t = [0, 0.11, 0.22, 0.34, 0.52, 0.65];
+        const d = [0.11, 0.11, 0.11, 0.18, 0.11, 0.55];
+        n.forEach((f, i) => tone(f, d[i], "triangle", 0.18, t[i]));
+      }
+    };
+    function playKoreanTTS(text, rate = 1.0) {
+      if (!("speechSynthesis" in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = "ko-KR"; u.rate = rate;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    /* =========================================================================
+       5. VIEW MODE & JSON BACKUP / RESTORE
+       ========================================================================= */
+    let isTovAdminUser = false;
+
+    function switchViewMode(mode) {
+      // 일반 회원은 플레이어 화면만 이용 가능 (관리자/송출/분할 접근 차단)
+      if (!isTovAdminUser && mode !== "player") {
+        mode = "player";
+      }
+      viewMode = mode;
+      document.body.classList.remove("mode-split", "mode-display", "mode-admin", "mode-player");
+      document.body.classList.add(`mode-${mode}`);
+      document.getElementById("display-hover-controls").classList.toggle("hidden", mode !== "display");
+      ["split", "display", "admin", "player"].forEach(m => {
+        const b = document.getElementById(`btn-mode-${m}`);
+        if (b) b.classList.toggle("active", m === mode);
+      });
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", mode);
+      try { window.history.replaceState({}, "", url); } catch (e) {}
+      renderAll();
+    }
+
+    function openDisplayPopup() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "display");
+      window.open(url.toString(), "TOV_Bingo_Stage_Display_v3", "width=1280,height=720,menubar=no,toolbar=no,location=no,status=no");
+    }
+
+    function openPlayerPopup() {
+      const url = new URL(window.location.href);
+      url.searchParams.set("mode", "player");
+      window.open(url.toString(), "TOV_Player_" + Date.now(), "width=430,height=780,menubar=no,toolbar=no,location=no,status=no");
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
+      else document.exitFullscreen?.().catch(() => {});
+    }
+
+    function exportDataJSON() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `tov-bingo-backup-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      saveAndBroadcast({ kind: "TOAST", icon: "💾", text: "설정 및 이미지 백업(JSON)이 저장되었습니다!" });
+    }
+
+    function importDataJSON(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
+            state = { ...state, ...parsed };
+            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state);
+            initTileStates();
+            saveAndBroadcast({
+              kind: "TOAST",
+              icon: "📂",
+              text: migrated
+                ? "백업 불러오기 완료! (신규 플레이어 버튼 게임 자동 반영)"
+                : "백업 데이터를 성공적으로 불러왔습니다!"
+            });
+          }
+        } catch (err) {
+          saveAndBroadcast({ kind: "TOAST", icon: "⚠️", text: "올바른 JSON 백업 파일이 아닙니다." });
+        }
+      };
+      reader.readAsText(file);
+      input.value = "";
+    }
+
+    /* =========================================================================
+       6. STAGE RENDERING (BOARD, TOPIC_INTRO, QUESTION, AWARDS)
+       ========================================================================= */
+    function getTile(id) { return state.tiles.find(t => t.id === id) || state.tiles[0]; }
+    function getTeam(id) { return state.teams.find(t => t.id === id); }
+
+    function getWinningTileIds() {
+      const lines = [
+        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+        [0,6,12,18,24],[4,8,12,16,20]
+      ];
+      const winSet = new Set();
+      lines.forEach(line => {
+        const owners = line.map(idx => state.tileStates[state.tiles[idx].id]?.claimedBy);
+        if (owners[0] && owners.every(o => o === owners[0])) {
+          line.forEach(idx => winSet.add(state.tiles[idx].id));
+        }
+      });
+      return winSet;
+    }
+
+    function renderAll() {
+      if (viewMode === "player") {
+        renderPlayerScreen();
+        return;
+      }
+      if (viewMode !== "admin") renderStageDisplay();
+      if (viewMode !== "display") renderAdminPanel();
+    }
+
+    function renderStageDisplay() {
+      const stageEl = document.getElementById("stage-16-9");
+      if (stageEl) stageEl.style.setProperty("--q-scale", String((state.displayFontScale || 100) / 100));
+
+      // Buzzer Banner on Stage
+      const buzzEl = document.getElementById("stage-buzzer-banner");
+      if (state.buzzer && state.buzzer.winner) {
+        const w = state.buzzer.winner;
+        document.getElementById("stage-buzzer-text").textContent = `${w.teamName} (${w.playerName}) 부저!!`;
+        buzzEl.style.borderColor = w.teamColor || "#FEF08A";
+        buzzEl.classList.remove("hidden");
+      } else {
+        buzzEl.classList.add("hidden");
+      }
+
+      document.getElementById("scene-board").classList.toggle("hidden", state.scene !== "board");
+      document.getElementById("scene-topic-intro").classList.toggle("hidden", state.scene !== "topic_intro");
+      document.getElementById("scene-question").classList.toggle("hidden", state.scene !== "question");
+      document.getElementById("scene-awards").classList.toggle("hidden", state.scene !== "awards");
+
+      if (state.scene === "board") renderSceneBoard();
+      if (state.scene === "topic_intro") renderSceneTopicIntro();
+      if (state.scene === "question") renderSceneQuestion();
+      if (state.scene === "awards") renderSceneAwards();
+    }
+
+    function renderSceneBoard() {
+      const openedCount = Object.values(state.tileStates).filter(s => s.opened).length;
+      document.getElementById("disp-opened-count").textContent = openedCount;
+      const winTileIds = getWinningTileIds();
+
+      document.getElementById("disp-bingo-grid").innerHTML = state.tiles.map((tile, idx) => {
+        const st = state.tileStates[tile.id] || { opened: false, claimedBy: null };
+        const team = st.claimedBy ? getTeam(st.claimedBy) : null;
+        const isWin = winTileIds.has(tile.id);
+        const numStr = String(idx + 1).padStart(2, "0");
+        const isCenter = idx === 12;
+
+        return `
+          <div class="bingo-card ${st.opened ? "is-open" : ""} ${isWin ? "bingo-line-win" : ""}">
+            <div class="bingo-card-inner">
+              <!-- Front (Closed) -->
+              <div class="bingo-face bingo-front" style="${isCenter ? "border-color:rgba(245,196,81,0.55); background:linear-gradient(145deg,#2D235C 0%,#14163D 100%);" : ""}">
+                <div class="flex items-center justify-between">
+                  <span style="font-size:1.1cqw; font-weight:900; color:${isCenter ? "var(--gold)" : "var(--cyan)"};">#${numStr}</span>
+                  <span style="font-size:0.95cqw; font-weight:800; color:var(--gold); opacity:0.85;">+${tile.points}</span>
+                </div>
+                <div style="text-align:center; font-size:${isCenter ? "2.6cqw" : "2.2cqw"}; font-weight:900; color:${isCenter ? "var(--gold-bright)" : "rgba(255,255,255,0.2)"}; line-height:1;">
+                  ${isCenter ? "⭐" : numStr}
+                </div>
+                <div style="text-align:center; font-size:0.85cqw; font-weight:800; color:var(--muted); letter-spacing:0.06em;">
+                  ${isCenter ? "GOLDEN CHANCE" : "TOV BINGO"}
+                </div>
+              </div>
+
+              <!-- Back (Opened) -->
+              <div class="bingo-face bingo-back" style="${team ? `border-color:${team.color}; box-shadow:0 0 18px ${team.color}55;` : ""}">
+                <div class="flex items-center justify-between gap-1">
+                  <span style="font-size:0.95cqw; font-weight:900; color:var(--muted);">#${numStr}</span>
+                  ${team
+                    ? `<span class="truncate" style="padding:1px 6px; border-radius:99px; background:${team.color}; color:#050816; font-size:0.85cqw; font-weight:900; max-width:72%;">${escapeHtml(team.name)}</span>`
+                    : `<span style="font-size:0.9cqw; font-weight:900; color:var(--gold);">+${tile.points}</span>`
+                  }
+                </div>
+                <div style="text-align:center; font-size:1.85cqw; line-height:1.05;">${tile.icon || "🎯"}</div>
+                <div style="text-align:center; font-size:1.05cqw; font-weight:900; color:#F8FAFC; line-height:1.2; word-break:keep-all; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical;">
+                  ${escapeHtml(tile.title)}
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const boardBar = document.getElementById("disp-scoreboard-bar");
+      boardBar.style.gridTemplateColumns = `repeat(${state.teams.length}, 1fr)`;
+      const sortedScores = [...state.teams].map(t => t.score).sort((a, b) => b - a);
+      const topScore = sortedScores[0] || 0;
+
+      boardBar.innerHTML = state.teams.map(t => {
+        const claimedCnt = Object.values(state.tileStates).filter(s => s.claimedBy === t.id).length;
+        const isLeader = topScore > 0 && t.score === topScore;
+        return `
+          <div class="team-chip" style="border-color:${t.color}88; ${isLeader ? `box-shadow:0 0 18px ${t.color}44;` : ""}">
+            <div class="flex items-center gap-2" style="min-width:0;">
+              <span style="width:11px; height:11px; border-radius:99px; background:${t.color}; flex-shrink:0;"></span>
+              <div style="min-width:0;">
+                <div class="truncate" style="font-size:13px; font-weight:900;">${isLeader ? "👑 " : ""}${escapeHtml(t.name)}</div>
+                <div style="font-size:10px; font-weight:700; color:var(--muted);">점령 ${claimedCnt}칸</div>
+              </div>
+            </div>
+            <div style="font-size:20px; font-weight:900; color:${t.color}; font-variant-numeric:tabular-nums; flex-shrink:0;">
+              ${t.score.toLocaleString()}<span style="font-size:11px; color:var(--muted); margin-left:2px;">점</span>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderSceneTopicIntro() {
+      const tile = getTile(state.activeTileId);
+      const pos = state.tiles.findIndex(t => t.id === tile.id) + 1;
+      document.getElementById("ti-badge").textContent = `BINGO #${String(pos).padStart(2, "0")}`;
+      document.getElementById("ti-icon").textContent = tile.icon || "🎯";
+      document.getElementById("ti-title").textContent = tile.title;
+      document.getElementById("ti-rule").textContent = tile.rule || "주제를 확인하고 문제를 맞혀 점수를 획득하세요!";
+      document.getElementById("ti-pts").textContent = `+${tile.points} PTS`;
+    }
+
+    // Seeded PRNG (Mulberry32) for consistent 2D scatter across dual screens
+    function mulberry32(seed) {
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    // Collision-avoidance jittered 2D scatter layout
+    function buildScatterTiles(sentence, mode, seed) {
+      const tokens = mode === "word"
+        ? sentence.trim().split(/\s+/).filter(Boolean)
+        : sentence.replace(/\s+/g, "").split("");
+      const n = tokens.length;
+      if (n === 0) return [];
+
+      const rng = mulberry32(seed || 12345);
+      const palette = [
+        "#FFE082", "#7DD3FC", "#6EE7B7", "#FDA4AF", "#D8B4FE",
+        "#FDBA74", "#A5F3FC", "#BEF264", "#F9A8D4", "#93C5FD"
+      ];
+
+      // Stratified grid cells to prevent overlap while looking organically scattered
+      const cols = Math.max(2, Math.ceil(Math.sqrt(n * (mode === "word" ? 1.4 : 1.85))));
+      const rows = Math.max(2, Math.ceil(n / cols));
+      const cells = [];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) cells.push({ r, c });
+      }
+      for (let i = cells.length - 1; i > 0; i--) {
+        const j = Math.floor(rng() * (i + 1));
+        [cells[i], cells[j]] = [cells[j], cells[i]];
+      }
+
+      const marginX = mode === "word" ? 14 : 9;
+      const marginY = 14;
+      const usableW = 100 - marginX * 2;
+      const usableH = 100 - marginY * 2;
+      const cellW = usableW / cols;
+      const cellH = usableH / rows;
+
+      return tokens.map((txt, idx) => {
+        const cell = cells[idx];
+        const jx = (rng() - 0.5) * cellW * 0.58;
+        const jy = (rng() - 0.5) * cellH * 0.58;
+        const x = Math.min(100 - marginX, Math.max(marginX, marginX + (cell.c + 0.5) * cellW + jx));
+        const y = Math.min(100 - marginY, Math.max(marginY, marginY + (cell.r + 0.5) * cellH + jy));
+        const rot = Math.round((rng() * 56) - 28); // -28deg ~ +28deg
+        const sc = (0.95 + rng() * 0.30).toFixed(2); // 0.95 ~ 1.25
+        const bg = palette[Math.floor(rng() * palette.length)];
+        const fdur = (2.8 + rng() * 1.8).toFixed(2) + "s";
+        const fdel = (-rng() * 2.5).toFixed(2) + "s";
+        return { txt, x: x.toFixed(1), y: y.toFixed(1), rot, sc, bg, fdur, fdel };
+      });
+    }
+
+    function renderSceneQuestion() {
+      const tile = getTile(state.activeTileId);
+      const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
+      const qObj = tile.questions[qIdx] || { q: "문항이 없습니다.", a: "" };
+      const pos = state.tiles.findIndex(t => t.id === tile.id) + 1;
+
+      document.getElementById("sq-tile-num").textContent = `#${String(pos).padStart(2, "0")}`;
+      document.getElementById("sq-title").textContent = tile.title;
+      document.getElementById("sq-progress").textContent = `${qIdx + 1} / ${tile.questions.length}`;
+      document.getElementById("sq-points").textContent = `+${tile.points} PTS`;
+
+      // Timer
+      const tText = document.getElementById("sq-timer-text");
+      const tBar = document.getElementById("sq-timer-bar");
+      const showTapClock = tile.type === "tap_race";
+      const curRem = showTapClock ? state.tapRace.remaining : state.timerRemaining;
+      const curDur = showTapClock ? state.tapRace.duration : state.timerDuration;
+      tText.textContent = `${curRem}초`;
+      const pct = Math.max(0, (curRem / Math.max(1, curDur)) * 100);
+      tBar.style.width = `${pct}%`;
+      if (curRem <= 5) {
+        tText.style.color = "#FB7185";
+        tBar.style.background = "linear-gradient(90deg,#EF4444,#FB7185)";
+      } else if (curRem <= 10) {
+        tText.style.color = "#F5C451";
+        tBar.style.background = "linear-gradient(90deg,#F59E0B,#FFE082)";
+      } else {
+        tText.style.color = "#38BDF8";
+        tBar.style.background = "linear-gradient(90deg,#38BDF8,#34D399)";
+      }
+
+      const canvas = document.getElementById("sq-canvas");
+      const rev = state.answerRevealed;
+
+      if (tile.type === "tap_race") {
+        const counts = state.tapRace.counts || {};
+        const maxCnt = Math.max(10, ...state.teams.map(t => counts[t.id] || 0));
+        const topCnt = Math.max(0, ...state.teams.map(t => counts[t.id] || 0));
+        canvas.innerHTML = `
+          <div class="flex items-center justify-between" style="width:94%; margin-bottom:2cqh;">
+            <div style="font-size:calc(2.6cqw * var(--q-scale,1)); font-weight:900; color:#FCA5A5;">
+              ⚡ 60초 광클 버튼 대결 — ${state.tapRace.running ? "🔥 지금 연타하세요!!" : (state.tapRace.remaining === 0 ? "🏁 경기 종료!" : "대기 중 (빨간 버튼 준비)")}
+            </div>
+            <div style="font-size:calc(3.4cqw * var(--q-scale,1)); font-weight:900; color:${state.tapRace.remaining <= 10 ? "#FB7185" : "#FFE082"}; font-variant-numeric:tabular-nums;">
+              ${state.tapRace.remaining}초
+            </div>
+          </div>
+          <div class="tap-race-list">
+            ${state.teams.map(t => {
+              const cnt = counts[t.id] || 0;
+              const barPct = Math.max(4, Math.round((cnt / maxCnt) * 100));
+              const isLead = topCnt > 0 && cnt === topCnt;
+              return `
+                <div class="tap-race-row" style="border-color:${isLead ? "var(--gold)" : t.color + "55"}; ${isLead ? "box-shadow:0 0 24px rgba(245,196,81,0.35);" : ""}">
+                  <div class="flex items-center justify-between">
+                    <span style="font-size:calc(2.4cqw * var(--q-scale,1)); font-weight:900; color:${t.color};">
+                      ${isLead ? "👑 " : ""}${escapeHtml(t.name)}
+                    </span>
+                    <span style="font-size:calc(3cqw * var(--q-scale,1)); font-weight:900; color:#F8FAFC; font-variant-numeric:tabular-nums;">
+                      ${cnt.toLocaleString()} <span style="font-size:1.5cqw; color:var(--muted);">회</span>
+                    </span>
+                  </div>
+                  <div style="width:100%; height:3.4cqh; background:#090E20; border-radius:99px; overflow:hidden; border:1px solid rgba(148,163,184,0.2);">
+                    <div style="height:100%; width:${barPct}%; background:linear-gradient(90deg, ${t.color}, #FFE082); border-radius:99px; transition:width 0.12s linear;"></div>
+                  </div>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+      } else if (tile.type === "blind_timer") {
+        const bt = state.blindTimer;
+        const recs = bt.records || {};
+        // Determine closest winning team if revealed
+        let bestTeamId = null;
+        let bestDiff = Infinity;
+        state.teams.forEach(t => {
+          if (recs[t.id] && recs[t.id].diffSec < bestDiff) {
+            bestDiff = recs[t.id].diffSec;
+            bestTeamId = t.id;
+          }
+        });
+
+        canvas.innerHTML = `
+          <div style="font-size:calc(2.4cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1.2cqh;">
+            ⏱️ 목표 시간 <span style="color:var(--gold); font-size:calc(3.2cqw * var(--q-scale,1));">${bt.targetSec.toFixed(2)}초</span> 에 가장 가깝게 멈추세요!
+            <span style="font-size:1.5cqw; color:var(--muted); margin-left:0.8cqw;">(${bt.hideAfterSec === 0 ? "시작 즉시 숨김" : `${bt.hideAfterSec}초 뒤 시간 숨김`})</span>
+          </div>
+          <div id="stage-blind-clock" class="blind-clock-display">
+            ${bt.running ? "0.00 초" : (Object.keys(recs).length > 0 ? "측정 종료" : "READY")}
+          </div>
+          <div class="blind-team-grid" style="grid-template-columns:repeat(${state.teams.length}, 1fr);">
+            ${state.teams.map(t => {
+              const r = recs[t.id];
+              const isWin = rev && bestTeamId === t.id;
+              return `
+                <div class="blind-team-card" style="border-color:${isWin ? "var(--gold)" : (r ? t.color : "rgba(148,163,184,0.28)")}; ${isWin ? "background:rgba(245,196,81,0.2); box-shadow:0 0 30px rgba(245,196,81,0.55);" : ""}">
+                  <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:${t.color};">${isWin ? "🥇 " : ""}${escapeHtml(t.name)}</div>
+                  ${r
+                    ? (rev
+                        ? `<div style="font-size:calc(3.1cqw * var(--q-scale,1)); font-weight:900; color:#FEF08A;">${r.elapsedSec.toFixed(2)}초</div>
+                           <div style="font-size:calc(1.7cqw * var(--q-scale,1)); font-weight:800; color:#7DD3FC;">오차 ${r.diffSec.toFixed(2)}초</div>`
+                        : `<div style="font-size:calc(2.3cqw * var(--q-scale,1)); font-weight:900; color:#6EE7B7;">🔒 멈춤 완료!</div>
+                           <div style="font-size:1.3cqw; color:var(--muted);">결과 비공개</div>`)
+                    : `<div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:800; color:var(--muted);">${bt.running ? "⏳ 측정 중..." : "대기 중"}</div>`
+                  }
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        if (bt.running) startBlindClockLoop();
+      } else if (tile.type === "overlay") {
+            ${items.map(it => `
+              <div class="scatter-tile" style="left:${it.x}%; top:${it.y}%; background:${it.bg}; --rot:${it.rot}deg; --sc:${it.sc}; --fdur:${it.fdur}; --fdel:${it.fdel};">
+                ${escapeHtml(it.txt)}
+              </div>
+            `).join("")}
+            ${rev ? `
+              <div class="scatter-answer-overlay">
+                <div class="scatter-answer-card">${escapeHtml(qObj.a)}</div>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      } else if (tile.type === "tts") {
+        canvas.innerHTML = `
+          <div style="font-size:calc(2.8cqw * var(--q-scale,1)); font-weight:900; color:#D8B4FE; margin-bottom:3cqh;">🎧 가사를 잘 듣고 찬양 제목을 맞혀 보세요!</div>
+          <div class="flex items-center justify-center" style="height:24cqh; gap:1.1cqw; align-items:flex-end; margin-bottom:3cqh;">
+            ${[0,0.15,0.3,0.1,0.25,0.4,0.2,0.05,0.35,0.18,0.28].map(d => `<div class="eq-bar" style="animation-delay:${d}s"></div>`).join("")}
+          </div>
+          ${rev
+            ? `<div style="font-size:calc(3.4cqw * var(--q-scale,1)); font-weight:900; color:#E2E8F0; background:#0F172A; padding:1.8cqh 3cqw; border-radius:1.4cqw; border:2px solid var(--border); word-break:keep-all;">"${qObj.q}"</div>`
+            : `<div style="font-size:calc(2.4cqw * var(--q-scale,1)); font-weight:800; color:var(--muted);">스피커에 귀를 기울여 주세요...</div>`
+          }
+        `;
+      } else if (tile.type === "option_num") {
+        const isBoardView = qObj.mode === "board" || qIdx === 1;
+        if (!isBoardView) {
+          const exItems = ["1", "2", "아멘", "4", "5", "6", "7", "8", "9", "10"];
+          canvas.innerHTML = `
+            <div class="optnum-rule-box">
+              <div style="padding:0.6cqh 1.6cqw; border-radius:99px; background:rgba(56,189,248,0.2); border:1.5px solid var(--cyan); color:#7DD3FC; font-size:1.7cqw; font-weight:900;">
+                📜 옵션 숫자 게임 규칙 안내
+              </div>
+              <div style="font-size:calc(2.7cqw * var(--q-scale,1)); font-weight:800; color:#F8FAFC; text-align:center; line-height:1.55; white-space:pre-line; word-break:keep-all;">
+                ${escapeHtml(qObj.q)}
+              </div>
+              <div style="width:100%; border-top:1.5px dashed rgba(148,163,184,0.3); padding-top:1.8cqh; display:flex; flex-direction:column; align-items:center; gap:1.2cqh;">
+                <div style="font-size:1.8cqw; font-weight:900; color:var(--gold);">💡 예시: 3을 「아멘」으로 변경했을 때</div>
+                <div class="optnum-ex-row">
+                  ${exItems.map((val, i) => `<span class="optnum-ex-pill ${i === 2 ? "is-ex-changed" : ""}">${val}</span>`).join("")}
+                </div>
+              </div>
+            </div>
+          `;
+        } else {
+          const board = getOptionBoard(tile.id);
+          const changedCnt = board.filter(v => v.trim() !== "").length;
+          canvas.innerHTML = `
+            <div style="font-size:calc(2.2cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1.6cqh;">
+              🔢 1~10 실시간 옵션 보드 <span style="color:var(--gold); margin-left:0.8cqw;">(변경된 숫자 ${changedCnt}개)</span>
+            </div>
+            <div class="optnum-grid">
+              ${board.map((val, i) => {
+                const changed = val.trim() !== "";
+                return `
+                  <div class="optnum-card ${changed ? "is-changed" : ""}">
+                    ${changed ? `<span class="optnum-num-badge">${i + 1}번 옵션</span>` : ""}
+                    <div class="optnum-value">${changed ? escapeHtml(val) : (i + 1)}</div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `;
+        }
+      } else {
+        // 일반 퀴즈 / 성경 상식 / 교회 상식 / 넌센스 / 찬양 번역 / 말씀 발음
+        const len = (qObj.q || "").length;
+        const baseSize = len > 65 ? "3.5cqw" : len > 35 ? "4.3cqw" : "5.0cqw";
+        canvas.innerHTML = `
+          ${qObj.image ? `<img src="${qObj.image}" style="max-height:42cqh; max-width:90%; border-radius:1.4cqw; margin-bottom:2cqh; object-fit:contain; border:2.5px solid rgba(56,189,248,0.45);" />` : ""}
+          <div style="font-size:calc(${baseSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.42; max-width:92%; white-space:pre-line; word-break:keep-all;">${qObj.q}</div>
+        `;
+      }
+
+      const ansBanner = document.getElementById("sq-answer-banner");
+      if (rev && tile.type !== "scramble" && tile.type !== "tap_race" && tile.type !== "blind_timer") {
+        document.getElementById("sq-answer-text").textContent = qObj.a;
+        ansBanner.classList.remove("hidden");
+      } else {
+        ansBanner.classList.add("hidden");
+      }
+    }
+
+    function renderSceneAwards() {
+      [1, 2, 3].forEach(n => document.getElementById(`awards-step-${n}`).classList.toggle("hidden", state.awardsStep !== n));
+      const desc = [...state.teams].sort((a, b) => b.score - a.score);
+      const maxScore = Math.max(1, ...desc.map(t => t.score));
+
+      if (state.awardsStep === 1) {
+        document.getElementById("awards-review-bars").innerHTML = desc.map(t => {
+          const pct = Math.max(6, Math.round((t.score / maxScore) * 100));
+          return `
+            <div style="background:rgba(15,23,42,0.85); border:1px solid var(--border); border-radius:16px; padding:14px 18px;">
+              <div class="flex justify-between items-center" style="margin-bottom:8px;">
+                <span class="flex items-center gap-2" style="font-size:17px; font-weight:900;">
+                  <span style="width:12px; height:12px; border-radius:99px; background:${t.color};"></span>${t.name}
+                </span>
+                <div>
+                  <span style="font-size:22px; font-weight:900; color:${t.color};">${t.score.toLocaleString()}점</span>
+                  <span style="font-size:11px; color:var(--muted); margin-left:8px;">(기본 ${t.basePts} + 빙고 ${t.bingoPts} + 보너스 ${t.bonusPts})</span>
+                </div>
+              </div>
+              <div style="width:100%; height:14px; background:#1E293B; border-radius:99px; overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${t.color}; border-radius:99px; transition:width 0.7s ease;"></div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (state.awardsStep === 2) {
+        const ranked = desc.map((t, i) => ({
+          ...t,
+          rank: (i > 0 && t.score === desc[i - 1].score) ? desc[i - 1]._r : (t._r = i + 1)
+        }));
+        const order = [...ranked].reverse();
+        document.getElementById("awards-podium-grid").innerHTML = order.map(t => {
+          const rev = state.awardsRevealedRankIds.includes(t.id);
+          const is1st = t.rank === 1;
+          const h = is1st ? "250px" : t.rank === 2 ? "220px" : t.rank === 3 ? "195px" : "175px";
+          return `
+            <div style="flex:1; max-width:205px; height:${h}; border-radius:22px; padding:16px; display:flex; flex-direction:column; align-items:center; justify-content:space-between; border:2px solid ${rev ? (is1st ? "var(--gold)" : "var(--cyan)") : "var(--border)"}; background:${rev && is1st ? "linear-gradient(180deg, rgba(245,196,81,0.28), #0F172A)" : "rgba(15,23,42,0.85)"}; box-shadow:${rev && is1st ? "0 0 36px rgba(245,196,81,0.55)" : "none"}; transition:all 0.45s ease;">
+              <span style="padding:4px 14px; border-radius:99px; font-size:12px; font-weight:900; background:${rev && is1st ? "var(--gold)" : "#1E293B"}; color:${rev && is1st ? "#090D24" : "var(--gold)"};">${t.rank}위</span>
+              <div style="text-align:center">
+                ${rev
+                  ? `<div style="font-size:21px; font-weight:900; margin-bottom:4px;">${t.name}</div><div style="font-size:22px; font-weight:900; color:${t.color};">${t.score.toLocaleString()}점</div>`
+                  : `<div style="font-size:48px; font-weight:900; color:#475569;">?</div>`
+                }
+              </div>
+              <div style="width:100%; height:5px; border-radius:99px; background:${rev ? t.color : "#1E293B"};"></div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      if (state.awardsStep === 3) {
+        const top = desc[0]?.score ?? 0;
+        const champs = desc.filter(t => t.score === top);
+        document.getElementById("awards-champ-sub").textContent = champs.length > 1 ? "CO-CHAMPIONS • 공동 우승" : "GRAND CHAMPION • 최종 우승";
+        document.getElementById("awards-champ-name").textContent = champs.map(c => c.name).join(" & ");
+        document.getElementById("awards-champ-score").textContent = `최종 점수 ${top.toLocaleString()}점`;
+      }
+    }
+
+    /* =========================================================================
+       7. ADMIN PANEL RENDERING
+       ========================================================================= */
+    function setAdminTab(tab) {
+      adminTab = tab;
+      ["live", "content", "teams", "awards"].forEach(t => {
+        document.getElementById(`apane-${t}`).classList.toggle("hidden", t !== tab);
+        document.getElementById(`atab-${t}`).classList.toggle("active", t === tab);
+      });
+      renderAdminPanel();
+    }
+
+    function renderAdminPanel() {
+      const muteBtn = document.getElementById("admin-mute-btn");
+      muteBtn.textContent = state.soundMuted ? "🔇 OFF" : "🔊 ON";
+      muteBtn.style.color = state.soundMuted ? "#94A3B8" : "#6EE7B7";
+
+      if (adminTab === "live") renderAdminLive();
+      if (adminTab === "content") renderAdminContentSelect();
+      if (adminTab === "teams") renderAdminTeams();
+      if (adminTab === "awards") renderAdminAwards();
+    }
+
+    function renderAdminLive() {
+      const pill = document.getElementById("live-status-pill");
+      if (state.scene === "board") {
+        pill.textContent = "📋 5×5 빙고판 송출 중";
+        pill.style.background = "rgba(56,189,248,0.18)"; pill.style.color = "#7DD3FC";
+      } else if (state.scene === "topic_intro") {
+        pill.textContent = "📢 주제 소개 화면 송출 중";
+        pill.style.background = "rgba(245,196,81,0.22)"; pill.style.color = "#FFE082";
+      } else if (state.scene === "question") {
+        pill.textContent = "❓ 문제 화면 송출 중";
+        pill.style.background = "rgba(52,211,153,0.2)"; pill.style.color = "#6EE7B7";
+      } else {
+        pill.textContent = "🏆 시상식 송출 중";
+        pill.style.background = "rgba(168,85,247,0.25)"; pill.style.color = "#E9D5FF";
+      }
+
+      document.getElementById("ar-intro-cta").classList.toggle("hidden", state.scene !== "topic_intro");
+
+      // Mini 5x5 grid
+      document.getElementById("admin-mini-grid").innerHTML = state.tiles.map((tile, idx) => {
+        const st = state.tileStates[tile.id] || { opened: false, claimedBy: null };
+        const team = st.claimedBy ? getTeam(st.claimedBy) : null;
+        const isSel = tile.id === state.activeTileId;
+        const bg = team ? team.color : st.opened ? "#1E3A8A" : "#0B1125";
+        const fg = team ? "#050816" : "#F8FAFC";
+        return `
+          <button onclick="adminClickTile(${tile.id})"
+            style="height:40px; border-radius:8px; background:${bg}; color:${fg}; border:2px solid ${isSel ? "var(--gold)" : "rgba(148,163,184,0.22)"}; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:2px; overflow:hidden;">
+            <span style="font-size:10px; font-weight:900;">${idx + 1}</span>
+            <span class="truncate" style="font-size:8px; font-weight:700; max-width:100%; opacity:0.9;">${tile.title.slice(0, 6)}</span>
+          </button>
+        `;
+      }).join("");
+
+      const tile = getTile(state.activeTileId);
+      const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
+      const qObj = tile.questions[qIdx] || { q: "", a: "" };
+      const pos = state.tiles.findIndex(t => t.id === tile.id) + 1;
+
+      document.getElementById("ar-tile-badge").textContent = `#${String(pos).padStart(2, "0")} ${tile.title}`;
+      document.getElementById("ar-q-idx").textContent = `(${qIdx + 1} / ${tile.questions.length})`;
+      document.getElementById("ar-cheat-q").textContent = qObj.q;
+      document.getElementById("ar-cheat-a").textContent = `정답: ${qObj.a}`;
+
+      // Font scale sync
+      const fs = state.displayFontScale || 100;
+      document.getElementById("ar-font-scale").value = fs;
+      document.getElementById("ar-font-scale-val").textContent = `${fs}%`;
+
+      // Buzzer Admin Status
+      const bzSt = document.getElementById("ar-buzzer-status");
+      const bzLockBtn = document.getElementById("ar-buzzer-lock-btn");
+      if (state.buzzer.winner) {
+        bzSt.textContent = `🚨 ${state.buzzer.winner.teamName} (${state.buzzer.winner.playerName})`;
+        bzSt.style.color = "#FEF08A";
+      } else if (state.buzzer.locked) {
+        bzSt.textContent = "🔒 부저 잠김";
+        bzSt.style.color = "#94A3B8";
+      } else {
+        bzSt.textContent = "🟢 입력 대기 중";
+        bzSt.style.color = "#6EE7B7";
+      }
+      bzLockBtn.textContent = state.buzzer.locked ? "🔓 해제" : "🔒 잠금";
+
+      // Contextual controls
+      document.getElementById("ar-scramble-controls").classList.toggle("hidden", tile.type !== "scramble");
+      document.getElementById("ar-option-num-controls").classList.toggle("hidden", tile.type !== "option_num");
+      document.getElementById("ar-tap-race-controls").classList.toggle("hidden", tile.type !== "tap_race");
+      document.getElementById("ar-blind-timer-controls").classList.toggle("hidden", tile.type !== "blind_timer");
+      document.getElementById("ar-overlay-controls").classList.toggle("hidden", tile.type !== "overlay");
+      document.getElementById("ar-zoom-controls").classList.toggle("hidden", tile.type !== "zoom");
+      document.getElementById("ar-tts-controls").classList.toggle("hidden", tile.type !== "tts");
+
+      if (tile.type === "tap_race") {
+        document.getElementById("ar-tap-status").textContent = state.tapRace.running
+          ? `🔥 진행 중 (${state.tapRace.remaining}초)`
+          : (state.tapRace.remaining === 0 ? "🏁 종료됨" : `대기 (${state.tapRace.remaining}초)`);
+        document.getElementById("ar-tap-start-btn").textContent = state.tapRace.running ? "⏸ 일시정지" : "▶ 60초 시작";
+      }
+
+      if (tile.type === "blind_timer") {
+        const bt = state.blindTimer;
+        const cnt = Object.keys(bt.records || {}).length;
+        document.getElementById("ar-blind-status").textContent = bt.running
+          ? `⏱️ 측정 중 (${cnt}/${state.teams.length}팀 완료)`
+          : `대기 (${cnt}/${state.teams.length}팀 완료)`;
+        document.getElementById("ar-blind-start-btn").textContent = bt.running ? "⏹ 측정 종료" : "▶ 측정 시작";
+        const tIn = document.getElementById("ar-blind-target-in");
+        if (document.activeElement !== tIn) tIn.value = bt.targetSec;
+        document.getElementById("btn-bh-0").className = bt.hideAfterSec === 0 ? "abtn abtn-cyan" : "abtn";
+        document.getElementById("btn-bh-3").className = bt.hideAfterSec !== 0 ? "abtn abtn-cyan" : "abtn";
+      }
+
+      if (tile.type === "option_num") {
+        const isBoard = qIdx === 1 || qObj.mode === "board";
+        document.getElementById("btn-opt-rule").className = !isBoard ? "abtn abtn-gold" : "abtn";
+        document.getElementById("btn-opt-board").className = isBoard ? "abtn abtn-cyan" : "abtn";
+        const grid = document.getElementById("ar-option-num-grid");
+        const board = getOptionBoard(tile.id);
+        if (grid.dataset.tileId !== String(tile.id)) {
+          grid.dataset.tileId = String(tile.id);
+          grid.innerHTML = board.map((val, i) => `
+            <div class="flex items-center gap-1" style="background:#080C1A; border:1px solid var(--border); border-radius:8px; padding:3px 6px;">
+              <span style="font-size:11px; font-weight:900; color:var(--gold); width:20px; text-align:center;">${i + 1}</span>
+              <input id="optnum-in-${i}" type="text" value="${escapeHtml(val)}" placeholder="행동/단어"
+                oninput="updateOptionNum(${i}, this.value)" class="ainput" style="padding:4px 6px; font-size:11px; border:none; background:transparent;" />
+            </div>
+          `).join("");
+        } else {
+          board.forEach((val, i) => {
+            const inp = document.getElementById(`optnum-in-${i}`);
+            if (inp && document.activeElement !== inp && inp.value !== val) {
+              inp.value = val;
+            }
+          });
+        }
+      }
+
+      if (tile.type === "scramble") {
+        const sm = state.scatterMode || "char";
+        document.getElementById("btn-sc-char").className = sm === "char" ? "abtn abtn-purple" : "abtn";
+        document.getElementById("btn-sc-word").className = sm === "word" ? "abtn abtn-purple" : "abtn";
+      }
+      if (tile.type === "overlay") {
+        const op = state.overlayOpacity || 48;
+        document.getElementById("ar-overlay-opacity").value = op;
+        document.getElementById("ar-overlay-opacity-val").textContent = `${op}%`;
+      }
+      if (tile.type === "zoom") {
+        document.querySelectorAll(".zoom-btn").forEach(b => {
+          const z = parseFloat(b.dataset.z);
+          b.className = z === state.zoomLevel ? "zoom-btn abtn abtn-gold" : "zoom-btn abtn";
+        });
+      }
+
+      const revBtn = document.getElementById("ar-reveal-btn");
+      if (tile.type === "blind_timer") {
+        revBtn.textContent = state.answerRevealed ? "🙈 기록/순위 숨기기" : "👁️ 팀별 기록 & 1등 공개";
+      } else {
+        revBtn.textContent = state.answerRevealed ? "🙈 큰 화면 정답 숨기기" : "👁️ 큰 화면에 정답 송출";
+      }
+      revBtn.className = state.answerRevealed ? "abtn w-full" : "abtn abtn-gold w-full";
+
+      document.getElementById("ar-timer-val").textContent = `${state.timerRemaining}초`;
+      document.getElementById("ar-timer-btn").textContent = state.timerRunning ? "⏸ 일시정지" : "▶ 시작";
+
+      document.getElementById("ar-team-buttons").innerHTML = state.teams.map(t => {
+        const isSel = t.id === selectedAwardTeamId;
+        return `
+          <button onclick="selectAdminTeam('${t.id}')"
+            style="padding:7px 10px; border-radius:10px; font-size:12px; font-weight:900; display:flex; justify-content:space-between; align-items:center; background:${isSel ? t.color : "#090E20"}; color:${isSel ? "#050816" : "#F8FAFC"}; border:2px solid ${isSel ? "#fff" : t.color + "66"};">
+            <span class="truncate">${t.name}</span><span>${t.score}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    function toggleOverlayFilter() {
+      overlayFilterOnly = !overlayFilterOnly;
+      const btn = document.getElementById("btn-overlay-filter");
+      btn.className = overlayFilterOnly ? "abtn abtn-cyan" : "abtn";
+      btn.style.fontSize = "11px"; btn.style.padding = "4px 8px";
+      renderAdminContentSelect();
+    }
+
+    function renderAdminContentSelect() {
+      const sel = document.getElementById("ce-tile-select");
+      const list = overlayFilterOnly ? state.tiles.filter(t => t.type === "overlay") : state.tiles;
+      const curVal = sel.value;
+      sel.innerHTML = list.map(t => {
+        const pos = state.tiles.findIndex(x => x.id === t.id) + 1;
+        return `<option value="${t.id}">#${pos} ${t.title} [${t.type}]</option>`;
+      }).join("");
+      if (list.some(t => String(t.id) === curVal)) sel.value = curVal;
+      else if (list.some(t => t.id === state.activeTileId)) sel.value = String(state.activeTileId);
+      else if (list[0]) sel.value = String(list[0].id);
+      loadContentEditor();
+    }
+
+    function loadContentEditor() {
+      const id = parseInt(document.getElementById("ce-tile-select").value, 10) || state.tiles[0].id;
+      const tile = getTile(id);
+      document.getElementById("ce-title").value = tile.title;
+      document.getElementById("ce-points").value = tile.points;
+      document.getElementById("ce-rule").value = tile.rule || "";
+      document.getElementById("ce-type").value = tile.type;
+
+      const wrap = document.getElementById("ce-questions-list");
+      wrap.innerHTML = tile.questions.map((qObj, idx) => {
+        if (tile.type === "overlay") {
+          const om = qObj.overlayMode || "direct";
+          const layers = qObj.layers || [];
+          return `
+            <div class="acard" style="border-color:rgba(56,189,248,0.35)">
+              <div class="flex justify-between items-center">
+                <span class="alabel">눈썰미 문항 ${idx + 1}</span>
+                ${tile.questions.length > 1 ? `<button onclick="deleteQuestion(${tile.id},${idx})" class="abtn abtn-rose" style="padding:2px 7px; font-size:10px;">삭제</button>` : ""}
+              </div>
+              <input type="text" value="${escapeHtml(qObj.q)}" onchange="updateQ(${tile.id},${idx},'q',this.value)" class="ainput" placeholder="문제 안내 문구" />
+              <input type="text" value="${escapeHtml(qObj.a)}" onchange="updateQ(${tile.id},${idx},'a',this.value)" class="ainput" style="color:var(--gold); font-weight:800;" placeholder="정답 텍스트" />
+
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+                <button onclick="setOverlayMode(${tile.id},${idx},'direct')" class="abtn ${om === "direct" ? "abtn-gold" : ""}" style="font-size:11px; padding:5px;">(A) 문제+정답 컷 업로드</button>
+                <button onclick="setOverlayMode(${tile.id},${idx},'layers')" class="abtn ${om === "layers" ? "abtn-cyan" : ""}" style="font-size:11px; padding:5px;">(B) 여러 장 자동 겹치기</button>
+              </div>
+
+              ${om === "direct" ? `
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                  <div class="img-dropzone" tabindex="0"
+                    onclick="focusPasteTarget(${tile.id},${idx},'problemImage', this)"
+                    ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'problemImage',this)">
+                    <div style="font-size:10px; font-weight:900; color:#7DD3FC; margin-bottom:4px;">📷 겹쳐진 문제 이미지</div>
+                    ${qObj.problemImage ? `<img src="${qObj.problemImage}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
+                    <div class="flex justify-center gap-1">
+                      <label class="abtn" style="font-size:10px; padding:3px 7px; cursor:pointer;">파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'problemImage',this)" /></label>
+                      ${qObj.problemImage ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'problemImage')" class="abtn abtn-rose" style="font-size:10px; padding:3px 6px;">삭제</button>` : ""}
+                    </div>
+                  </div>
+                  <div class="img-dropzone" tabindex="0"
+                    onclick="focusPasteTarget(${tile.id},${idx},'answerImage', this)"
+                    ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'answerImage',this)">
+                    <div style="font-size:10px; font-weight:900; color:var(--gold); margin-bottom:4px;">✅ 정답 공개 이미지</div>
+                    ${qObj.answerImage ? `<img src="${qObj.answerImage}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); padding:10px 0;">드래그 / 클릭후 Ctrl+V</div>`}
+                    <div class="flex justify-center gap-1">
+                      <label class="abtn" style="font-size:10px; padding:3px 7px; cursor:pointer;">파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'answerImage',this)" /></label>
+                      ${qObj.answerImage ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'answerImage')" class="abtn abtn-rose" style="font-size:10px; padding:3px 6px;">삭제</button>` : ""}
+                    </div>
+                  </div>
+                </div>
+              ` : `
+                <div class="img-dropzone" tabindex="0"
+                  onclick="focusPasteTarget(${tile.id},${idx},'layers', this)"
+                  ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropLayers(event,${tile.id},${idx},this)">
+                  <div style="font-size:10px; font-weight:900; color:#7DD3FC; margin-bottom:6px;">🧩 개별 사진 2~5장 올리기 (드래그 / 클릭후 Ctrl+V)</div>
+                  <div class="flex justify-center gap-1" style="flex-wrap:wrap; margin-bottom:6px;">
+                    ${layers.map((src, li) => `
+                      <div style="position:relative; width:54px; height:54px; border-radius:7px; overflow:hidden; border:1px solid var(--cyan); background:#0F172A;">
+                        <img src="${src}" style="width:100%;height:100%;object-fit:cover;" />
+                        <button onclick="event.stopPropagation(); removeLayer(${tile.id},${idx},${li})" style="position:absolute; top:1px; right:1px; width:16px; height:16px; border-radius:99px; background:#E11D48; color:#fff; font-size:10px; font-weight:900;">×</button>
+                      </div>
+                    `).join("")}
+                  </div>
+                  <label class="abtn abtn-cyan" style="font-size:10px; padding:4px 10px; cursor:pointer; display:inline-block;">
+                    + 여러 장 파일 선택 (${layers.length}/5)
+                    <input type="file" accept="image/*" multiple class="hidden" onchange="uploadLayers(${tile.id},${idx},this)" />
+                  </label>
+                </div>
+              `}
+            </div>
+          `;
+        }
+
+        // Standard question editor with image upload & Ctrl+V
+        return `
+          <div class="acard">
+            <div class="flex justify-between items-center">
+              <span class="alabel">문항 ${idx + 1}</span>
+              ${tile.questions.length > 1 ? `<button onclick="deleteQuestion(${tile.id},${idx})" class="abtn abtn-rose" style="padding:2px 7px; font-size:10px;">삭제</button>` : ""}
+            </div>
+            <textarea rows="2" onchange="updateQ(${tile.id},${idx},'q',this.value)" class="atextarea" placeholder="문제 또는 이모지">${escapeHtml(qObj.q)}</textarea>
+            <input type="text" value="${escapeHtml(qObj.a)}" onchange="updateQ(${tile.id},${idx},'a',this.value)" class="ainput" style="color:var(--gold); font-weight:800;" placeholder="정답" />
+            <div class="img-dropzone" tabindex="0"
+              onclick="focusPasteTarget(${tile.id},${idx},'image', this)"
+              ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropImg(event,${tile.id},${idx},'image',this)">
+              ${qObj.image ? `<img src="${qObj.image}" class="img-thumb" />` : `<div style="font-size:10px; color:var(--muted); margin-bottom:4px;">사진 첨부 (드래그 / 클릭후 Ctrl+V)</div>`}
+              <div class="flex justify-center gap-1">
+                <label class="abtn" style="font-size:10px; padding:3px 8px; cursor:pointer;">📷 파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadSingleImg(${tile.id},${idx},'image',this)" /></label>
+                ${qObj.image ? `<button onclick="event.stopPropagation(); clearImgField(${tile.id},${idx},'image')" class="abtn abtn-rose" style="font-size:10px; padding:3px 7px;">사진 제거</button>` : ""}
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function escapeHtml(s) {
+      return String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    }
+
+    function renderAdminTeams() {
+      document.getElementById("admin-bingo-bonus").value = state.bingoBonus;
+      document.getElementById("admin-teams-list").innerHTML = state.teams.map(t => `
+        <div class="flex items-center gap-2" style="background:#080C1A; border:1px solid var(--border); border-radius:10px; padding:6px 8px;">
+          <input type="color" value="${t.color}" onchange="editTeam('${t.id}','color',this.value)" style="width:26px;height:26px;border:none;background:none;cursor:pointer;" />
+          <input type="text" value="${escapeHtml(t.name)}" onchange="editTeam('${t.id}','name',this.value)" class="ainput" style="flex:1; padding:5px 8px;" />
+          <span style="font-size:12px; font-weight:900; color:var(--gold); width:52px; text-align:right;">${t.score}점</span>
+          ${state.teams.length > 2 ? `<button onclick="removeTeam('${t.id}')" class="abtn abtn-rose" style="padding:4px 7px; font-size:10px;">삭제</button>` : ""}
+        </div>
+      `).join("");
+
+      document.getElementById("manual-bonus-team").innerHTML = state.teams.map(t => `<option value="${t.id}">${t.name}</option>`).join("");
+
+      document.getElementById("admin-logs-list").innerHTML = state.logs.length === 0
+        ? `<div style="font-size:11px; color:var(--muted); text-align:center; padding:14px;">기록된 점수가 없습니다.</div>`
+        : state.logs.map(l => `
+          <div class="flex items-center justify-between gap-2" style="background:#080C1A; border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:11px;">
+            <div class="truncate">
+              <span style="font-weight:900; color:${l.teamColor};">${l.teamName}</span>
+              <span style="font-weight:900; color:${l.points >= 0 ? "#6EE7B7" : "#FDA4AF"}; margin-left:4px;">${l.points >= 0 ? "+" : ""}${l.points}</span>
+              <span style="color:var(--muted); margin-left:4px;">[${l.tileTitle}]</span>
+            </div>
+            <button onclick="undoLog('${l.id}')" class="abtn" style="padding:2px 7px; font-size:10px; flex-shrink:0;">↩ 취소</button>
+          </div>
+        `).join("");
+    }
+
+    function renderAdminAwards() {
+      const desc = [...state.teams].sort((a, b) => b.score - a.score);
+      const ranked = desc.map((t, i) => ({
+        ...t,
+        rank: (i > 0 && t.score === desc[i - 1].score) ? desc[i - 1]._r : (t._r = i + 1)
+      }));
+      const revOrder = [...ranked].reverse();
+      document.getElementById("awards-reveal-buttons").innerHTML = revOrder.map(t => {
+        const done = state.awardsRevealedRankIds.includes(t.id);
+        return `
+          <button onclick="revealAwardRank('${t.id}', ${t.rank})" class="abtn w-full flex justify-between items-center" style="padding:8px 11px; ${done ? "background:rgba(52,211,153,0.18); color:#6EE7B7; border-color:rgba(52,211,153,0.4);" : ""}">
+            <span>${t.rank === 1 ? "🔥 대망의 1위 공개" : `🥁 ${t.rank}위 공개`} (${t.name})</span>
+            <span>${done ? "✓ 공개됨" : "송출"}</span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    /* =========================================================================
+       8. ADMIN ACTIONS (TOPIC INTRO, SHUFFLE, IMAGES, SCORE, AWARDS)
+       ========================================================================= */
+    function setScene(sc) {
+      state.scene = sc;
+      saveAndBroadcast();
+    }
+
+    // Clicking a tile in Admin Mini Grid -> Opens it & Shows Full-Screen TOPIC_INTRO first!
+    function adminClickTile(tileId) {
+      state.activeTileId = tileId;
+      state.activeQIdx = 0;
+      state.answerRevealed = false;
+      state.zoomLevel = 5;
+      state.scatterSeed = Math.floor(Math.random() * 1000000);
+      if (state.tileStates[tileId]) state.tileStates[tileId].opened = true;
+      state.scene = "topic_intro";
+      document.getElementById("ar-pts-input").value = getTile(tileId).points;
+      saveAndBroadcast({ kind: "SFX", name: "intro" });
+    }
+
+    function startQuestionFromIntro() {
+      state.scene = "question";
+      state.answerRevealed = false;
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+    }
+
+    function adminPrevQ() {
+      const tile = getTile(state.activeTileId);
+      state.activeQIdx = (state.activeQIdx - 1 + tile.questions.length) % tile.questions.length;
+      state.answerRevealed = false;
+      state.zoomLevel = 5;
+      state.scatterSeed = Math.floor(Math.random() * 1000000);
+      state.scene = "question";
+      saveAndBroadcast();
+    }
+
+    function adminNextQ() {
+      const tile = getTile(state.activeTileId);
+      state.activeQIdx = (state.activeQIdx + 1) % tile.questions.length;
+      state.answerRevealed = false;
+      state.zoomLevel = 5;
+      state.scatterSeed = Math.floor(Math.random() * 1000000);
+      state.scene = "question";
+      saveAndBroadcast();
+    }
+
+    function setDisplayFontScale(val) {
+      state.displayFontScale = parseInt(val, 10) || 100;
+      saveAndBroadcast();
+    }
+
+    function reshuffleScatter() {
+      state.scatterSeed = Math.floor(Math.random() * 1000000);
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+    }
+
+    function setScatterMode(mode) {
+      state.scatterMode = mode;
+      state.scatterSeed = Math.floor(Math.random() * 1000000);
+      saveAndBroadcast();
+    }
+
+    // Option Number Game helpers (1~10 Live Board)
+    function getOptionBoard(tileId) {
+      if (!state.optionNumBoards || typeof state.optionNumBoards !== "object") {
+        state.optionNumBoards = {};
+      }
+      if (!Array.isArray(state.optionNumBoards[tileId]) || state.optionNumBoards[tileId].length !== 10) {
+        state.optionNumBoards[tileId] = ["", "", "", "", "", "", "", "", "", ""];
+      }
+      return state.optionNumBoards[tileId];
+    }
+
+    function setOptionNumView(qIdx) {
+      const tile = getTile(state.activeTileId);
+      state.activeQIdx = Math.min(qIdx, Math.max(0, tile.questions.length - 1));
+      state.answerRevealed = false;
+      state.scene = "question";
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+    }
+
+    function updateOptionNum(numIdx, val) {
+      const board = getOptionBoard(state.activeTileId);
+      board[numIdx] = val;
+      if (state.scene !== "question" || state.activeQIdx !== 1) {
+        state.scene = "question";
+        state.activeQIdx = 1;
+      }
+      saveAndBroadcast();
+    }
+
+    function resetOptionNumBoard() {
+      state.optionNumBoards[state.activeTileId] = ["", "", "", "", "", "", "", "", "", ""];
+      const grid = document.getElementById("ar-option-num-grid");
+      if (grid) grid.dataset.tileId = "";
+      saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "1~10 옵션 보드가 초기화되었습니다!" });
+    }
+
+    /* =========================================================================
+       8-B. PLAYER SCREEN, BUZZER, 60s TAP RACE & BLIND TIMER LOGIC
+       ========================================================================= */
+    function renderPlayerScreen() {
+      const joinView = document.getElementById("pl-join-view");
+      const ctrlView = document.getElementById("pl-controller-view");
+      const changeBtn = document.getElementById("pl-change-team-btn");
+
+      if (!playerSession.joined) {
+        joinView.classList.remove("hidden");
+        ctrlView.classList.add("hidden");
+        changeBtn.classList.add("hidden");
+        document.getElementById("pl-header-title").textContent = "TOV 플레이어 입장";
+        document.getElementById("pl-team-dot").style.background = "#EF4444";
+
+        document.getElementById("pl-team-select-grid").innerHTML = state.teams.map(t => {
+          const isSel = playerSession.teamId === t.id;
+          return `
+            <button onclick="selectPlayerJoinTeam('${t.id}')"
+              style="padding:12px 10px; border-radius:12px; font-size:13px; font-weight:900; background:${isSel ? t.color : "#0B1125"}; color:${isSel ? "#050816" : "#F8FAFC"}; border:2px solid ${isSel ? "#FFFFFF" : t.color + "77"};">
+              ${escapeHtml(t.name)}
+            </button>
+          `;
+        }).join("");
+        return;
+      }
+
+      joinView.classList.add("hidden");
+      ctrlView.classList.remove("hidden");
+      changeBtn.classList.remove("hidden");
+
+      const myTeam = getTeam(playerSession.teamId) || state.teams[0];
+      document.getElementById("pl-team-dot").style.background = myTeam.color;
+      document.getElementById("pl-header-title").textContent = `${myTeam.name} · ${playerSession.name}`;
+      document.getElementById("pl-footer-stat").textContent = `${myTeam.name} 현재 점수: ${myTeam.score.toLocaleString()}점`;
+
+      const tile = getTile(state.activeTileId);
+      const badge = document.getElementById("pl-mode-badge");
+      const mainTxt = document.getElementById("pl-status-main");
+      const subTxt = document.getElementById("pl-status-sub");
+      const btn = document.getElementById("player-red-btn");
+      const btnLbl = document.getElementById("pl-btn-label");
+      const btnSub = document.getElementById("pl-btn-sub");
+
+      btn.classList.remove("is-disabled");
+
+      if (state.scene === "question" && tile.type === "tap_race") {
+        const myCnt = (state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0;
+        badge.textContent = "⚡ 60초 광클 버튼 대결";
+        if (state.tapRace.running) {
+          mainTxt.textContent = `남은 시간 ${state.tapRace.remaining}초!`;
+          subTxt.textContent = `우리 팀 누적 클릭: ${myCnt.toLocaleString()}회`;
+          btnLbl.textContent = "연타!!";
+          btnSub.textContent = `${myCnt}회`;
+        } else if (state.tapRace.remaining === 0) {
+          mainTxt.textContent = `🏁 경기 종료! (최종 ${myCnt.toLocaleString()}회)`;
+          subTxt.textContent = "큰 화면에서 순위를 확인하세요!";
+          btnLbl.textContent = "종료";
+          btnSub.textContent = `${myCnt}회`;
+          btn.classList.add("is-disabled");
+        } else {
+          mainTxt.textContent = "진행자 시작 신호 대기 중...";
+          subTxt.textContent = "시작되면 1분간 미친 듯이 눌러주세요!";
+          btnLbl.textContent = "준비";
+          btnSub.textContent = "대기 중";
+          btn.classList.add("is-disabled");
+        }
+      } else if (state.scene === "question" && tile.type === "blind_timer") {
+        const bt = state.blindTimer;
+        const myRec = bt.records && bt.records[myTeam.id];
+        badge.textContent = `⏱️ 숨겨진 시간 맞추기 (목표 ${bt.targetSec.toFixed(2)}초)`;
+        if (myRec) {
+          mainTxt.textContent = state.answerRevealed
+            ? `내 기록: ${myRec.elapsedSec.toFixed(2)}초 (오차 ${myRec.diffSec.toFixed(2)}초)`
+            : "🔒 멈춤 완료! 기록이 저장되었습니다.";
+          subTxt.textContent = state.answerRevealed ? "큰 화면에서 최종 1등을 확인하세요!" : "다른 팀이 끝날 때까지 잠시 기다려 주세요.";
+          btnLbl.textContent = "완료!";
+          btnSub.textContent = "기록 전송됨";
+          btn.classList.add("is-disabled");
+        } else if (bt.running) {
+          mainTxt.textContent = `목표: ${bt.targetSec.toFixed(2)}초`;
+          subTxt.textContent = "마음속으로 세다가 정확할 때 누르세요!";
+          btnLbl.textContent = "STOP!";
+          btnSub.textContent = "지금 멈추기";
+          startBlindClockLoop();
+        } else {
+          mainTxt.textContent = `목표 시간: ${bt.targetSec.toFixed(2)}초`;
+          subTxt.textContent = "진행자가 측정을 시작하면 버튼이 열립니다.";
+          btnLbl.textContent = "준비";
+          btnSub.textContent = "대기 중";
+          btn.classList.add("is-disabled");
+        }
+      } else {
+        // Default: General Buzzer Mode (순서 선정 / 선착순 부저)
+        badge.textContent = "🚨 선착순 / 순서 선정 부저";
+        if (state.buzzer.winner) {
+          const w = state.buzzer.winner;
+          const isMe = w.teamId === myTeam.id;
+          mainTxt.textContent = isMe ? "🎉 우리 팀 부저 성공!!" : `🚨 ${w.teamName} (${w.playerName}) 선점!`;
+          subTxt.textContent = "진행자가 부저를 초기화하면 다시 누를 수 있습니다.";
+          btnLbl.textContent = isMe ? "성공!" : "마감";
+          btnSub.textContent = w.teamName;
+          btn.classList.add("is-disabled");
+        } else if (state.buzzer.locked) {
+          mainTxt.textContent = "🔒 부저가 잠시 잠겨 있습니다.";
+          subTxt.textContent = "진행자가 부저를 열면 눌러주세요.";
+          btnLbl.textContent = "대기";
+          btnSub.textContent = "잠금 상태";
+          btn.classList.add("is-disabled");
+        } else {
+          mainTxt.textContent = "부저 입력 가능!";
+          subTxt.textContent = "순서 선정이나 정답을 외칠 때 빨간 버튼을 누르세요!";
+          btnLbl.textContent = "BUZZ!";
+          btnSub.textContent = "부저 누르기";
+        }
+      }
+    }
+
+    function selectPlayerJoinTeam(teamId) {
+      playerSession.teamId = teamId;
+      renderPlayerScreen();
+    }
+
+    function joinAsPlayer() {
+      const nameVal = document.getElementById("pl-name-input").value.trim();
+      const team = getTeam(playerSession.teamId) || state.teams[0];
+      playerSession.name = nameVal || `${team.name} 플레이어`;
+      playerSession.teamId = team.id;
+      playerSession.joined = true;
+      renderPlayerScreen();
+    }
+
+    function leavePlayerTeam() {
+      playerSession.joined = false;
+      renderPlayerScreen();
+    }
+
+    function onPlayerRedButtonDown(e) {
+      if (e) e.preventDefault();
+      const btn = document.getElementById("player-red-btn");
+      if (!playerSession.joined || btn.classList.contains("is-disabled")) return;
+
+      btn.classList.add("is-pressed");
+      setTimeout(() => btn.classList.remove("is-pressed"), 90);
+
+      const tile = getTile(state.activeTileId);
+      let action = "BUZZ";
+      if (state.scene === "question" && tile.type === "tap_race") action = "TAP";
+      else if (state.scene === "question" && tile.type === "blind_timer") action = "STOP_TIMER";
+
+      const payload = {
+        type: "PLAYER_ACTION",
+        action,
+        teamId: playerSession.teamId,
+        playerName: playerSession.name,
+        clientTime: Date.now()
+      };
+      if (bc) bc.postMessage(payload);
+    }
+
+    // Spacebar shortcut in Player Mode
+    window.addEventListener("keydown", (e) => {
+      if (viewMode === "player" && playerSession.joined && e.code === "Space" && !e.repeat) {
+        onPlayerRedButtonDown(e);
+      }
+    });
+
+    // Admin Buzzer Controls
+    function adminResetBuzzer() {
+      state.buzzer = { locked: false, winner: null };
+      saveAndBroadcast({ kind: "TOAST", icon: "🔔", text: "플레이어 부저가 열렸습니다!" });
+    }
+    function adminToggleBuzzerLock() {
+      state.buzzer.locked = !state.buzzer.locked;
+      saveAndBroadcast();
+    }
+
+    // Admin 60s Tap Race Controls
+    function stopTapRaceTimer() {
+      if (tapRaceInterval) { clearInterval(tapRaceInterval); tapRaceInterval = null; }
+    }
+    function toggleTapRace() {
+      if (state.tapRace.running) {
+        stopTapRaceTimer();
+        state.tapRace.running = false;
+        saveAndBroadcast();
+      } else {
+        if (state.tapRace.remaining <= 0) state.tapRace.remaining = state.tapRace.duration;
+        state.scene = "question";
+        state.tapRace.running = true;
+        saveAndBroadcast({ kind: "SFX", name: "ding" });
+        stopTapRaceTimer();
+        tapRaceInterval = setInterval(() => {
+          state.tapRace.remaining--;
+          let ev = null;
+          if (state.tapRace.remaining > 0 && state.tapRace.remaining <= 5) ev = { kind: "SFX", name: "tick" };
+          if (state.tapRace.remaining <= 0) {
+            state.tapRace.remaining = 0;
+            state.tapRace.running = false;
+            stopTapRaceTimer();
+            ev = { kind: "SFX", name: "fanfare" };
+            saveAndBroadcast({ kind: "CONFETTI" });
+          }
+          saveAndBroadcast(ev);
+        }, 1000);
+      }
+    }
+    function resetTapRace() {
+      stopTapRaceTimer();
+      state.tapRace.running = false;
+      state.tapRace.remaining = state.tapRace.duration || 60;
+      state.tapRace.counts = {};
+      state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
+      saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "60초 광클 카운트가 초기화되었습니다!" });
+    }
+    function selectTapRaceWinner() {
+      let bestId = state.teams[0]?.id;
+      let bestVal = -1;
+      state.teams.forEach(t => {
+        const v = state.tapRace.counts[t.id] || 0;
+        if (v > bestVal) { bestVal = v; bestId = t.id; }
+      });
+      if (bestId) {
+        selectedAwardTeamId = bestId;
+        renderAdminLive();
+        saveAndBroadcast({ kind: "TOAST", icon: "🏆", text: `현재 1등: ${getTeam(bestId).name} (${bestVal}회)` });
+      }
+    }
+
+    // Admin Blind Timer Controls
+    function setBlindTarget(sec) {
+      const v = parseFloat(sec);
+      if (!isNaN(v) && v >= 2 && v <= 60) {
+        state.blindTimer.targetSec = v;
+        saveAndBroadcast();
+      }
+    }
+    function setBlindHideAfter(sec) {
+      state.blindTimer.hideAfterSec = parseFloat(sec) || 0;
+      saveAndBroadcast();
+    }
+    function toggleBlindTimer() {
+      if (state.blindTimer.running) {
+        state.blindTimer.running = false;
+        saveAndBroadcast({ kind: "SFX", name: "buzzer" });
+      } else {
+        state.scene = "question";
+        state.answerRevealed = false;
+        state.blindTimer.records = {};
+        state.blindTimer.startTimeMs = Date.now();
+        state.blindTimer.running = true;
+        saveAndBroadcast({ kind: "SFX", name: "ding" });
+        startBlindClockLoop();
+      }
+    }
+    function resetBlindTimer() {
+      state.blindTimer.running = false;
+      state.blindTimer.startTimeMs = 0;
+      state.blindTimer.records = {};
+      state.answerRevealed = false;
+      saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "숨겨진 시간 맞추기가 초기화되었습니다!" });
+    }
+    function selectBlindTimerWinner() {
+      const recs = state.blindTimer.records || {};
+      let bestId = null;
+      let bestDiff = Infinity;
+      state.teams.forEach(t => {
+        if (recs[t.id] && recs[t.id].diffSec < bestDiff) {
+          bestDiff = recs[t.id].diffSec;
+          bestId = t.id;
+        }
+      });
+      if (bestId) {
+        selectedAwardTeamId = bestId;
+        state.answerRevealed = true;
+        saveAndBroadcast({ kind: "SFX", name: "fanfare" });
+        saveAndBroadcast({ kind: "CONFETTI" });
+        saveAndBroadcast({ kind: "TOAST", icon: "🏆", text: `1등: ${getTeam(bestId).name} (오차 ${bestDiff.toFixed(2)}초!)` });
+      }
+    }
+
+    function startBlindClockLoop() {
+      if (blindClockRaf) return;
+      function tick() {
+        if (!state.blindTimer || !state.blindTimer.running) {
+          blindClockRaf = null;
+          return;
+        }
+        const elapsed = Math.max(0, (Date.now() - state.blindTimer.startTimeMs) / 1000);
+        const hidden = elapsed >= state.blindTimer.hideAfterSec;
+        const displayStr = hidden ? "??.?? 초" : `${elapsed.toFixed(2)} 초`;
+
+        const stageClock = document.getElementById("stage-blind-clock");
+        if (stageClock) stageClock.textContent = displayStr;
+
+        if (viewMode === "player" && playerSession.joined) {
+          const tile = getTile(state.activeTileId);
+          const myRec = state.blindTimer.records && state.blindTimer.records[playerSession.teamId];
+          if (state.scene === "question" && tile.type === "blind_timer" && !myRec) {
+            const sub = document.getElementById("pl-status-sub");
+            if (sub) sub.textContent = hidden ? "🔒 시간이 가려졌습니다! 감각으로 멈추세요!" : `현재 경과: ${elapsed.toFixed(2)}초`;
+          }
+        }
+        blindClockRaf = requestAnimationFrame(tick);
+      }
+      blindClockRaf = requestAnimationFrame(tick);
+    }
+
+    function toggleRevealAnswer() {
+      state.answerRevealed = !state.answerRevealed;
+      if (state.answerRevealed && getTile(state.activeTileId).type === "zoom") state.zoomLevel = 1;
+      saveAndBroadcast(state.answerRevealed ? { kind: "SFX", name: "reveal" } : null);
+    }
+
+    function setOverlayOpacity(val) {
+      state.overlayOpacity = parseInt(val, 10) || 48;
+      saveAndBroadcast();
+    }
+
+    function jumpToContentEditor() {
+      overlayFilterOnly = true;
+      setAdminTab("content");
+      document.getElementById("ce-tile-select").value = String(state.activeTileId);
+      loadContentEditor();
+    }
+
+    function setZoomLevel(z) { state.zoomLevel = z; saveAndBroadcast(); }
+    function setTtsRate(r) {
+      ttsRate = r;
+      document.querySelectorAll(".tts-rate-btn").forEach(b => {
+        b.className = parseFloat(b.dataset.r) === r ? "tts-rate-btn abtn abtn-purple" : "tts-rate-btn abtn";
+        b.style.padding = "3px 7px"; b.style.fontSize = "10px";
+      });
+    }
+    function triggerTTS() {
+      const qObj = getTile(state.activeTileId).questions[state.activeQIdx];
+      if (qObj) saveAndBroadcast({ kind: "TTS", text: qObj.q, rate: ttsRate });
+    }
+    function stopTTS() { saveAndBroadcast({ kind: "TTS_STOP" }); }
+
+    // Shuffle Modal & Fisher-Yates
+    function openShuffleModal() { document.getElementById("shuffle-modal").classList.remove("hidden"); }
+    function closeShuffleModal() { document.getElementById("shuffle-modal").classList.add("hidden"); }
+    function executeShuffle(mode) {
+      const lockCenter = document.getElementById("shuffle-lock-center").checked;
+      const indices = [];
+      for (let i = 0; i < state.tiles.length; i++) {
+        if (lockCenter && i === 12) continue;
+        if (mode === "unopened" && state.tileStates[state.tiles[i].id]?.opened) continue;
+        indices.push(i);
+      }
+      // Fisher-Yates on selected indices
+      for (let i = indices.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const idxA = indices[i], idxB = indices[j];
+        const tmp = state.tiles[idxA];
+        state.tiles[idxA] = state.tiles[idxB];
+        state.tiles[idxB] = tmp;
+      }
+      closeShuffleModal();
+      state.scene = "board";
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+      saveAndBroadcast({ kind: "SHUFFLE_FX" });
+      saveAndBroadcast({ kind: "TOAST", icon: "🔀", text: mode === "all" ? "빙고판 25칸을 랜덤으로 섞었습니다!" : "아직 안 연 칸들만 안전하게 섞었습니다!" });
+    }
+
+    // Image Compression Helper (localStorage friendly)
+    function compressImageFile(file, callback) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1000;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const c = document.createElement("canvas");
+          c.width = w; c.height = h;
+          c.getContext("2d").drawImage(img, 0, 0, w, h);
+          callback(c.toDataURL("image/jpeg", 0.76));
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function focusPasteTarget(tileId, qIdx, slot, el) {
+      activePasteTarget = { tileId, qIdx, slot };
+      if (el) el.focus();
+    }
+
+    // Global Clipboard Paste (Ctrl+V) for Image Upload
+    window.addEventListener("paste", (e) => {
+      if (!activePasteTarget || adminTab !== "content") return;
+      const items = e.clipboardData && e.clipboardData.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].type.indexOf("image") !== -1) {
+          const file = items[i].getAsFile();
+          if (file) {
+            e.preventDefault();
+            const { tileId, qIdx, slot } = activePasteTarget;
+            compressImageFile(file, (dataUrl) => {
+              const tile = getTile(tileId);
+              const qObj = tile.questions[qIdx];
+              if (!qObj) return;
+              if (slot === "layers") {
+                qObj.layers = qObj.layers || [];
+                if (qObj.layers.length < 5) qObj.layers.push(dataUrl);
+              } else {
+                qObj[slot] = dataUrl;
+              }
+              saveAndBroadcast({ kind: "TOAST", icon: "📋", text: "클립보드 이미지가 등록되었습니다!" });
+              loadContentEditor();
+            });
+          }
+          break;
+        }
+      }
+    });
+
+    function onDragOver(e, el) { e.preventDefault(); el.classList.add("drag-over"); }
+    function onDragLeave(el) { el.classList.remove("drag-over"); }
+    function onDropImg(e, tileId, qIdx, field, el) {
+      e.preventDefault(); el.classList.remove("drag-over");
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/")) {
+        compressImageFile(file, (url) => {
+          getTile(tileId).questions[qIdx][field] = url;
+          saveAndBroadcast(); loadContentEditor();
+        });
+      }
+    }
+    function onDropLayers(e, tileId, qIdx, el) {
+      e.preventDefault(); el.classList.remove("drag-over");
+      const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith("image/"));
+      files.forEach(file => {
+        compressImageFile(file, (url) => {
+          const qObj = getTile(tileId).questions[qIdx];
+          qObj.layers = qObj.layers || [];
+          if (qObj.layers.length < 5) {
+            qObj.layers.push(url);
+            saveAndBroadcast(); loadContentEditor();
+          }
+        });
+      });
+    }
+    function uploadSingleImg(tileId, qIdx, field, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      compressImageFile(file, (url) => {
+        getTile(tileId).questions[qIdx][field] = url;
+        saveAndBroadcast(); loadContentEditor();
+      });
+    }
+    function uploadLayers(tileId, qIdx, input) {
+      const files = Array.from(input.files || []).filter(f => f.type.startsWith("image/"));
+      files.forEach(file => {
+        compressImageFile(file, (url) => {
+          const qObj = getTile(tileId).questions[qIdx];
+          qObj.layers = qObj.layers || [];
+          if (qObj.layers.length < 5) {
+            qObj.layers.push(url);
+            saveAndBroadcast(); loadContentEditor();
+          }
+        });
+      });
+    }
+    function removeLayer(tileId, qIdx, li) {
+      const qObj = getTile(tileId).questions[qIdx];
+      if (qObj.layers) qObj.layers.splice(li, 1);
+      saveAndBroadcast(); loadContentEditor();
+    }
+    function clearImgField(tileId, qIdx, field) {
+      getTile(tileId).questions[qIdx][field] = "";
+      saveAndBroadcast(); loadContentEditor();
+    }
+    function setOverlayMode(tileId, qIdx, mode) {
+      getTile(tileId).questions[qIdx].overlayMode = mode;
+      saveAndBroadcast(); loadContentEditor();
+    }
+
+    function saveTileMeta() {
+      const id = parseInt(document.getElementById("ce-tile-select").value, 10);
+      const tile = getTile(id);
+      tile.title = document.getElementById("ce-title").value.trim() || tile.title;
+      tile.points = parseInt(document.getElementById("ce-points").value, 10) || 10;
+      tile.rule = document.getElementById("ce-rule").value.trim();
+      tile.type = document.getElementById("ce-type").value;
+      saveAndBroadcast();
+      loadContentEditor();
+    }
+    function updateQ(tileId, qIdx, field, val) {
+      getTile(tileId).questions[qIdx][field] = val;
+      saveAndBroadcast();
+    }
+    function addQuestionToTile() {
+      const id = parseInt(document.getElementById("ce-tile-select").value, 10);
+      const tile = getTile(id);
+      if (tile.type === "overlay") {
+        tile.questions.push({ q: "겹쳐진 그림 속 숨겨진 대상을 찾아보세요!", a: "정답 입력", overlayMode: "direct", problemImage: "", answerImage: "", layers: [] });
+      } else {
+        tile.questions.push({ q: "새 문제를 입력하세요", a: "정답" });
+      }
+      saveAndBroadcast(); loadContentEditor();
+    }
+    function deleteQuestion(tileId, qIdx) {
+      const tile = getTile(tileId);
+      if (tile.questions.length <= 1) return;
+      tile.questions.splice(qIdx, 1);
+      saveAndBroadcast(); loadContentEditor();
+    }
+
+    // Timer
+    function adminSetTimer(sec) {
+      stopLocalTimer(); state.timerDuration = sec; state.timerRemaining = sec; state.timerRunning = false; saveAndBroadcast();
+    }
+    function adminToggleTimer() {
+      if (state.timerRunning) { stopLocalTimer(); state.timerRunning = false; saveAndBroadcast(); }
+      else {
+        if (state.timerRemaining <= 0) state.timerRemaining = state.timerDuration;
+        state.timerRunning = true; saveAndBroadcast();
+        timerInterval = setInterval(() => {
+          state.timerRemaining--;
+          let ev = null;
+          if (state.timerRemaining > 0 && state.timerRemaining <= 5) ev = { kind: "SFX", name: "tick" };
+          if (state.timerRemaining <= 0) {
+            state.timerRemaining = 0; state.timerRunning = false; stopLocalTimer();
+            ev = { kind: "SFX", name: "buzzer" };
+          }
+          saveAndBroadcast(ev);
+        }, 1000);
+      }
+    }
+    function adminResetTimer() { stopLocalTimer(); state.timerRemaining = state.timerDuration; state.timerRunning = false; saveAndBroadcast(); }
+    function stopLocalTimer() { if (timerInterval) { clearInterval(timerInterval); timerInterval = null; } }
+
+    // Score & Bingo
+    function selectAdminTeam(id) { selectedAwardTeamId = id; renderAdminLive(); }
+    function setAwardPts(pts) { document.getElementById("ar-pts-input").value = pts; }
+    function adminAwardScore() {
+      const team = getTeam(selectedAwardTeamId);
+      const tile = getTile(state.activeTileId);
+      const pts = parseInt(document.getElementById("ar-pts-input").value, 10);
+      const claim = document.getElementById("ar-claim-check").checked;
+      if (!team || isNaN(pts) || pts === 0) return;
+
+      team.score += pts; team.basePts += pts;
+      state.logs.unshift({ id: "lg_" + Date.now(), teamId: team.id, teamName: team.name, teamColor: team.color, points: pts, kind: "base", tileTitle: tile.title });
+      if (claim) state.tileStates[tile.id] = { opened: true, claimedBy: team.id };
+
+      saveAndBroadcast({ kind: "SFX", name: "ding" });
+      saveAndBroadcast({ kind: "TOAST", icon: "✨", text: `${pts > 0 ? "+" : ""}${pts}점! ${team.name} 획득!` });
+      saveAndBroadcast({ kind: "CONFETTI" });
+      if (claim) checkBingoLines(team.id);
+    }
+    function adminReleaseTile() {
+      if (state.tileStates[state.activeTileId]) state.tileStates[state.activeTileId].claimedBy = null;
+      saveAndBroadcast();
+    }
+    function checkBingoLines(teamId) {
+      const lines = [
+        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+        [0,6,12,18,24],[4,8,12,16,20]
+      ];
+      const team = getTeam(teamId);
+      if (!team) return;
+      lines.forEach((line, idx) => {
+        const key = `${teamId}_line_${idx}`;
+        if (state.completedBingoKeys.includes(key)) return;
+        if (line.every(pos => state.tileStates[state.tiles[pos].id]?.claimedBy === teamId)) {
+          state.completedBingoKeys.push(key);
+          team.score += state.bingoBonus; team.bingoPts += state.bingoBonus;
+          state.logs.unshift({ id: "bg_" + Date.now() + "_" + idx, teamId: team.id, teamName: team.name, teamColor: team.color, points: state.bingoBonus, kind: "bingo", tileTitle: "빙고 완성 보너스" });
+          saveAndBroadcast({ kind: "SFX", name: "fanfare" });
+          saveAndBroadcast({ kind: "CONFETTI" });
+          saveAndBroadcast({ kind: "TOAST", icon: "🎉", text: `BINGO!! ${team.name} 한 줄 완성 (+${state.bingoBonus}점)`, duration: 4000 });
+        }
+      });
+    }
+
+    // Teams & Logs
+    function editTeam(id, field, val) { const t = getTeam(id); if (t) { t[field] = val; saveAndBroadcast(); } }
+    function addTeam() {
+      if (state.teams.length >= 6) return;
+      const colors = ["#FB7185", "#38BDF8", "#34D399", "#F5C451", "#A78BFA", "#FB923C"];
+      const n = state.teams.length + 1;
+      state.teams.push({ id: "t" + Date.now(), name: `${n}팀`, color: colors[(n - 1) % colors.length], score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 });
+      saveAndBroadcast();
+    }
+    function removeTeam(id) { if (state.teams.length <= 2) return; state.teams = state.teams.filter(t => t.id !== id); saveAndBroadcast(); }
+    function updateBingoBonus(v) { state.bingoBonus = parseInt(v, 10) || 0; saveAndBroadcast(); }
+    function giveManualBonus() {
+      const id = document.getElementById("manual-bonus-team").value;
+      const pts = parseInt(document.getElementById("manual-bonus-pts").value, 10);
+      const memo = document.getElementById("manual-bonus-memo").value.trim() || "특별 보너스";
+      const t = getTeam(id);
+      if (!t || isNaN(pts) || pts === 0) return;
+      t.score += pts; t.bonusPts += pts;
+      state.logs.unshift({ id: "bn_" + Date.now(), teamId: t.id, teamName: t.name, teamColor: t.color, points: pts, kind: "bonus", tileTitle: memo });
+      saveAndBroadcast({ kind: "SFX", name: "ding" });
+      saveAndBroadcast({ kind: "TOAST", icon: "🎁", text: `${t.name} ${memo} +${pts}점!` });
+    }
+    function undoLog(logId) {
+      const idx = state.logs.findIndex(l => l.id === logId);
+      if (idx === -1) return;
+      const l = state.logs[idx];
+      const t = getTeam(l.teamId);
+      if (t) {
+        t.score -= l.points;
+        if (l.kind === "bingo") t.bingoPts -= l.points;
+        else if (l.kind === "bonus") t.bonusPts -= l.points;
+        else t.basePts -= l.points;
+      }
+      state.logs.splice(idx, 1);
+      saveAndBroadcast();
+    }
+
+    // Awards
+    function setAwardsStep(step) {
+      state.scene = "awards"; state.awardsStep = step;
+      if (step === 3) { saveAndBroadcast({ kind: "SFX", name: "fanfare" }); saveAndBroadcast({ kind: "CONFETTI" }); }
+      else saveAndBroadcast();
+    }
+    function revealAwardRank(teamId, rank) {
+      state.scene = "awards"; state.awardsStep = 2;
+      saveAndBroadcast({ kind: "SFX", name: "drumroll" });
+      setTimeout(() => {
+        if (!state.awardsRevealedRankIds.includes(teamId)) state.awardsRevealedRankIds.push(teamId);
+        saveAndBroadcast({ kind: "SFX", name: rank === 1 ? "fanfare" : "reveal" });
+        if (rank === 1) saveAndBroadcast({ kind: "CONFETTI" });
+      }, 650);
+    }
+    function triggerConfettiRemote() { saveAndBroadcast({ kind: "CONFETTI" }); }
+    function copyFinalReport() {
+      const desc = [...state.teams].sort((a, b) => b.score - a.score);
+      const text = [
+        "🏆 [TOV 청년부 신입생 환영회 5×5 빙고 최종 결과]",
+        ...desc.map((t, i) => `${i + 1}위: ${t.name} — ${t.score.toLocaleString()}점 (기본 ${t.basePts} / 빙고 ${t.bingoPts} / 보너스 ${t.bonusPts})`)
+      ].join("\n");
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); } catch (e) {}
+      document.body.removeChild(ta);
+      saveAndBroadcast({ kind: "TOAST", icon: "📋", text: "최종 결과 리포트가 복사되었습니다!" });
+    }
+
+    function toggleMute() { state.soundMuted = !state.soundMuted; saveAndBroadcast(); }
+    function openResetModal() { document.getElementById("reset-modal").classList.remove("hidden"); }
+    function closeResetModal() { document.getElementById("reset-modal").classList.add("hidden"); }
+    function confirmReset() {
+      stopLocalTimer();
+      stopTapRaceTimer();
+      state.scene = "board"; state.activeQIdx = 0; state.answerRevealed = false;
+      state.awardsStep = 1; state.awardsRevealedRankIds = []; state.completedBingoKeys = []; state.logs = [];
+      state.optionNumBoards = {};
+      state.buzzer = { locked: false, winner: null };
+      state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
+      state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
+      state.teams.forEach(t => {
+        t.score = 0; t.basePts = 0; t.bingoPts = 0; t.bonusPts = 0;
+        state.tapRace.counts[t.id] = 0;
+      });
+      state.tiles.forEach(t => { state.tileStates[t.id] = { opened: false, claimedBy: null }; });
+      closeResetModal();
+      saveAndBroadcast({ kind: "TOAST", icon: "🔄", text: "게임판과 점수가 초기화되었습니다." });
+    }
+
+    /* =========================================================================
+       9. TOAST & CONFETTI
+       ========================================================================= */
+    let toastTimer = null;
+    function showStageToast(icon, text, dur = 2800) {
+      const el = document.getElementById("stage-toast");
+      document.getElementById("stage-toast-icon").textContent = icon;
+      document.getElementById("stage-toast-text").textContent = text;
+      el.classList.remove("hidden");
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), dur);
+    }
+
+    const particles = [];
+    let confettiLoop = false;
+    function fireConfetti() {
+      const canvas = document.getElementById("stage-confetti");
+      const stage = document.getElementById("stage-16-9");
+      if (!canvas || !stage) return;
+      canvas.width = stage.clientWidth; canvas.height = stage.clientHeight;
+      const colors = ["#F5C451", "#38BDF8", "#FB7185", "#34D399", "#A855F7", "#FFFFFF"];
+      for (let i = 0; i < 115; i++) {
+        particles.push({
+          x: canvas.width * (0.2 + Math.random() * 0.6), y: canvas.height * 0.3,
+          vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 11 - 4,
+          size: Math.random() * 8 + 4, color: colors[Math.floor(Math.random() * colors.length)],
+          rot: Math.random() * Math.PI * 2, vrot: (Math.random() - 0.5) * 0.25, life: 1
+        });
+      }
+      if (!confettiLoop) { confettiLoop = true; requestAnimationFrame(stepConfetti); }
+    }
+    function stepConfetti() {
+      const canvas = document.getElementById("stage-confetti");
+      const ctx = canvas.getContext("2d");
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += 0.28; p.vx *= 0.99; p.rot += p.vrot; p.life -= 0.008;
+        if (p.life <= 0 || p.y > canvas.height + 20) { particles.splice(i, 1); continue; }
+        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.globalAlpha = Math.min(1, p.life * 1.5); ctx.fillStyle = p.color;
+        ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+      }
+      if (particles.length > 0) requestAnimationFrame(stepConfetti);
+      else confettiLoop = false;
+    }
+
+    /* =========================================================================
+       10. INIT
+       ========================================================================= */
+    window.onload = function () {
+      loadState();
+      const params = new URLSearchParams(window.location.search);
+      const tovId = (params.get("tovId") || "").trim();
+      const tovName = (params.get("tovName") || "").trim();
+      const tovAdminParam = params.get("tovAdmin");
+
+      // TOV 앱에서 넘어온 경우 권한 판별 (직접 로컬에서 열 때는 관리자 허용)
+      if (tovId || tovAdminParam !== null) {
+        isTovAdminUser = tovAdminParam === "1" || tovId === "0212096227";
+      } else {
+        // URL에 TOV 파라미터가 없는 단독 실행 시에는 기존처럼 관리자/송출 사용 가능
+        isTovAdminUser = true;
+      }
+
+      // 관리자 전용 전환 버튼 노출 여부
+      const plAdmBtn = document.getElementById("pl-admin-switch-btn");
+      const plDispBtn = document.getElementById("pl-display-switch-btn");
+      if (plAdmBtn) plAdmBtn.classList.toggle("hidden", !isTovAdminUser);
+      if (plDispBtn) plDispBtn.classList.toggle("hidden", !isTovAdminUser);
+
+      // TOV 앱에서 전달된 회원 이름 자동 입력
+      if (tovName) {
+        playerSession.name = tovName;
+        const nameInput = document.getElementById("pl-name-input");
+        if (nameInput) nameInput.value = tovName;
+      }
+
+      const m = params.get("mode");
+      const requestedMode = (m === "display" || m === "admin" || m === "player" || m === "split")
+        ? m
+        : (isTovAdminUser ? "admin" : "player");
+
+      switchViewMode(isTovAdminUser ? requestedMode : "player");
+      setAdminTab("live");
+    };
+  </script>
+</body>
+</html>
