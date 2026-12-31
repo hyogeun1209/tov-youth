@@ -506,39 +506,10 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-white border border-cream-border rounded-3xl p-4 shadow-card flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3">
-              <div class="w-10 h-10 rounded-2xl bg-tov-tint border border-tov/30 flex items-center justify-center text-lg">🌙</div>
-              <div>
-                <div class="text-sm font-extrabold text-ink-primary">다크모드</div>
-                <div class="text-[11px] font-medium text-ink-muted">검정 배경 + TOV 포인트 컬러</div>
-              </div>
-            </div>
-            <button onclick="toggleTovDarkMode()" id="profile-dark-toggle" class="px-3.5 py-1.5 rounded-full text-xs font-extrabold bg-tov text-white shadow-sm active:scale-95 transition">
-              OFF
-            </button>
-          </div>
-
-          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card text-center">
-              <p class="text-xs font-semibold text-ink-secondary mb-1">보유 포인트</p>
-              <p class="text-2xl font-extrabold text-tov-deep"><span id="profile-points">0</span> <span class="text-xs font-medium text-ink-muted">P</span></p>
-            </div>
-            <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card text-center">
-              <p class="text-xs font-semibold text-ink-secondary mb-1">보유 아이템</p>
-              <p class="text-2xl font-extrabold text-ink-primary"><span id="profile-items">0</span> <span class="text-xs font-medium text-ink-muted">개</span></p>
-            </div>
-          </div>
-
           <a id="admin-shortcut-btn" href="./admin.html" class="hidden w-full bg-tov-tint hover:bg-tov/25 border border-tov/40 text-tov-deep text-xs font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-between transition">
             <span>🛠️ 임원 매니저 페이지 열기 (콘텐츠·회원 관리)</span>
             <span>&gt;</span>
           </a>
-
-          <div class="bg-cream-light border border-dashed border-tov/50 rounded-2xl p-4 text-center">
-            <p class="text-xs font-bold text-ink-primary mb-1">아이템 인벤토리 (준비 중)</p>
-            <p class="text-[11.5px] text-ink-secondary leading-relaxed">추후 AR NPC 미니게임을 통해 획득한 아이템과 배지가 이곳에 보관됩니다.</p>
-          </div>
 
           <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card divide-y divide-cream-border/70">
             <div class="py-3 first:pt-1 flex items-center justify-between">
@@ -1679,8 +1650,10 @@
       document.getElementById('profile-user-name').textContent = displayName;
       document.getElementById('profile-user-id').textContent = `ID · ${memberId}`;
       document.getElementById('profile-user-role').textContent = data.role || 'TOV YOUTH 멤버';
-      document.getElementById('profile-points').textContent = Number(data.points ?? 0).toLocaleString();
-      document.getElementById('profile-items').textContent = Number(data.itemsCount ?? 0).toLocaleString();
+      const ptsEl = document.getElementById('profile-points');
+      if (ptsEl) ptsEl.textContent = Number(data.points ?? 0).toLocaleString();
+      const itemsEl = document.getElementById('profile-items');
+      if (itemsEl) itemsEl.textContent = Number(data.itemsCount ?? 0).toLocaleString();
       document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
       const prBadge = document.getElementById('profile-party-role-badge');
       if (prBadge) {
