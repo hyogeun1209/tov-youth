@@ -2216,7 +2216,7 @@
         selectedAwardTeamId = state.teams[0].id;
       }
       if (migrated) {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.warn("localStorage quota exceeded:", e); }
       }
     }
 
@@ -3870,13 +3870,13 @@
       saveAndBroadcast({ kind: "TOAST", icon: "🔀", text: mode === "all" ? "빙고판 25칸을 랜덤으로 섞었습니다!" : "아직 안 연 칸들만 안전하게 섞었습니다!" });
     }
 
-    // Image Compression Helper (localStorage friendly)
+    // Image Compression + Firebase Storage Upload (avoids Firestore 1MB doc limit)
     function compressImageFile(file, callback) {
       const reader = new FileReader();
       reader.onload = (e) => {
         const img = new Image();
-        img.onload = () => {
-          const maxDim = 1000;
+        img.onload = async () => {
+          const maxDim = 1280;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
@@ -3885,7 +3885,22 @@
           const c = document.createElement("canvas");
           c.width = w; c.height = h;
           c.getContext("2d").drawImage(img, 0, 0, w, h);
-          callback(c.toDataURL("image/jpeg", 0.76));
+          const dataUrl = c.toDataURL("image/jpeg", 0.8);
+
+          if (window.__fbUploadGameImage) {
+            try {
+              showStageToast("☁️", "사진을 Storage에 업로드 중...", 2200);
+              const blob = await new Promise((resolve) => c.toBlob(resolve, "image/jpeg", 0.8));
+              const url = await window.__fbUploadGameImage(blob || file);
+              if (url) {
+                callback(url);
+                return;
+              }
+            } catch (err) {
+              console.warn("Storage upload fallback to dataUrl:", err);
+            }
+          }
+          callback(dataUrl);
         };
         img.src = e.target.result;
       };
@@ -4276,6 +4291,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-storage.js";
     import {
       getFirestore,
       doc,
@@ -4300,6 +4316,15 @@
     const app = initializeApp(firebaseConfig);
     const auth = getAuth(app);
     const db = getFirestore(app);
+    const storage = getStorage(app);
+
+    window.__fbUploadGameImage = async function (blobOrFile) {
+      if (!blobOrFile) return null;
+      const path = `freshmen_bingo/${Date.now()}_${Math.random().toString(36).slice(2, 8)}.jpg`;
+      const storageRef = ref(storage, path);
+      await uploadBytes(storageRef, blobOrFile, { contentType: "image/jpeg" });
+      return await getDownloadURL(storageRef);
+    };
 
     const CLIENT_ID = "cli_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
     const STATE_DOC = doc(db, "freshmen_bingo", "state");
