@@ -734,7 +734,7 @@
     <div class="flex items-center gap-2">
       <div class="brand-logo">T</div>
       <span class="brand-title">토브 신입생 게임</span>
-      <span class="sync-pill">실시간 듀얼 스크린</span>
+      <span id="cloud-sync-pill" class="sync-pill">☁️ 클라우드 연결 중...</span>
     </div>
 
     <div class="mode-group">
@@ -1808,12 +1808,40 @@
       }
     }
 
+    const processedActionIds = new Set();
+    let tapSyncTimer = null;
+
+    function scheduleTapBroadcast() {
+      if (tapSyncTimer) return;
+      tapSyncTimer = setTimeout(() => {
+        tapSyncTimer = null;
+        saveAndBroadcast();
+      }, 250);
+    }
+
     function saveAndBroadcast(ephemeralEvent = null) {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       if (bc) bc.postMessage({ type: "STATE_SYNC", state, ephemeralEvent });
+      if (window.__fbPushState && (viewMode === "split" || viewMode === "admin")) {
+        window.__fbPushState(state, ephemeralEvent);
+      }
       if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
       renderAll();
     }
+
+    window.__getFreshmenViewMode = () => viewMode;
+    window.__onRemoteState = (remoteState, ephemeralEvent) => {
+      if (!remoteState) return;
+      state = { ...state, ...remoteState };
+      initTileStates();
+      renderAll();
+      if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
+    };
+    window.__onRemotePlayerAction = (msg) => {
+      if (viewMode === "split" || viewMode === "admin") {
+        handlePlayerActionOnHost(msg);
+      }
+    };
 
     if (bc) {
       bc.onmessage = (ev) => {
@@ -1831,6 +1859,14 @@
     }
 
     function handlePlayerActionOnHost(msg) {
+      if (msg.actionId) {
+        if (processedActionIds.has(msg.actionId)) return;
+        processedActionIds.add(msg.actionId);
+        if (processedActionIds.size > 500) {
+          const first = processedActionIds.values().next().value;
+          processedActionIds.delete(first);
+        }
+      }
       const team = getTeam(msg.teamId);
       if (!team) return;
       const pName = msg.playerName || team.name;
@@ -1839,7 +1875,8 @@
       if (msg.action === "TAP") {
         if (state.scene === "question" && tile.type === "tap_race" && state.tapRace.running && state.tapRace.remaining > 0) {
           state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + 1;
-          saveAndBroadcast();
+          renderAll();
+          scheduleTapBroadcast();
         }
         return;
       }
@@ -3079,12 +3116,14 @@
 
       const payload = {
         type: "PLAYER_ACTION",
+        actionId: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
         action,
         teamId: playerSession.teamId,
         playerName: playerSession.name,
         clientTime: Date.now()
       };
       if (bc) bc.postMessage(payload);
+      if (window.__fbSendPlayerAction) window.__fbSendPlayerAction(payload);
     }
 
     // Spacebar shortcut in Player Mode
@@ -3685,6 +3724,141 @@
       switchViewMode(isTovAdminUser ? requestedMode : "player");
       setAdminTab("live");
     };
+  </script>
+
+  <!-- ==================== FIREBASE FIRESTORE REAL-TIME SYNC ==================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      collection,
+      addDoc,
+      deleteDoc,
+      onSnapshot,
+      serverTimestamp
+    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
+      authDomain: "tov-youth.firebaseapp.com",
+      projectId: "tov-youth",
+      storageBucket: "tov-youth.firebasestorage.app",
+      messagingSenderId: "978304410250",
+      appId: "1:978304410250:web:86d7ee8c23aba41a688373",
+      measurementId: "G-MHQDV1SWVM"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+
+    const CLIENT_ID = "cli_" + Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+    const STATE_DOC = doc(db, "freshmen_bingo", "state");
+    const ACTIONS_COL = collection(db, "freshmen_bingo_actions");
+    const handledEventIds = new Set();
+    let syncReady = false;
+
+    function setCloudPill(text, ok = true) {
+      const el = document.getElementById("cloud-sync-pill");
+      if (!el) return;
+      el.textContent = text;
+      el.style.color = ok ? "#6EE7B7" : "#FDA4AF";
+      el.style.borderColor = ok ? "rgba(52, 211, 153, 0.4)" : "rgba(251, 113, 133, 0.45)";
+    }
+
+    window.__fbPushState = async function (nextState, ephemeralEvent = null) {
+      if (!syncReady) return;
+      try {
+        const evPayload = ephemeralEvent
+          ? { ...ephemeralEvent, eventId: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6) }
+          : null;
+        if (evPayload) handledEventIds.add(evPayload.eventId);
+        await setDoc(STATE_DOC, {
+          stateJson: JSON.stringify(nextState),
+          ephemeralEvent: evPayload,
+          senderId: CLIENT_ID,
+          updatedAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn("Firestore state push error:", err);
+        setCloudPill("⚠️ 클라우드 동기화 오류", false);
+      }
+    };
+
+    window.__fbSendPlayerAction = async function (payload) {
+      if (!syncReady) return;
+      try {
+        await addDoc(ACTIONS_COL, {
+          actionId: payload.actionId,
+          action: payload.action,
+          teamId: payload.teamId,
+          playerName: payload.playerName,
+          clientTime: payload.clientTime,
+          createdAt: serverTimestamp()
+        });
+      } catch (err) {
+        console.warn("Firestore player action error:", err);
+      }
+    };
+
+    function startListeners() {
+      syncReady = true;
+      setCloudPill("☁️ 실시간 연동됨", true);
+
+      // 1. Listen to game state changes (for Display & Player & other Admin tabs)
+      onSnapshot(STATE_DOC, (snap) => {
+        if (!snap.exists()) return;
+        const data = snap.data();
+        if (data.senderId === CLIENT_ID) return;
+        try {
+          const parsedState = data.stateJson ? JSON.parse(data.stateJson) : null;
+          let ev = null;
+          if (data.ephemeralEvent && data.ephemeralEvent.eventId && !handledEventIds.has(data.ephemeralEvent.eventId)) {
+            handledEventIds.add(data.ephemeralEvent.eventId);
+            ev = data.ephemeralEvent;
+          }
+          if (window.__onRemoteState && parsedState) {
+            window.__onRemoteState(parsedState, ev);
+          }
+        } catch (e) {
+          console.warn("State parse error:", e);
+        }
+      }, (err) => {
+        console.warn("State listener error:", err);
+        setCloudPill("⚠️ 규칙 확인 필요", false);
+      });
+
+      // 2. Listen to player button actions (Host processes & cleans up)
+      onSnapshot(ACTIONS_COL, (snap) => {
+        const mode = window.__getFreshmenViewMode ? window.__getFreshmenViewMode() : "split";
+        if (mode !== "split" && mode !== "admin") return;
+
+        snap.docChanges().forEach((chg) => {
+          if (chg.type !== "added") return;
+          const data = chg.doc.data();
+          if (window.__onRemotePlayerAction) {
+            window.__onRemotePlayerAction(data);
+          }
+          deleteDoc(chg.doc.ref).catch(() => {});
+        });
+      });
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        startListeners();
+      } else {
+        signInAnonymously(auth)
+          .then(() => startListeners())
+          .catch((err) => {
+            console.warn("Anon auth error:", err);
+            setCloudPill("⚠️ 오프라인 모드", false);
+          });
+      }
+    });
   </script>
 </body>
 </html>
