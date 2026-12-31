@@ -1243,6 +1243,10 @@
             <button onclick="setScene('topic_intro')" id="btn-sc-intro" class="abtn">📢 주제 화면</button>
             <button onclick="setScene('awards')" id="btn-sc-awards" class="abtn">🏆 시상식</button>
           </div>
+          <button onclick="toggleWelcomeQuizGate()" id="btn-wq-gate-toggle" class="abtn w-full" style="padding:7px 10px; font-size:11.5px; display:flex; align-items:center; justify-content:space-between;">
+            <span>🔐 입장 시 비밀번호 잠금 (매번 입력)</span>
+            <span id="wq-gate-badge" style="padding:2px 8px; border-radius:99px; background:rgba(52,211,153,0.2); color:#6EE7B7; font-weight:900;">ON</span>
+          </button>
         </div>
 
         <!-- Player Buzzer Controller (For Turn Order / Quick Buzz) -->
@@ -2060,6 +2064,7 @@
 
     let state = {
       scene: "board", // 'board' | 'topic_intro' | 'question' | 'awards'
+      welcomeQuizEnabled: true,
       activeTileId: 1,
       activeQIdx: 0,
       answerRevealed: false,
@@ -2112,6 +2117,7 @@
       if (!state.optionNumBoards || typeof state.optionNumBoards !== "object") {
         state.optionNumBoards = {};
       }
+      if (typeof state.welcomeQuizEnabled !== "boolean") state.welcomeQuizEnabled = true;
       if (!state.buzzer) state.buzzer = { locked: false, winner: null };
       if (!state.tapRace) state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
       if (!state.blindTimer) state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
@@ -3061,6 +3067,14 @@
 
       document.getElementById("ar-intro-cta").classList.toggle("hidden", state.scene !== "topic_intro");
 
+      const wqBadge = document.getElementById("wq-gate-badge");
+      if (wqBadge) {
+        const isOn = state.welcomeQuizEnabled !== false;
+        wqBadge.textContent = isOn ? "ON" : "OFF";
+        wqBadge.style.background = isOn ? "rgba(52,211,153,0.22)" : "rgba(148,163,184,0.2)";
+        wqBadge.style.color = isOn ? "#6EE7B7" : "#94A3B8";
+      }
+
       // Mini 5x5 grid
       document.getElementById("admin-mini-grid").innerHTML = state.tiles.map((tile, idx) => {
         const st = state.tileStates[tile.id] || { opened: false, claimedBy: null };
@@ -3375,6 +3389,15 @@
       saveAndBroadcast();
     }
 
+    function toggleWelcomeQuizGate() {
+      state.welcomeQuizEnabled = state.welcomeQuizEnabled === false ? true : false;
+      saveAndBroadcast({
+        kind: "TOAST",
+        icon: state.welcomeQuizEnabled ? "🔐" : "🔓",
+        text: state.welcomeQuizEnabled ? "입장 비밀번호 잠금이 켜졌습니다 (ON)" : "입장 비밀번호 잠금이 꺼졌습니다 (OFF)"
+      });
+    }
+
     // Clicking a tile in Admin Mini Grid -> Opens it & Shows Full-Screen TOPIC_INTRO first!
     function adminClickTile(tileId) {
       state.activeTileId = tileId;
@@ -3477,7 +3500,6 @@
       const normalized = (inp ? inp.value : "").replace(/[^0-9]/g, "");
       if (normalized === WELCOME_QUIZ_PASS) {
         welcomeQuizUnlocked = true;
-        try { sessionStorage.setItem(WELCOME_QUIZ_STORAGE_KEY, "1"); } catch (ex) {}
         if (err) err.classList.add("hidden");
         renderPlayerScreen();
       } else {
@@ -3516,7 +3538,7 @@
         return;
       }
 
-      if (!welcomeQuizUnlocked) {
+      if (state.welcomeQuizEnabled !== false && !welcomeQuizUnlocked) {
         const selTeam = getTeam(playerSession.teamId) || state.teams[0];
         joinView.classList.add("hidden");
         if (wqView) wqView.classList.remove("hidden");
@@ -4240,9 +4262,7 @@
        ========================================================================= */
     window.onload = function () {
       loadState();
-      try {
-        welcomeQuizUnlocked = sessionStorage.getItem(WELCOME_QUIZ_STORAGE_KEY) === "1";
-      } catch (e) {}
+      welcomeQuizUnlocked = false;
       const params = new URLSearchParams(window.location.search);
       const tovId = (params.get("tovId") || "").trim();
       const tovName = (params.get("tovName") || "").trim();
