@@ -1390,6 +1390,7 @@
             <span class="alabel" style="color:#E9D5FF;">🎵 효과음 · 배경음악</span>
             <div class="flex items-center gap-1">
               <span id="ar-bgm-status" style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:99px; background:rgba(148,163,184,0.2); color:#CBD5E1;">BGM OFF</span>
+              <button type="button" onclick="adminStopSfx()" class="abtn abtn-rose" title="재생 중인 긴 효과음(째깍째깍·두구두구) 즉시 멈춤" style="font-size:10px; padding:2px 7px;">⏹ 정지</button>
               <button type="button" onclick="toggleAdminLocalMonitor()" id="ar-monitor-btn" class="abtn" title="별도 송출 PC/TV로 소리 나갈 때 끄면 울림을 막을 수 있습니다" style="font-size:10px; padding:2px 7px;">🎧 내 기기 ON</button>
             </div>
           </div>
@@ -1438,8 +1439,8 @@
             <button type="button" onclick="adminPlaySfx('intro')" class="sfx-btn sfx-btn-gold">
               <span class="sfx-ico">✨</span><span>뾰로롱</span>
             </button>
-            <button type="button" onclick="adminPlaySfx('buzzer')" class="sfx-btn sfx-btn-bad">
-              <span class="sfx-ico">🚨</span><span>부저</span>
+            <button type="button" onclick="adminPlaySfx('buzzer')" class="sfx-btn sfx-btn-gold">
+              <span class="sfx-ico">🛎️</span><span>띵띵 (집중)</span>
             </button>
           </div>
         </div>
@@ -2701,6 +2702,9 @@
 
     function handleEphemeralEvent(ev) {
       const canFX = (viewMode === "display" || viewMode === "split");
+      if (ev.kind === "SFX_STOP" && canPlayLocalAudio()) {
+        stopLongSfx();
+      }
       if (ev.kind === "SFX" && canPlayLocalAudio() && SFX[ev.name]) {
         SFX[ev.name]();
       }
@@ -2720,7 +2724,7 @@
     }
 
     /* =========================================================================
-       4. WEB AUDIO API SFX (효과음 보드) & BGM SYNTHESIZER (입장 / 긴장) & TTS
+       4. WEB AUDIO API SFX (실로폰·종소리·장시간 째깍/두구) & BGM (쿵쿵짝·고속긴장) & TTS
        ========================================================================= */
     const ADMIN_MONITOR_KEY = "tov_fg_admin_monitor_v1";
     let adminLocalMonitor = true;
@@ -2732,8 +2736,13 @@
     let audioCtx = null;
     let masterComp = null;
     let sfxBus = null;
+    let longSfxBus = null;
     let bgmBus = null;
     let noiseBufferCache = null;
+
+    // Long SFX (째깍째깍 / 두구두구) controlled timer state
+    let longSfxTimerId = null;
+    let longSfxGen = 0;
 
     // BGM Lookahead Sequencer state
     let activeBgmTrack = "off";
@@ -2760,13 +2769,17 @@
         masterComp.threshold.setValueAtTime(-12, audioCtx.currentTime);
         masterComp.knee.setValueAtTime(18, audioCtx.currentTime);
         masterComp.ratio.setValueAtTime(4, audioCtx.currentTime);
-        masterComp.attack.setValueAtTime(0.005, audioCtx.currentTime);
-        masterComp.release.setValueAtTime(0.18, audioCtx.currentTime);
+        masterComp.attack.setValueAtTime(0.004, audioCtx.currentTime);
+        masterComp.release.setValueAtTime(0.16, audioCtx.currentTime);
         masterComp.connect(audioCtx.destination);
 
         sfxBus = audioCtx.createGain();
         sfxBus.gain.setValueAtTime(getSfxBusTargetGain(), audioCtx.currentTime);
         sfxBus.connect(masterComp);
+
+        longSfxBus = audioCtx.createGain();
+        longSfxBus.gain.setValueAtTime(1.0, audioCtx.currentTime);
+        longSfxBus.connect(sfxBus);
 
         bgmBus = audioCtx.createGain();
         bgmBus.gain.setValueAtTime(0.0001, audioCtx.currentTime);
@@ -2789,12 +2802,12 @@
 
     function getSfxBusTargetGain() {
       const v = (typeof state.sfxVolume === "number" ? state.sfxVolume : 85) / 100;
-      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 1.15);
+      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 1.2);
     }
 
     function getBgmBusTargetGain() {
       const v = (typeof state.bgmVolume === "number" ? state.bgmVolume : 45) / 100;
-      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 0.58);
+      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 0.62);
     }
 
     function applyBusVolumes(smoothSec = 0.08) {
@@ -2821,6 +2834,29 @@
       for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
       noiseBufferCache = buf;
       return buf;
+    }
+
+    function stopLongSfx() {
+      longSfxGen++;
+      if (longSfxTimerId) {
+        clearTimeout(longSfxTimerId);
+        longSfxTimerId = null;
+      }
+      if (audioCtx && longSfxBus) {
+        const now = audioCtx.currentTime;
+        longSfxBus.gain.cancelScheduledValues(now);
+        longSfxBus.gain.setValueAtTime(Math.max(0.0001, longSfxBus.gain.value), now);
+        longSfxBus.gain.linearRampToValueAtTime(0.0001, now + 0.035);
+      }
+    }
+
+    function resetLongSfxBus() {
+      const ctx = getAudio();
+      if (!ctx || !longSfxBus) return null;
+      const now = ctx.currentTime;
+      longSfxBus.gain.cancelScheduledValues(now);
+      longSfxBus.gain.setValueAtTime(1.0, now);
+      return ctx;
     }
 
     function toneToBus(bus, freq, dur, type = "sine", vol = 0.14, delay = 0, attack = 0.012, lpFreq = 0) {
@@ -2870,7 +2906,7 @@
         flt.Q.setValueAtTime(q, startTime);
         const gain = ctx.createGain();
         gain.gain.setValueAtTime(0.0001, startTime);
-        gain.gain.linearRampToValueAtTime(vol, startTime + 0.006);
+        gain.gain.linearRampToValueAtTime(vol, startTime + 0.004);
         gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
         src.connect(flt);
         flt.connect(gain);
@@ -2880,12 +2916,49 @@
       } catch (e) {}
     }
 
+    // ---- 실로폰(Xylophone) 물리 모델 신디사이저 ----
+    // 나무 건반 고유의 3배음(옥타브+5도) 공명 + 단단한 채(Mallet) 타격음 재현
+    function playXylophoneBar(freq, delay = 0, dur = 0.48, vol = 0.28) {
+      if (state.soundMuted) return;
+      const ctx = getAudio();
+      if (!ctx || !sfxBus) return;
+      const t = ctx.currentTime + delay;
+
+      // 1. 기음 (맑고 단단한 나무 공명관)
+      toneToBus(sfxBus, freq, dur, "sine", vol, delay, 0.0025);
+      // 2. 실로폰 핵심 3배음 (~2.99배, 나무 바 고유 배음 - 빠르게 감쇠)
+      toneToBus(sfxBus, freq * 2.99, Math.min(0.16, dur * 0.34), "sine", vol * 0.38, delay, 0.002);
+      // 3. 약간의 2배음 & 6배음 어택 반짝임
+      toneToBus(sfxBus, freq * 2.0, Math.min(0.22, dur * 0.45), "triangle", vol * 0.14, delay, 0.002);
+      toneToBus(sfxBus, freq * 5.95, 0.038, "sine", vol * 0.09, delay, 0.0015);
+      // 4. 나무 채(Mallet)가 건반을 치는 순간의 짧은 '딱!' 타격 트랜지언트
+      const clickFreq = Math.min(5400, Math.max(1900, freq * 2.6));
+      noiseHitToBus(sfxBus, t, 0.018, "bandpass", clickFreq, 2.8, vol * 0.65);
+    }
+
+    // ---- 맑은 집중 종소리(Desk/Service Bell) 신디사이저 ----
+    function playAttentionBell(delay = 0, freq = 1318.51, dur = 0.95, vol = 0.24) {
+      if (state.soundMuted) return;
+      const ctx = getAudio();
+      if (!ctx || !sfxBus) return;
+      const t = ctx.currentTime + delay;
+
+      // 금속 종의 특징적인 비정수배 배음 (1.0, 2.0, 2.756, 4.07)
+      toneToBus(sfxBus, freq, dur, "sine", vol, delay, 0.002);
+      toneToBus(sfxBus, freq * 2.0, dur * 0.58, "sine", vol * 0.44, delay, 0.002);
+      toneToBus(sfxBus, freq * 2.756, dur * 0.36, "sine", vol * 0.28, delay, 0.0015);
+      toneToBus(sfxBus, freq * 4.07, dur * 0.16, "sine", vol * 0.14, delay, 0.0015);
+      // 경쾌한 쇠망치 타격음
+      noiseHitToBus(sfxBus, t, 0.014, "highpass", 4800, 1.2, vol * 0.45);
+    }
+
     const SFX = {
       flip() {
         tone(330, 0.08, "triangle", 0.13, 0);
         tone(540, 0.13, "triangle", 0.13, 0.055);
       },
       intro() {
+        stopLongSfx();
         // ✨ 뾰로롱 (반짝이는 상승 차임 아르페지오)
         const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1318.51];
         notes.forEach((f, i) => {
@@ -2894,120 +2967,166 @@
         });
       },
       reveal() {
+        stopLongSfx();
         tone(523.25, 0.12, "sine", 0.15, 0);
         tone(659.25, 0.12, "sine", 0.15, 0.08);
         tone(783.99, 0.24, "sine", 0.18, 0.16);
       },
       ding() {
-        tone(880, 0.14, "sine", 0.16, 0);
-        tone(1318.5, 0.28, "sine", 0.17, 0.08);
+        // 부저 선점 등 짧은 종 알림
+        playAttentionBell(0, 1174.66, 0.55, 0.22);
       },
       dingdong() {
-        // 🔔 딩동댕동 (국민 퀴즈쇼 도-미-솔-높은도 실로폰/벨 차임!)
-        const seq = [
-          { f: 523.25, t: 0.00, d: 0.34, v: 0.22 },
-          { f: 659.25, t: 0.14, d: 0.34, v: 0.22 },
-          { f: 783.99, t: 0.28, d: 0.36, v: 0.24 },
-          { f: 1046.50, t: 0.43, d: 0.72, v: 0.28 }
-        ];
-        seq.forEach(n => {
-          toneToBus(sfxBus, n.f, n.d, "sine", n.v, n.t, 0.006);
-          toneToBus(sfxBus, n.f * 2, n.d * 0.65, "triangle", n.v * 0.32, n.t, 0.004);
-          toneToBus(sfxBus, n.f * 3, n.d * 0.3, "sine", n.v * 0.12, n.t, 0.004);
-        });
+        // 🔔 딩동댕동! (맑고 경쾌한 실로폰 4음 — 도-미-솔-높은도)
+        stopLongSfx();
+        playXylophoneBar(783.99,  0.00, 0.38, 0.28); // 솔 (딩)
+        playXylophoneBar(987.77,  0.13, 0.38, 0.28); // 시 (동)
+        playXylophoneBar(1174.66, 0.26, 0.42, 0.30); // 레 (댕)
+        playXylophoneBar(1567.98, 0.40, 0.85, 0.34); // 높은 솔 (동~!)
       },
       wrong() {
-        // ❌ 땡! (묵직한 예능 오답 버저)
-        const freqs = [146.83, 155.56, 293.66];
-        freqs.forEach((f, idx) => {
-          toneToBus(sfxBus, f, 0.48, idx === 2 ? "square" : "sawtooth", idx === 2 ? 0.12 : 0.17, 0, 0.008, 950);
-        });
-        toneToBus(sfxBus, 130.81, 0.28, "sawtooth", 0.12, 0.04, 0.006, 700);
+        // ❌ 땡! (전국노래자랑 스타일 묵직한 저음 실로폰 한 방!)
+        stopLongSfx();
+        // 묵직한 저음 실로폰 건반(C4) + 1옥타브 아래 공명 울림으로 "땡!" 느낌 극대화
+        playXylophoneBar(261.63, 0.00, 0.72, 0.38);
+        toneToBus(sfxBus, 130.81, 0.28, "triangle", 0.18, 0.0, 0.003, 500);
+        // 살짝 겹친 반음 위 나무 타격으로 유쾌한 오답감 강조
+        toneToBus(sfxBus, 277.18, 0.10, "sine", 0.09, 0.0, 0.002);
       },
       tick() {
         const ctx = getAudio();
         if (!ctx || state.soundMuted) return;
-        noiseHitToBus(sfxBus, ctx.currentTime, 0.045, "bandpass", 1800, 3.0, 0.15);
+        noiseHitToBus(sfxBus, ctx.currentTime, 0.04, "bandpass", 1900, 3.4, 0.16);
       },
       ticktock() {
-        // ⏰ 째깍째깍 (4박자 카운트다운 시계)
-        const ctx = getAudio();
+        // ⏰ 째깍째깍 (약 10초간 이어지는 긴 시계 초침 — 정답/땡/정지 시 즉시 중단)
+        stopLongSfx();
+        const ctx = resetLongSfxBus();
         if (!ctx || state.soundMuted) return;
-        const now = ctx.currentTime;
-        [0, 0.36, 0.72, 1.08].forEach((offset, i) => {
-          const isTick = i % 2 === 0;
-          noiseHitToBus(sfxBus, now + offset, 0.042, "bandpass", isTick ? 2100 : 1450, 4.2, 0.26);
-          toneToBus(sfxBus, isTick ? 1120 : 840, 0.04, "triangle", 0.09, offset, 0.003);
-        });
+        const myGen = longSfxGen;
+        const totalBeats = 20; // 20회 × 0.5초 = 10초
+        let step = 0;
+
+        const playNextTick = () => {
+          if (myGen !== longSfxGen || state.soundMuted || !audioCtx || !longSfxBus) return;
+          const now = audioCtx.currentTime;
+          const isTick = step % 2 === 0;
+          const urgent = step >= 14 ? 1.25 : 1.0;
+
+          // 나무 벽시계 특유의 선명한 째깍(높은 틱) / 째깍(낮은 톡)
+          noiseHitToBus(longSfxBus, now, 0.038, "bandpass", isTick ? 2450 : 1550, 4.5, 0.28 * urgent);
+          toneToBus(longSfxBus, isTick ? 1280 : 920, 0.038, "triangle", 0.11 * urgent, 0, 0.002);
+          toneToBus(longSfxBus, isTick ? 640 : 460, 0.045, "sine", 0.08 * urgent, 0, 0.002);
+
+          step++;
+          if (step < totalBeats) {
+            longSfxTimerId = setTimeout(playNextTick, 490);
+          } else {
+            longSfxTimerId = null;
+          }
+        };
+        playNextTick();
       },
       buzzer() {
-        // 🚨 선착순/경고 부저
-        toneToBus(sfxBus, 220, 0.38, "sawtooth", 0.16, 0, 0.006, 1400);
-        toneToBus(sfxBus, 329.63, 0.38, "sawtooth", 0.11, 0, 0.006, 1400);
-        toneToBus(sfxBus, 440, 0.36, "square", 0.07, 0, 0.006, 1600);
+        // 🛎️ 띵띵! (모두의 시선을 확 집중시키는 맑은 종소리 2연타)
+        stopLongSfx();
+        playAttentionBell(0.00, 1396.91, 0.65, 0.27); // 첫 번째 "띵!"
+        playAttentionBell(0.24, 1396.91, 1.15, 0.30); // 두 번째 "띵~~!"
       },
       drumroll() {
-        // 🥁 두구두구 (점점 커지는 긴장감 드럼롤 + 마지막 쿵!)
-        const ctx = getAudio();
+        // 🥁 두구두구 (약 4.3초간 점점 고조되는 긴 드럼롤 + 마지막 쿵! 심벌 피니시)
+        stopLongSfx();
+        const ctx = resetLongSfxBus();
         if (!ctx || state.soundMuted) return;
-        const now = ctx.currentTime;
-        let t = 0;
-        let step = 0;
-        while (t < 1.32) {
-          const prog = t / 1.32;
-          const vol = 0.07 + prog * 0.17;
-          const gap = 0.088 - prog * 0.036;
-          noiseHitToBus(sfxBus, now + t, 0.055, "bandpass", 620 + (step % 2) * 180, 1.4, vol);
-          toneToBus(sfxBus, step % 2 === 0 ? 118 : 132, 0.06, "triangle", vol * 0.72, t, 0.005);
-          t += Math.max(0.048, gap);
-          step++;
-        }
-        noiseHitToBus(sfxBus, now + 1.36, 0.35, "highpass", 1900, 0.9, 0.22);
-        toneToBus(sfxBus, 92, 0.36, "sine", 0.26, 1.36, 0.005);
+        const myGen = longSfxGen;
+        const totalMs = 4200;
+        const startPerf = performance.now();
+        let hitIdx = 0;
+
+        const playNextHit = () => {
+          if (myGen !== longSfxGen || state.soundMuted || !audioCtx || !longSfxBus) return;
+          const elapsed = performance.now() - startPerf;
+          const now = audioCtx.currentTime;
+
+          if (elapsed >= totalMs) {
+            // 극적인 마지막 피니시 (심벌 크래시 + 묵직한 베이스 드럼 쿵!)
+            noiseHitToBus(longSfxBus, now, 0.85, "highpass", 1700, 0.7, 0.30);
+            noiseHitToBus(longSfxBus, now, 0.45, "bandpass", 4200, 1.1, 0.18);
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
+            g.gain.setValueAtTime(0.0001, now);
+            g.gain.linearRampToValueAtTime(0.38, now + 0.006);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
+            osc.connect(g);
+            g.connect(longSfxBus);
+            osc.start(now);
+            osc.stop(now + 0.48);
+            longSfxTimerId = null;
+            return;
+          }
+
+          const prog = Math.min(1, elapsed / totalMs);
+          // 부드럽게 점점 커지는 크레센도 + 약간씩 빨라지는 롤 간격
+          const vol = 0.08 + Math.pow(prog, 1.35) * 0.22;
+          const isLeft = hitIdx % 2 === 0;
+          const snareFreq = (isLeft ? 680 : 860) + prog * 260;
+
+          noiseHitToBus(longSfxBus, now, 0.058, "bandpass", snareFreq, 1.35, vol);
+          toneToBus(longSfxBus, isLeft ? 152 : 174, 0.055, "triangle", vol * 0.65, 0, 0.003);
+
+          hitIdx++;
+          const nextDelay = Math.max(46, Math.round(74 - prog * 28));
+          longSfxTimerId = setTimeout(playNextHit, nextDelay);
+        };
+        playNextHit();
       },
       applause() {
+        stopLongSfx();
         // 👏 박수·환호 (풍성한 관중 박수 소리 + 밝은 축하 화음)
         const ctx = getAudio();
         if (!ctx || state.soundMuted) return;
         const now = ctx.currentTime;
-        for (let i = 0; i < 48; i++) {
+        for (let i = 0; i < 52; i++) {
           const r = Math.random();
-          const t = r * r * 2.15;
-          const env = Math.sin(Math.min(1, t / 0.25) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - t / 2.35), 1.3);
+          const t = r * r * 2.25;
+          const env = Math.sin(Math.min(1, t / 0.25) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - t / 2.45), 1.25);
           const freq = 950 + Math.random() * 1450;
           const dur = 0.035 + Math.random() * 0.045;
-          noiseHitToBus(sfxBus, now + t, dur, "bandpass", freq, 1.6 + Math.random() * 1.4, (0.06 + Math.random() * 0.07) * env);
+          noiseHitToBus(sfxBus, now + t, dur, "bandpass", freq, 1.6 + Math.random() * 1.4, (0.065 + Math.random() * 0.075) * env);
         }
         [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
-          toneToBus(sfxBus, f, 0.42, "sine", 0.075, idx * 0.045, 0.02);
+          toneToBus(sfxBus, f, 0.44, "sine", 0.08, idx * 0.045, 0.02);
         });
       },
       fanfare() {
+        stopLongSfx();
         // 🎺 빵빠레! (화려한 브라스 팡파르 + 반짝 코드)
         const brassNotes = [
-          { f: 392.00, t: 0.00, d: 0.13, v: 0.18 },
-          { f: 523.25, t: 0.11, d: 0.13, v: 0.20 },
-          { f: 659.25, t: 0.22, d: 0.13, v: 0.21 },
-          { f: 783.99, t: 0.34, d: 0.22, v: 0.24 },
-          { f: 659.25, t: 0.58, d: 0.11, v: 0.20 },
-          { f: 783.99, t: 0.70, d: 0.90, v: 0.26 }
+          { f: 392.00, t: 0.00, d: 0.13, v: 0.19 },
+          { f: 523.25, t: 0.11, d: 0.13, v: 0.21 },
+          { f: 659.25, t: 0.22, d: 0.13, v: 0.22 },
+          { f: 783.99, t: 0.34, d: 0.22, v: 0.25 },
+          { f: 659.25, t: 0.58, d: 0.11, v: 0.21 },
+          { f: 783.99, t: 0.70, d: 0.92, v: 0.27 }
         ];
         brassNotes.forEach(n => {
-          toneToBus(sfxBus, n.f, n.d, "sawtooth", n.v * 0.55, n.t, 0.014, 2100);
-          toneToBus(sfxBus, n.f, n.d, "triangle", n.v * 0.72, n.t, 0.012);
+          toneToBus(sfxBus, n.f, n.d, "sawtooth", n.v * 0.55, n.t, 0.014, 2200);
+          toneToBus(sfxBus, n.f, n.d, "triangle", n.v * 0.74, n.t, 0.012);
         });
-        const chord = [261.63, 392.00, 523.25, 659.25, 1046.50];
-        chord.forEach((f, idx) => {
-          toneToBus(sfxBus, f, 1.05, idx < 2 ? "sawtooth" : "triangle", idx < 2 ? 0.075 : 0.12, 0.70, 0.02, 2200);
+        [261.63, 392.00, 523.25, 659.25, 1046.50].forEach((f, idx) => {
+          toneToBus(sfxBus, f, 1.08, idx < 2 ? "sawtooth" : "triangle", idx < 2 ? 0.08 : 0.125, 0.70, 0.02, 2300);
         });
         [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, idx) => {
-          toneToBus(sfxBus, f, 0.45, "sine", 0.09, 0.72 + idx * 0.06, 0.008);
+          toneToBus(sfxBus, f, 0.45, "sine", 0.095, 0.72 + idx * 0.06, 0.008);
         });
       }
     };
 
     // -------------------- BGM SEQUENCER ENGINE --------------------
-    function playBgmNote(freq, startTime, dur, type, vol, attack = 0.015, lpFreq = 2400) {
+    function playBgmNote(freq, startTime, dur, type, vol, attack = 0.012, lpFreq = 2600) {
       if (!audioCtx || !bgmBus || state.soundMuted) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
@@ -3030,15 +3149,15 @@
       osc.stop(startTime + dur + 0.03);
     }
 
-    function playBgmKick(startTime, vol = 0.34, pitchStart = 135, pitchEnd = 42, dur = 0.17) {
+    function playBgmKick(startTime, vol = 0.44, pitchStart = 148, pitchEnd = 42, dur = 0.17) {
       if (!audioCtx || !bgmBus || state.soundMuted) return;
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.type = "sine";
       osc.frequency.setValueAtTime(pitchStart, startTime);
-      osc.frequency.exponentialRampToValueAtTime(pitchEnd, startTime + dur * 0.75);
+      osc.frequency.exponentialRampToValueAtTime(pitchEnd, startTime + dur * 0.72);
       gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(vol, startTime + 0.006);
+      gain.gain.linearRampToValueAtTime(vol, startTime + 0.004);
       gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
       osc.connect(gain);
       gain.connect(bgmBus);
@@ -3046,83 +3165,155 @@
       osc.stop(startTime + dur + 0.02);
     }
 
-    // Track 1: 🎉 입장 배경음 (118 BPM, C Major, 8마디 = 64 steps @ 8th notes)
-    const WELCOME_CHORDS = [
-      { bass: 130.81, pad: [261.63, 329.63, 392.00, 493.88], mel: [523.25, 0, 659.25, 0, 783.99, 659.25, 523.25, 0] },
-      { bass: 123.47, pad: [246.94, 293.66, 392.00, 493.88], mel: [587.33, 0, 783.99, 0, 659.25, 0, 587.33, 523.25] },
-      { bass: 110.00, pad: [220.00, 261.63, 329.63, 392.00], mel: [523.25, 0, 659.25, 783.99, 880.00, 0, 659.25, 0] },
-      { bass: 87.31,  pad: [220.00, 261.63, 329.63, 349.23], mel: [698.46, 0, 659.25, 0, 587.33, 523.25, 440.00, 523.25] },
-      { bass: 146.83, pad: [261.63, 293.66, 349.23, 440.00], mel: [587.33, 0, 698.46, 0, 880.00, 783.99, 698.46, 0] },
-      { bass: 98.00,  pad: [246.94, 293.66, 349.23, 392.00], mel: [783.99, 0, 698.46, 0, 659.25, 0, 587.33, 0] },
-      { bass: 164.81, pad: [246.94, 293.66, 329.63, 392.00], mel: [659.25, 0, 783.99, 0, 987.77, 880.00, 783.99, 0] },
-      { bass: 98.00,  pad: [246.94, 293.66, 349.23, 392.00], mel: [783.99, 880.00, 987.77, 0, 1046.50, 987.77, 783.99, 587.33] }
+    // "짝!!" — 경쾌한 스네어 + 멀티 핸드클랩 레이어
+    function playBgmClapSnare(startTime, vol = 0.28) {
+      if (!audioCtx || !bgmBus || state.soundMuted) return;
+      // 스네어 펀치 바디
+      const osc = audioCtx.createOscillator();
+      const g = audioCtx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(220, startTime);
+      osc.frequency.exponentialRampToValueAtTime(125, startTime + 0.07);
+      g.gain.setValueAtTime(0.0001, startTime);
+      g.gain.linearRampToValueAtTime(vol * 0.65, startTime + 0.003);
+      g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.09);
+      osc.connect(g);
+      g.connect(bgmBus);
+      osc.start(startTime);
+      osc.stop(startTime + 0.11);
+
+      // 다중 손뼉(핸드클랩) + 스네어 와이어 소리
+      noiseHitToBus(bgmBus, startTime, 0.032, "bandpass", 1450, 1.3, vol * 0.78);
+      noiseHitToBus(bgmBus, startTime + 0.011, 0.038, "bandpass", 1850, 1.4, vol * 0.72);
+      noiseHitToBus(bgmBus, startTime + 0.020, 0.11, "bandpass", 1600, 1.1, vol * 0.85);
+    }
+
+    // =========================================================================
+    // Track 1: 🎉 신나는 입장 배경음 (128 BPM, C Major, "쿵-쿵-짝!" 파티 비트)
+    // 16분음표 16스텝 × 8마디 = 128스텝 루프
+    // 드럼 패턴: [0:쿵, 2:쿵, 4:짝!, 8:쿵, 10:쿵, 12:짝!]
+    // =========================================================================
+    const WELCOME_BARS = [
+      // C -> G -> Am -> F -> C -> G -> F -> G (신나는 페스티벌 팝 코드 진행)
+      { bass: 130.81, stab: [261.63, 329.63, 392.00], mel: [523.25,0,659.25,0, 783.99,0,659.25,0, 1046.50,0,783.99,659.25, 783.99,0,0,0] },
+      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [783.99,0,659.25,0, 587.33,0,783.99,0, 880.00,0,783.99,587.33, 659.25,0,0,0] },
+      { bass: 110.00, stab: [220.00, 261.63, 329.63], mel: [523.25,0,659.25,0, 880.00,0,783.99,0, 659.25,0,523.25,659.25, 783.99,0,0,0] },
+      { bass: 87.31,  stab: [220.00, 261.63, 349.23], mel: [698.46,0,659.25,0, 587.33,0,523.25,0, 587.33,0,659.25,0, 783.99,0,0,0] },
+      { bass: 130.81, stab: [261.63, 329.63, 392.00], mel: [1046.50,0,880.00,0, 783.99,0,659.25,0, 783.99,0,1046.50,0, 1174.66,0,1046.50,0] },
+      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [987.77,0,880.00,0, 783.99,0,587.33,0, 783.99,0,880.00,0, 987.77,0,0,0] },
+      { bass: 87.31,  stab: [220.00, 261.63, 349.23], mel: [880.00,0,783.99,0, 698.46,0,659.25,0, 587.33,0,659.25,698.46, 880.00,0,0,0] },
+      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [783.99,0,880.00,0, 987.77,0,1046.50,0, 1174.66,0,1046.50,987.77, 783.99,0,0,0] }
     ];
 
     function scheduleWelcomeStep(stepIdx, t, stepDur) {
-      const bar = Math.floor(stepIdx / 8) % WELCOME_CHORDS.length;
-      const pos = stepIdx % 8;
-      const ch = WELCOME_CHORDS[bar];
+      const bar = Math.floor(stepIdx / 16) % WELCOME_BARS.length;
+      const pos = stepIdx % 16;
+      const ch = WELCOME_BARS[bar];
 
-      if (pos === 0) {
-        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 8.1, "triangle", 0.055, 0.14, 1500));
+      // 1. 핵심 "쿵-쿵-짝! 쿵-쿵-짝!" 파티 드럼 비트
+      if (pos === 0 || pos === 8) {
+        playBgmKick(t, 0.50, 152, 44, 0.17); // 첫 번째 "쿵!"
+      } else if (pos === 2 || pos === 10) {
+        playBgmKick(t, 0.43, 140, 44, 0.15); // 두 번째 "쿵!"
+      } else if (pos === 4 || pos === 12) {
+        playBgmClapSnare(t, 0.30);           // 시원한 "짝!!"
       }
-      if (pos === 0 || pos === 3 || pos === 4 || pos === 6) {
-        const bf = pos === 4 ? ch.bass * 1.5 : ch.bass;
-        playBgmNote(bf, t, stepDur * (pos === 0 ? 1.8 : 0.9), "triangle", 0.22, 0.01, 520);
+
+      // 4마디·8마디 끝 신나는 필인 (두둥-짝!)
+      if ((bar === 3 || bar === 7) && (pos === 14 || pos === 15)) {
+        if (pos === 14) playBgmKick(t, 0.36, 165, 58, 0.11);
+        if (pos === 15) playBgmClapSnare(t, 0.28);
       }
+
+      // 경쾌한 8분 하이햇 / 셰이커
+      if (pos % 2 === 0) {
+        const isOpen = (pos === 6 || pos === 14);
+        noiseHitToBus(bgmBus, t, isOpen ? 0.085 : 0.032, "highpass", 6800, 0.9, isOpen ? 0.075 : 0.042);
+      }
+
+      // 2. 통통 튀는 옥타브 펑크 베이스 ("쿵-쿵-짝" 리듬에 딱 맞게)
+      if (pos === 0 || pos === 2 || pos === 6 || pos === 8 || pos === 10 || pos === 14) {
+        const isOct = (pos === 6 || pos === 14);
+        playBgmNote(isOct ? ch.bass * 2 : ch.bass, t, stepDur * 1.65, "triangle", 0.26, 0.008, 650);
+        playBgmNote(isOct ? ch.bass * 2 : ch.bass, t, stepDur * 1.3, "sawtooth", 0.075, 0.008, 520);
+      }
+
+      // 3. 신나는 브라스/신스 코드 촙 ("짝!"과 엇박에서 팡팡 터지게)
+      if (pos === 4 || pos === 7 || pos === 12 || pos === 15) {
+        const stabDur = (pos === 4 || pos === 12) ? stepDur * 1.8 : stepDur * 0.95;
+        ch.stab.forEach(f => {
+          playBgmNote(f, t, stabDur, "sawtooth", 0.046, 0.008, 2200);
+          playBgmNote(f * 2, t, stabDur * 0.8, "triangle", 0.035, 0.008, 3000);
+        });
+      }
+
+      // 4. 밝고 신나는 리드 멜로디 (경쾌한 팝 신스 + 마림바 느낌)
       const mf = ch.mel[pos];
       if (mf > 0) {
-        playBgmNote(mf, t, stepDur * 1.45, "sine", 0.14, 0.008, 3600);
-        playBgmNote(mf * 2, t, stepDur * 0.65, "triangle", 0.04, 0.006, 4200);
+        playBgmNote(mf, t, stepDur * 2.1, "triangle", 0.145, 0.006, 3600);
+        playBgmNote(mf, t, stepDur * 1.6, "sine", 0.10, 0.006, 4000);
+        playBgmNote(mf * 2, t, stepDur * 0.65, "sine", 0.036, 0.005, 4800);
       }
-      if (pos === 2 || pos === 6) {
-        ch.pad.slice(1, 3).forEach(f => playBgmNote(f * 2, t, stepDur * 0.55, "sine", 0.045, 0.008, 2800));
-      }
-      if (pos === 0 || pos === 4 || (bar % 2 === 1 && pos === 7)) {
-        playBgmKick(t, 0.28, 130, 46, 0.16);
-      }
-      if (pos === 2 || pos === 6) {
-        noiseHitToBus(bgmBus, t, 0.065, "bandpass", 1700, 1.8, 0.11);
-      }
-      noiseHitToBus(bgmBus, t, 0.032, "highpass", 6500, 0.8, pos % 2 === 1 ? 0.055 : 0.032);
     }
 
-    // Track 2: 💓 긴장감 넘치는 배경음악 (124 BPM, D Minor, 4마디 = 64 steps @ 16th notes)
-    const TENSION_CHORDS = [
-      { bass: 73.42, pad: [146.83, 174.61, 220.00], arp: [293.66, 349.23, 440.00, 587.33, 440.00, 349.23] },
-      { bass: 58.27, pad: [116.54, 146.83, 174.61], arp: [233.08, 293.66, 349.23, 466.16, 349.23, 293.66] },
-      { bass: 49.00, pad: [196.00, 233.08, 293.66], arp: [392.00, 466.16, 587.33, 466.16, 392.00, 293.66] },
-      { bass: 55.00, pad: [110.00, 138.59, 164.81, 196.00], arp: [277.18, 329.63, 440.00, 554.37, 440.00, 392.00] }
+    // =========================================================================
+    // Track 2: 💓 초긴장 고속 BGM (148 BPM, E Minor / Phrygian 긴장 진행)
+    // 16분음표 16스텝 × 4마디 = 64스텝 루프
+    // =========================================================================
+    const TENSION_BARS = [
+      // Em -> C -> Am -> B7(b9 긴장감 절정!)
+      { bass: 82.41, pad: [164.81, 196.00, 246.94], arp: [329.63, 392.00, 493.88, 659.25, 493.88, 392.00, 329.63, 349.23] },
+      { bass: 65.41, pad: [130.81, 164.81, 196.00], arp: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 329.63] },
+      { bass: 55.00, pad: [110.00, 130.81, 164.81], arp: [220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 220.00, 246.94] },
+      { bass: 61.74, pad: [123.47, 155.56, 185.00, 261.63], arp: [246.94, 311.13, 369.99, 493.88, 523.25, 493.88, 466.16, 493.88] }
     ];
 
     function scheduleTensionStep(stepIdx, t, stepDur) {
-      const bar = Math.floor(stepIdx / 16) % TENSION_CHORDS.length;
+      const bar = Math.floor(stepIdx / 16) % TENSION_BARS.length;
       const pos = stepIdx % 16;
-      const ch = TENSION_CHORDS[bar];
+      const ch = TENSION_BARS[bar];
+      const barTension = 1 + bar * 0.14; // 마디가 갈수록 점점 더 날카롭고 긴박하게
 
+      // 1. 어둡고 압박감 있는 스트링/신스 드론 패드
       if (pos === 0) {
-        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 16.2, "sawtooth", 0.042, 0.25, 420));
+        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 16.1, "sawtooth", 0.046, 0.12, 460 + bar * 120));
       }
-      if (pos === 0 || pos === 8) {
-        playBgmKick(t, 0.44, 115, 36, 0.20);
+
+      // 2. 빠른 심장박동 + 추격전 킥 드럼 (148 BPM)
+      if (pos === 0 || pos === 4 || pos === 8 || pos === 12) {
+        playBgmKick(t, 0.44, 128, 36, 0.14);
       }
-      if (pos === 2 || pos === 10) {
-        playBgmKick(t, 0.28, 98, 34, 0.16);
+      if (pos === 10 || (bar === 3 && (pos === 6 || pos === 14))) {
+        playBgmKick(t, 0.30, 112, 34, 0.11);
       }
+
+      // 3. 숨 가쁘게 몰아치는 16분음표 펄스 베이스 오스티나토
+      const bassAccent = (pos % 4 === 0) ? 0.18 : (pos % 2 === 0 ? 0.13 : 0.085);
+      const bassFreq = (pos % 4 === 3) ? ch.bass * 2 : ch.bass * 2;
+      const cutoff = 420 + (pos * 34) + (bar * 140);
+      playBgmNote(bassFreq, t, stepDur * 0.88, "sawtooth", bassAccent, 0.004, cutoff);
+
+      // 4. 날카롭게 조여오는 스타카토 아르페지오 신스
       if (pos % 2 === 0) {
-        const bf = (pos === 14 && bar === 3) ? ch.bass * 1.122 : ch.bass;
-        playBgmNote(bf * 2, t, stepDur * 1.5, "sawtooth", 0.13, 0.008, 380 + (pos * 18));
-        const ai = (pos / 2) % ch.arp.length;
-        const af = ch.arp[ai];
-        playBgmNote(af, t, stepDur * 1.6, "triangle", 0.088, 0.006, 2200);
-        playBgmNote(af * 2, t, stepDur * 0.7, "sine", 0.032, 0.005, 3400);
+        const af = ch.arp[(pos / 2) % ch.arp.length];
+        playBgmNote(af, t, stepDur * 1.15, "triangle", 0.095 * barTension, 0.004, 2600);
+        playBgmNote(af * 2, t, stepDur * 0.55, "square", 0.028 * barTension, 0.004, 3400);
       }
-      if (pos % 4 === 0 || pos % 4 === 2) {
-        const isAccent = (pos % 4 === 0);
-        noiseHitToBus(bgmBus, t, 0.034, "bandpass", isAccent ? 2350 : 1650, 4.0, isAccent ? 0.12 : 0.075);
+
+      // 5. 초조함을 유발하는 빠른 시계 틱톡 + 16분 하이햇
+      if (pos % 2 === 0) {
+        const isStrong = (pos % 4 === 0);
+        noiseHitToBus(bgmBus, t, 0.028, "bandpass", isStrong ? 2800 : 1900, 4.2, isStrong ? 0.13 : 0.075);
+      } else {
+        noiseHitToBus(bgmBus, t, 0.022, "highpass", 6200, 1.0, 0.048);
+      }
+
+      // 6. 매 마디 4박자 스네어 림 + 마지막 마디 긴박한 스네어 빌드업!
+      if (pos === 4 || pos === 12) {
+        noiseHitToBus(bgmBus, t, 0.055, "bandpass", 1350, 1.8, 0.16);
       }
       if (bar === 3 && pos >= 12) {
-        noiseHitToBus(bgmBus, t, 0.03, "highpass", 5200, 1.0, 0.085);
+        noiseHitToBus(bgmBus, t, 0.045, "bandpass", 1600 + (pos - 12) * 350, 1.5, 0.15 + (pos - 12) * 0.04);
       }
     }
 
@@ -3167,16 +3358,17 @@
       const now = ctx.currentTime;
       bgmBus.gain.cancelScheduledValues(now);
       bgmBus.gain.setValueAtTime(0.0001, now);
-      bgmBus.gain.linearRampToValueAtTime(getBgmBusTargetGain(), now + 0.28);
+      bgmBus.gain.linearRampToValueAtTime(getBgmBusTargetGain(), now + 0.25);
 
       const stepDur = track === "welcome"
-        ? (60 / 118) / 2
-        : (60 / 124) / 4;
+        ? (60 / 128) / 4   // 128 BPM 16분음표 (~0.117s)
+        : (60 / 148) / 4;  // 148 BPM 16분음표 (~0.101s)
+      const loopSteps = track === "welcome" ? 128 : 64;
 
       const tick = () => {
         if (myGen !== bgmGen || !audioCtx || activeBgmTrack !== track) return;
         if (audioCtx.state !== "running") return;
-        const scheduleAhead = 0.24;
+        const scheduleAhead = 0.22;
         if (bgmNextTime < audioCtx.currentTime - 0.1) {
           bgmNextTime = audioCtx.currentTime + 0.05;
         }
@@ -3184,17 +3376,18 @@
           if (track === "welcome") scheduleWelcomeStep(bgmStep, bgmNextTime, stepDur);
           else scheduleTensionStep(bgmStep, bgmNextTime, stepDur);
           bgmNextTime += stepDur;
-          bgmStep = (bgmStep + 1) % 64;
+          bgmStep = (bgmStep + 1) % loopSteps;
         }
       };
 
       tick();
-      bgmTimerId = setInterval(tick, 70);
+      bgmTimerId = setInterval(tick, 55);
       updateAudioUnlockPill();
     }
 
     function syncBgmPlayback() {
       applyBusVolumes(0.1);
+      if (state.soundMuted) stopLongSfx();
       const desired = (!state.soundMuted && canPlayLocalAudio()) ? (state.bgmMode || "off") : "off";
       if (desired === "off") {
         if (activeBgmTrack !== "off" || bgmTimerId) stopBgmEngine(0.2);
@@ -3242,6 +3435,11 @@
         return;
       }
       saveAndBroadcast({ kind: "SFX", name });
+    }
+
+    function adminStopSfx() {
+      stopLongSfx();
+      saveAndBroadcast({ kind: "SFX_STOP" });
     }
 
     function setBgmMode(mode) {
@@ -5443,6 +5641,7 @@
       state.optionNumBoards = {};
       state.bgmMode = "off";
       stopBgmEngine(0.2);
+      stopLongSfx();
       state.buzzer = { locked: false, winner: null };
       state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
       state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
