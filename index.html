@@ -145,6 +145,41 @@
     html.dark .text-sky-900 {
       color: #7DD3FC !important;
     }
+    html.dark .bg-emerald-50 {
+      background-color: rgba(16, 185, 129, 0.16) !important;
+    }
+    html.dark .text-emerald-700 {
+      color: #6EE7B7 !important;
+    }
+    html.dark .bg-indigo-50 {
+      background-color: rgba(99, 102, 241, 0.18) !important;
+    }
+    html.dark .text-indigo-700 {
+      color: #A5B4FC !important;
+    }
+    html.dark .bg-rose-50 {
+      background-color: rgba(244, 63, 94, 0.16) !important;
+    }
+    html.dark .text-rose-500,
+    html.dark .text-rose-600 {
+      color: #FDA4AF !important;
+    }
+    html.dark .bg-violet-50 {
+      background-color: rgba(139, 92, 246, 0.18) !important;
+    }
+    html.dark .text-violet-700 {
+      color: #C4B5FD !important;
+    }
+    html.dark .bg-amber-50 {
+      background-color: rgba(245, 158, 11, 0.16) !important;
+    }
+    html.dark .text-amber-700,
+    html.dark .text-amber-800 {
+      color: #FCD34D !important;
+    }
+    html.dark .border-amber-200 {
+      border-color: rgba(245, 158, 11, 0.35) !important;
+    }
     html.dark .shadow-soft,
     html.dark .shadow-card,
     html.dark .shadow-nav {
@@ -510,7 +545,67 @@
           <div id="events-list" class="space-y-3"></div>
         </section>
 
-        <!-- TAB 5: 내 정보 -->
+        <!-- TAB 5: 커뮤니티 -->
+        <section id="tab-community" class="tab-pane space-y-3.5">
+          <div class="px-0.5 flex items-end justify-between gap-2">
+            <div>
+              <p class="text-[11px] font-extrabold text-tov-dark tracking-wider uppercase">TOV LOUNGE</p>
+              <h2 class="text-lg font-extrabold text-ink-primary leading-tight">커뮤니티</h2>
+            </div>
+            <button type="button" id="comm-header-write-btn" onclick="openCommunityWriteModal()"
+              class="inline-flex items-center gap-1.5 bg-tov hover:bg-tov-dark text-white text-xs font-extrabold px-3.5 py-2 rounded-full shadow-sm active:scale-95 transition">
+              <span>✏️</span><span>글쓰기</span>
+            </button>
+          </div>
+
+          <div id="community-banner-card" class="bg-gradient-to-r from-[#3D8E96] via-[#5BAFB8] to-[#84CCD3] text-white rounded-2xl px-4 py-3 shadow-card flex items-center justify-between gap-2.5">
+            <div class="min-w-0">
+              <p id="community-banner-text" class="text-xs font-bold leading-snug">TOV YOUTH의 일상, 사진, 기도제목을 편하게 나눠요!</p>
+              <p id="community-admin-hidden-note" class="hidden text-[10.5px] font-extrabold bg-black/25 inline-block px-2 py-0.5 rounded-full mt-1">관리자 확인용 · 현재 회원 숨김 상태</p>
+            </div>
+            <span class="text-xl shrink-0">💬</span>
+          </div>
+
+          <!-- 검색 -->
+          <div class="relative">
+            <svg class="w-4 h-4 text-ink-muted absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+            <input id="community-search-input" type="text" oninput="handleCommunitySearch(this.value)"
+              placeholder="게시글 내용, 작성자, 카테고리 검색"
+              class="w-full bg-white border border-cream-border rounded-2xl pl-10 pr-9 py-2.5 text-xs font-medium text-ink-primary placeholder:text-ink-muted shadow-card focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 transition" />
+            <button id="community-search-clear" type="button" onclick="clearCommunitySearch()"
+              class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-cream text-ink-secondary hover:text-ink-primary text-xs font-bold flex items-center justify-center">✕</button>
+          </div>
+
+          <!-- 카테고리 필터 -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" onclick="filterCommunityCategory('전체', this)" class="comm-filter-btn bg-tov text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm transition shrink-0">전체</button>
+            <button type="button" onclick="filterCommunityCategory('일상·나눔', this)" class="comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0">일상·나눔</button>
+            <button type="button" onclick="filterCommunityCategory('사진첩', this)" class="comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0">📷 사진첩</button>
+            <button type="button" onclick="filterCommunityCategory('기도요청', this)" class="comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0">🙏 기도요청</button>
+            <button type="button" onclick="filterCommunityCategory('목장소식', this)" class="comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0">🌿 목장소식</button>
+            <button type="button" onclick="filterCommunityCategory('질문·자유', this)" class="comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0">질문·자유</button>
+          </div>
+
+          <div class="flex items-center justify-between px-0.5">
+            <span id="community-count-label" class="text-[11px] font-bold text-ink-muted">불러오는 중...</span>
+            <button type="button" onclick="refreshCommunityFeed()" class="text-[11px] font-bold text-tov-deep hover:underline active:opacity-70">↻ 새로고침</button>
+          </div>
+
+          <!-- 피드 목록 -->
+          <div id="community-feed-list" class="space-y-3"></div>
+
+          <!-- 더 보기 -->
+          <div id="community-load-more-wrap" class="hidden pt-1">
+            <button type="button" id="community-load-more-btn" onclick="loadMoreCommunityPosts()"
+              class="w-full bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-xs font-bold py-3 rounded-2xl shadow-card active:scale-[0.99] transition">
+              이전 글 더 보기
+            </button>
+          </div>
+        </section>
+
+        <!-- TAB 6: 내 정보 -->
         <section id="tab-profile" class="tab-pane space-y-4">
           <div class="bg-white border border-cream-border rounded-3xl p-5 shadow-card flex items-center gap-4">
             <div class="w-16 h-16 rounded-2xl bg-tov-tint border border-tov/30 flex items-center justify-center text-tov-deep shrink-0">
@@ -605,38 +700,51 @@
         </section>
       </main>
 
+      <!-- 커뮤니티 글쓰기 플로팅 버튼 -->
+      <button type="button" id="community-fab" onclick="openCommunityWriteModal()"
+        aria-label="새 글 작성"
+        class="hidden fixed md:absolute bottom-24 right-4 z-30 w-[52px] h-[52px] rounded-full bg-tov hover:bg-tov-dark text-white shadow-lg flex items-center justify-center active:scale-95 transition">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 7.125L18 8.625" /></svg>
+      </button>
+
       <!-- Bottom Navigation -->
-      <nav class="fixed md:absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-cream-border px-2 pt-2 pb-4 z-40 shadow-nav">
-        <div class="grid grid-cols-5 gap-1">
-          <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-            <div class="nav-pill px-3.5 py-1 rounded-full transition-colors bg-tov-tint text-tov-deep">
+      <nav class="fixed md:absolute bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white/95 backdrop-blur-md border-t border-cream-border px-1.5 pt-2 pb-4 z-40 shadow-nav">
+        <div id="bottom-nav-grid" class="grid grid-cols-6 gap-0.5">
+          <button onclick="switchTab('home')" data-tab="home" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors bg-tov-tint text-tov-deep">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 12l8.954-8.955c.44-.439 1.152-.439 1.591 0L21.75 12M4.5 9.75v10.125c0 .621.504 1.125 1.125 1.125H9.75v-4.875c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125V21h4.125c.621 0 1.125-.504 1.125-1.125V9.75M8.25 21h8.25" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-bold text-tov-deep">홈</span>
+            <span class="nav-label text-[10px] mt-1 font-bold text-tov-deep whitespace-nowrap">홈</span>
           </button>
-          <button onclick="switchTab('bulletin')" data-tab="bulletin" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-            <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+          <button onclick="switchTab('bulletin')" data-tab="bulletin" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors text-ink-muted">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">주보</span>
+            <span class="nav-label text-[10px] mt-1 font-medium text-ink-muted whitespace-nowrap">주보</span>
           </button>
-          <button onclick="switchTab('notices')" data-tab="notices" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-            <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+          <button onclick="switchTab('notices')" data-tab="notices" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors text-ink-muted">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.34 15.84c-.688-.06-1.386-.09-2.09-.09H7.5a4.5 4.5 0 110-9h.75c.704 0 1.402-.03 2.09-.09m0 9.18c.253.962.584 1.892.985 2.783.247.55.06 1.21-.463 1.511l-.657.38c-.551.318-1.26.117-1.527-.461a20.845 20.845 0 01-1.44-4.282m3.102.069a18.03 18.03 0 01-.59-4.59c0-1.586.205-3.124.59-4.59m0 9.18a23.848 23.848 0 018.835 2.535M10.34 6.66a23.847 23.847 0 008.835-2.535m0 0A23.74 23.74 0 0018.795 3m.38 1.125a23.91 23.91 0 011.014 5.395m-1.014 8.855c-.118.38-.245.754-.38 1.125m.38-1.125a23.91 23.91 0 001.014-5.395m0-3.46c.495.413.811 1.035.811 1.73 0 .695-.316 1.317-.811 1.73m0-3.46a24.347 24.347 0 010 3.46" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">광고</span>
+            <span class="nav-label text-[10px] mt-1 font-medium text-ink-muted whitespace-nowrap">광고</span>
           </button>
-          <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-            <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+          <button onclick="switchTab('events')" data-tab="events" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors text-ink-muted">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">행사</span>
+            <span class="nav-label text-[10px] mt-1 font-medium text-ink-muted whitespace-nowrap">행사</span>
           </button>
-          <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition">
-            <div class="nav-pill px-3.5 py-1 rounded-full transition-colors text-ink-muted">
+          <button onclick="switchTab('community')" data-tab="community" id="nav-btn-community" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors text-ink-muted">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20.25 8.511c.884.284 1.5 1.128 1.5 2.097v4.286c0 1.136-.847 2.1-1.98 2.193-.34.027-.68.052-1.02.072v3.091l-3-3c-1.354 0-2.694-.055-4.02-.163a2.115 2.115 0 01-.825-.242m9.345-8.334a2.126 2.126 0 00-.476-.095 48.64 48.64 0 00-8.048 0c-1.131.094-1.976 1.057-1.976 2.192v4.286c0 .837.46 1.58 1.155 1.951m9.345-8.334V6.637c0-1.621-1.152-3.026-2.76-3.235A48.455 48.455 0 0011.25 3c-2.115 0-4.198.137-6.24.402-1.608.209-2.76 1.614-2.76 3.235v6.226c0 1.621 1.152 3.026 2.76 3.235.577.075 1.157.14 1.74.194V21l4.155-4.155" /></svg>
+            </div>
+            <span class="nav-label text-[10px] mt-1 font-medium text-ink-muted whitespace-nowrap">커뮤니티</span>
+          </button>
+          <button onclick="switchTab('profile')" data-tab="profile" class="nav-btn flex flex-col items-center justify-center py-1 rounded-2xl transition min-w-0">
+            <div class="nav-pill px-2.5 py-1 rounded-full transition-colors text-ink-muted">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" /></svg>
             </div>
-            <span class="nav-label text-[10.5px] mt-1 font-medium text-ink-muted">내 정보</span>
+            <span class="nav-label text-[10px] mt-1 font-medium text-ink-muted whitespace-nowrap">내 정보</span>
           </button>
         </div>
       </nav>
@@ -787,11 +895,116 @@
       </div>
     </div>
 
+    <!-- 커뮤니티 글쓰기 / 수정 모달 -->
+    <div id="community-write-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end md:items-center justify-center p-2.5 md:p-4">
+      <div class="bg-white w-full max-w-[404px] max-h-[90vh] overflow-y-auto no-scrollbar rounded-3xl p-5 shadow-2xl border border-cream-border space-y-3.5">
+        <div class="flex items-center justify-between">
+          <h3 id="cw-modal-title" class="text-base font-extrabold text-ink-primary">✏️ 새 글 작성</h3>
+          <button type="button" onclick="closeCommunityWriteModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary flex items-center justify-center">✕</button>
+        </div>
+
+        <form onsubmit="handleSubmitCommunityPost(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-ink-secondary mb-1.5">카테고리</label>
+            <div id="cw-cat-group" class="flex flex-wrap gap-1.5">
+              <button type="button" data-cat="일상·나눔" onclick="selectWriteCategory('일상·나눔')" class="cw-cat-btn bg-tov text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition">일상·나눔</button>
+              <button type="button" data-cat="사진첩" onclick="selectWriteCategory('사진첩')" class="cw-cat-btn bg-cream-light text-ink-secondary border border-cream-border text-[11px] font-semibold px-3 py-1.5 rounded-full transition">📷 사진첩</button>
+              <button type="button" data-cat="기도요청" onclick="selectWriteCategory('기도요청')" class="cw-cat-btn bg-cream-light text-ink-secondary border border-cream-border text-[11px] font-semibold px-3 py-1.5 rounded-full transition">🙏 기도요청</button>
+              <button type="button" data-cat="목장소식" onclick="selectWriteCategory('목장소식')" class="cw-cat-btn bg-cream-light text-ink-secondary border border-cream-border text-[11px] font-semibold px-3 py-1.5 rounded-full transition">🌿 목장소식</button>
+              <button type="button" data-cat="질문·자유" onclick="selectWriteCategory('질문·자유')" class="cw-cat-btn bg-cream-light text-ink-secondary border border-cream-border text-[11px] font-semibold px-3 py-1.5 rounded-full transition">질문·자유</button>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <label for="cw-content" class="text-[11px] font-bold text-ink-secondary">내용</label>
+              <span id="cw-char-count" class="text-[10.5px] font-semibold text-ink-muted">0 / 2000</span>
+            </div>
+            <textarea id="cw-content" rows="5" maxlength="2000"
+              oninput="updateCommunityCharCount(this.value)"
+              placeholder="나누고 싶은 이야기나 오늘의 은혜, 기도제목을 적어보세요!"
+              class="w-full bg-cream-light border border-cream-border rounded-2xl p-3 text-[13px] text-ink-primary placeholder:text-ink-muted leading-relaxed focus:outline-none focus:border-tov focus:ring-2 focus:ring-tov/20 resize-none"></textarea>
+          </div>
+
+          <!-- 사진 첨부 영역 -->
+          <div id="cw-photo-section" class="space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-1.5 bg-tov-tint hover:bg-tov/25 text-tov-deep text-xs font-extrabold px-3.5 py-2 rounded-xl border border-tov/30 cursor-pointer active:scale-95 transition">
+                <span>📷 사진 추가</span>
+                <input id="cw-photo-input" type="file" accept="image/*" multiple class="hidden" onchange="handleCommunityPhotoSelect(event)" />
+              </label>
+              <span id="cw-photo-meta" class="text-[10.5px] font-bold text-ink-muted">0 / 4장</span>
+            </div>
+            <p id="cw-photo-status" class="hidden text-[11px] font-semibold text-tov-deep"></p>
+            <div id="cw-photo-preview" class="hidden grid grid-cols-4 gap-2"></div>
+          </div>
+
+          <!-- 옵션 체크박스 -->
+          <div class="bg-cream-light border border-cream-border rounded-2xl px-3.5 py-2.5 space-y-2">
+            <label id="cw-anon-wrap" class="flex items-center justify-between gap-2 cursor-pointer select-none">
+              <span class="text-xs font-bold text-ink-primary">🙈 익명으로 올리기 <span class="text-[10px] font-medium text-ink-muted">(관리자는 식별 가능)</span></span>
+              <input id="cw-anonymous-chk" type="checkbox" class="w-4 h-4 accent-tov-deep" />
+            </label>
+            <label id="cw-pin-wrap" class="hidden flex items-center justify-between gap-2 pt-2 border-t border-cream-border/70 cursor-pointer select-none">
+              <span class="text-xs font-bold text-tov-deep">📌 상단에 고정 (관리자 전용)</span>
+              <input id="cw-pinned-chk" type="checkbox" class="w-4 h-4 accent-tov-deep" />
+            </label>
+          </div>
+
+          <p id="cw-error" class="hidden text-[11.5px] font-semibold text-red-500 bg-red-50 border border-red-100 rounded-xl px-3 py-2"></p>
+
+          <div class="flex gap-2 pt-1">
+            <button id="cw-submit-btn" type="submit" class="flex-1 bg-tov hover:bg-tov-dark text-white text-sm font-extrabold py-3 rounded-2xl shadow-sm active:scale-[0.98] transition">게시하기</button>
+            <button type="button" onclick="closeCommunityWriteModal()" class="px-4 bg-cream text-ink-secondary text-xs font-bold py-3 rounded-2xl">취소</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 커뮤니티 댓글 바텀 시트 -->
+    <div id="community-comments-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end justify-center">
+      <div class="bg-white w-full max-w-[430px] h-[78vh] md:h-[680px] rounded-t-3xl shadow-2xl border-t border-cream-border flex flex-col overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-cream-border flex items-center justify-between shrink-0">
+          <h3 id="cc-modal-title" class="text-sm font-extrabold text-ink-primary">💬 댓글</h3>
+          <button type="button" onclick="closeCommunityComments()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary flex items-center justify-center">✕</button>
+        </div>
+
+        <div id="cc-post-preview" class="px-4 py-2.5 bg-cream-light border-b border-cream-border text-xs text-ink-secondary shrink-0 truncate"></div>
+
+        <div id="cc-comments-list" class="flex-1 overflow-y-auto no-scrollbar p-4 space-y-2.5"></div>
+
+        <form onsubmit="handleSubmitCommunityComment(event)" class="p-3 bg-white border-t border-cream-border space-y-2 shrink-0">
+          <label id="cc-anon-wrap" class="inline-flex items-center gap-1.5 text-[11px] font-bold text-ink-secondary cursor-pointer select-none px-1">
+            <input id="cc-anonymous-chk" type="checkbox" class="w-3.5 h-3.5 accent-tov-deep" />
+            <span>익명으로 댓글 달기</span>
+          </label>
+          <div class="flex items-center gap-2">
+            <input id="cc-input" type="text" maxlength="500" placeholder="따뜻한 댓글을 남겨보세요..."
+              class="flex-1 bg-cream-light border border-cream-border rounded-full px-4 py-2.5 text-xs font-medium text-ink-primary placeholder:text-ink-muted focus:outline-none focus:border-tov" />
+            <button id="cc-send-btn" type="submit" class="shrink-0 bg-tov hover:bg-tov-dark text-white text-xs font-extrabold px-4 py-2.5 rounded-full active:scale-95 transition">등록</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- 커뮤니티 사진 전체화면 라이트박스 -->
+    <div id="community-lightbox" class="hidden fixed inset-0 z-[70] bg-black/95 flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 text-white shrink-0">
+        <span id="clb-counter" class="text-xs font-extrabold bg-white/15 px-3 py-1 rounded-full">1 / 1</span>
+        <button type="button" onclick="closeCommunityLightbox()" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white text-lg font-bold flex items-center justify-center">✕</button>
+      </div>
+      <div id="clb-stage" class="flex-1 min-h-0 relative flex items-center justify-center p-2" onclick="if (event.target === this) closeCommunityLightbox()">
+        <button type="button" id="clb-prev" onclick="moveCommunityLightbox(-1)" class="absolute left-3 z-10 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white text-xl font-bold flex items-center justify-center">‹</button>
+        <img id="clb-img" src="" alt="첨부 사진 확대 보기" class="max-w-full max-h-full object-contain rounded-lg select-none" />
+        <button type="button" id="clb-next" onclick="moveCommunityLightbox(1)" class="absolute right-3 z-10 w-10 h-10 rounded-full bg-black/55 hover:bg-black/80 text-white text-xl font-bold flex items-center justify-center">›</button>
+      </div>
+    </div>
+
     <div id="toast" class="pointer-events-none opacity-0 translate-y-3 transition-all duration-300 fixed md:absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-ink-primary/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">알림 메시지</div>
   </div>
 
   <script>
-    const DEFAULT_APP_DATA = {"home": {"showBanner": true, "bannerText": "알림 켜면 예배·모임 1시간 전에 알려드려요", "sectionMonthLabel": "2027년 1월", "heroEvent": {"badge": "D-24 · 신청 중", "tag": "대표 행사", "title": "2027 TOV 동계 수련회", "datePlace": "01/22 (금) ~ 01/24 (일) · 가평 힐링 수양관", "summary": "회비 5만원 (선착순 얼리버드 4만원) · 함께 예배하고 쉬어가는 2박 3일", "naverMapUrl": "", "kakaoMapUrl": "", "modalFee": "50,000원 (1/10까지 얼리버드 40,000원)", "modalMeetup": "1/22(금) 오후 6:30 교회 1층 로비", "modalItems": "성경책, 세면도구, 편한 옷, 개인 텀블러"}}, "bulletin": {"weekTitle": "제4호 · 2026.12.27 (12월 넷째 주)", "shortLabel": "제4호 (12.27)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "고동현 청년", "highlight": false}, {"title": "성경봉독", "detail": "디모데후서 1:3-7", "leader": "최준호 청년", "highlight": false}, {"title": "말씀증거", "detail": "아직 뜯지 않은 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "송다운 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2027년 1월", "weeks": ["1주", "2주", "3주", "4주", "5주"], "prayer": ["김종웅", "송예지", "이유경", "김예빈", "조현석"], "scripture": ["송다운", "김미현", "장수종", "최준호", "고현정"], "offering": ["박주늬", "안효근", "김동석", "최승주", "전지영"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 고동현", "missionDomestic": "이요셉, 김규희", "missionOverseas": "이요셉, 김규희", "sunday": "장건희, 송예지, 김예빈, 고현정, 송다운, 이요셉, 이건영, 김종웅, 김규희, 김미현, 김모세"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송예지 · 김미현"}, {"role": "새가족부", "names": "박주늬 · 최승주"}]}}, "bulletinArchives": [{"weekTitle": "제1호 · 2026.12.06 (12월 첫째 주)", "shortLabel": "제1호 (12.06)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "김예빈 청년", "highlight": false}, {"title": "성경봉독", "detail": "역대상 29:10-17", "leader": "박다융 청년", "highlight": false}, {"title": "말씀증거", "detail": "주고도 받은 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "최승주 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "송예지", "account": "7942-11-25242", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희", "missionDomestic": "이요셉, 김규희", "missionOverseas": "이요셉, 송예지, 김규희", "sunday": "김모세, 이요셉, 장건희, 김예빈, 송예지, 고현정, 서은지, 김미현, 박다융, 한지용, 김동석, 김규희, 이건영"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "예배 후 월례회 및 생일파티가 있습니다.", "sub": ""}, {"title": "11월 29일(주일) ~ 12월 20일(주일) 대강절입니다.", "sub": ""}, {"title": "12월 20일(주일) 11시 예배 후 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다."}, {"title": "12월 20일(주일) 사랑의 핫팩나눔 행사가 있습니다.", "sub": ""}, {"title": "12월 성탄 전야제, 예수님이 이 땅에 오신 기쁜 날을 함께 누리고 기뻐합시다", "sub": "일시 : 12월 25일 금요일 오후 11시"}, {"title": "12월 31일(수) 10시 30분부터 송구영신예배가 있습니다.", "sub": ""}, {"title": "다음주 예배위원", "sub": "대표기도 : 이유경 · 성경봉독 : 안효근 · 헌금위원 : 이원빈"}]}, {"weekTitle": "제2호 · 2026.12.13 (12월 둘째 주)", "shortLabel": "제2호 (12.13)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "이유경 청년", "highlight": false}, {"title": "성경봉독", "detail": "출애굽기 3:10-12", "leader": "안효근 청년", "highlight": false}, {"title": "말씀증거", "detail": "부담인 줄 알았던 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "이원빈 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 김미현, 송예지", "missionDomestic": "김예빈, 이요셉, 송다운", "missionOverseas": "김예빈, 이요셉, 송다운, 김미현, 김규희", "sunday": "송다운, 고현정, 장건희, 김모세, 송예지, 이요셉, 김예빈, 조현석, 이건영, 박다융, 서은지, 김미현, 김규희, 김동석, 고동현"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "계좌 : 3333-39-1678798 카카오뱅크(김종웅)"}, {"title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": ""}, {"title": "12월 20일(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": ""}, {"title": "12월 20일(주일) 10시 40분 대예배 후 본당 2층에서 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다."}, {"title": "12월 25일(금) 성탄 축하예배가 있습니다.", "sub": "일시 및 장소 : 오전 10시 40분, 2층 본당"}, {"title": "12월 25일(금) 성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": ""}, {"title": "12월 31일(수) 오후 10시 30분부터 송구영신예배가 있습니다.", "sub": ""}, {"title": "교회 재산 관련 동의서 작성이 있습니다.", "sub": ""}, {"title": "다음주 예배위원", "sub": "대표기도 : 장건희 · 성경봉독 : 이경훈 · 헌금위원 : 서은지"}]}, {"weekTitle": "제3호 · 2026.12.20 (12월 셋째 주)", "shortLabel": "제3호 (12.20)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "장건희 청년", "highlight": false}, {"title": "성경봉독", "detail": "마태복음 1:18-25", "leader": "이경훈 청년", "highlight": false}, {"title": "말씀증거", "detail": "반품하고 싶었던 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "서은지 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 김종웅", "missionDomestic": "이요셉", "missionOverseas": "이요셉, 송예지", "sunday": "송예지, 김모세, 고현정, 김유하, 조현석, 김종웅, 장건희, 이요셉, 김동석, 김규희, 서은지, 김미현, 고동현"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)"}, {"title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": ""}, {"title": "12/27(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": ""}, {"title": "12/25(금) 성탄 축하예배가 있습니다.", "sub": "오전 11:00 2층 본당"}, {"title": "성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": ""}, {"title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": ""}, {"title": "새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/4(월) ~ 1/8(금)"}, {"title": "다음주 예배위원", "sub": "대표기도 : 김유하 · 성경봉독 : 최준호 · 헌금위원 : 고동현"}]}], "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "공지", "title": "2027 TOV청년회 카카오톡 채널이 개설되었습니다.", "sub": "친구 추가 후 카톡 보내주세요!!", "hasCopyAccount": false}, {"category": "일정", "title": "오늘 예배 후 사랑의 핫팩 나눔 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음주 예배 후 신입생 환영회 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "2027 첫 금요모임은 1/8(금)에 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음 월례회 및 생일 파티는 1/10(주일) 예배 후에 예정되어 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "1/4(월) ~ 1/8(금) 새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/8(금) 새벽기도는 청년회가 함께 예배하고 축복기도 받아요!", "hasCopyAccount": false}, {"category": "모집", "title": "2027 성경통독학교를 모집합니다.", "sub": "선착순이니 빠른 신청 바랍니다.", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 김종웅 · 성경봉독 : 송다운 · 헌금위원 : 박주늬", "hasCopyAccount": false}], "events": [{"id": 101, "dday": "12/31", "title": "송구영신예배", "date": "12/31 (수) 오후 10:30", "place": "2층 본당", "showOnHome": false, "homeMonth": "12월", "homeDay": "31"}, {"id": 102, "dday": "1/4~8", "title": "새해 특별새벽기도 & 신년 기도회", "date": "01/04 (월) ~ 01/08 (금)", "place": "1/8(금) 청년회 함께 예배", "showOnHome": true, "homeMonth": "1월", "homeDay": "08"}, {"id": 103, "dday": "1/10", "title": "월례회 및 생일 파티", "date": "01/10 (주일) 예배 후", "place": "청년부실", "showOnHome": true, "homeMonth": "1월", "homeDay": "10"}, {"id": 104, "dday": "D-24", "title": "2027 TOV 동계 수련회", "date": "01/22 (금) ~ 01/24 (일)", "place": "가평 힐링 수양관", "showOnHome": false, "homeMonth": "1월", "homeDay": "22"}], "arTeaser": {"visible": true, "showButton": true, "url": "./game.html", "buttonText": "📷 미션 앱 입장하기", "badge": "PLAY NOW · LIVE", "title": "TOV AR NPC 파티 미션 게임", "description": "카메라 방향 표시를 따라 NPC 조를 찾고, 팀 미션과 세트 아이템으로 우승을 겨뤄보세요!"}, "freshmenGame": {"visible": true, "showButton": true, "url": "./freshmen-game.html", "badge": "WELCOME PARTY · 5×5", "title": "토브 신입생 게임", "description": "5×5 빙고 게임쇼! 빨간 버튼으로 부저·60초 광클·숨겨진 시간 맞추기에 참여해 보세요!"}, "noticeWeekTitle": "제4호 · 2026.12.27 (12월 넷째 주)", "noticeShortLabel": "제4호 (12.27)", "noticeArchives": [{"weekTitle": "제1호 · 2026.12.06 (12월 첫째 주)", "shortLabel": "제1호 (12.06)", "notices": [{"category": "일정", "title": "예배 후 월례회 및 생일파티가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "11월 29일(주일) ~ 12월 20일(주일) 대강절입니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "12월 20일(주일) 11시 예배 후 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다.", "hasCopyAccount": false}, {"category": "일정", "title": "12월 20일(주일) 사랑의 핫팩나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 성탄 전야제, 예수님이 이 땅에 오신 기쁜 날을 함께 누리고 기뻐합시다", "sub": "일시 : 12월 25일 금요일 오후 11시", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 10시 30분부터 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 이유경 · 성경봉독 : 안효근 · 헌금위원 : 이원빈", "hasCopyAccount": false}]}, {"weekTitle": "제2호 · 2026.12.13 (12월 둘째 주)", "shortLabel": "제2호 (12.13)", "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "계좌 : 3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "일정", "title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 20일(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "12월 20일(주일) 10시 40분 대예배 후 본당 2층에서 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다.", "hasCopyAccount": false}, {"category": "일정", "title": "12월 25일(금) 성탄 축하예배가 있습니다.", "sub": "일시 및 장소 : 오전 10시 40분, 2층 본당", "hasCopyAccount": false}, {"category": "공지", "title": "12월 25일(금) 성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "교회 재산 관련 동의서 작성이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 장건희 · 성경봉독 : 이경훈 · 헌금위원 : 서은지", "hasCopyAccount": false}]}, {"weekTitle": "제3호 · 2026.12.20 (12월 셋째 주)", "shortLabel": "제3호 (12.20)", "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "일정", "title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12/27(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12/25(금) 성탄 축하예배가 있습니다.", "sub": "오전 11:00 2층 본당", "hasCopyAccount": false}, {"category": "공지", "title": "성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/4(월) ~ 1/8(금)", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 김유하 · 성경봉독 : 최준호 · 헌금위원 : 고동현", "hasCopyAccount": false}]}]};
+    const DEFAULT_APP_DATA = {"home": {"showBanner": true, "bannerText": "알림 켜면 예배·모임 1시간 전에 알려드려요", "sectionMonthLabel": "2027년 1월", "heroEvent": {"badge": "D-24 · 신청 중", "tag": "대표 행사", "title": "2027 TOV 동계 수련회", "datePlace": "01/22 (금) ~ 01/24 (일) · 가평 힐링 수양관", "summary": "회비 5만원 (선착순 얼리버드 4만원) · 함께 예배하고 쉬어가는 2박 3일", "naverMapUrl": "", "kakaoMapUrl": "", "modalFee": "50,000원 (1/10까지 얼리버드 40,000원)", "modalMeetup": "1/22(금) 오후 6:30 교회 1층 로비", "modalItems": "성경책, 세면도구, 편한 옷, 개인 텀블러"}}, "bulletin": {"weekTitle": "제4호 · 2026.12.27 (12월 넷째 주)", "shortLabel": "제4호 (12.27)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "고동현 청년", "highlight": false}, {"title": "성경봉독", "detail": "디모데후서 1:3-7", "leader": "최준호 청년", "highlight": false}, {"title": "말씀증거", "detail": "아직 뜯지 않은 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "송다운 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2027년 1월", "weeks": ["1주", "2주", "3주", "4주", "5주"], "prayer": ["김종웅", "송예지", "이유경", "김예빈", "조현석"], "scripture": ["송다운", "김미현", "장수종", "최준호", "고현정"], "offering": ["박주늬", "안효근", "김동석", "최승주", "전지영"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 고동현", "missionDomestic": "이요셉, 김규희", "missionOverseas": "이요셉, 김규희", "sunday": "장건희, 송예지, 김예빈, 고현정, 송다운, 이요셉, 이건영, 김종웅, 김규희, 김미현, 김모세"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송예지 · 김미현"}, {"role": "새가족부", "names": "박주늬 · 최승주"}]}}, "bulletinArchives": [{"weekTitle": "제1호 · 2026.12.06 (12월 첫째 주)", "shortLabel": "제1호 (12.06)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "김예빈 청년", "highlight": false}, {"title": "성경봉독", "detail": "역대상 29:10-17", "leader": "박다융 청년", "highlight": false}, {"title": "말씀증거", "detail": "주고도 받은 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "최승주 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "송예지", "account": "7942-11-25242", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희", "missionDomestic": "이요셉, 김규희", "missionOverseas": "이요셉, 송예지, 김규희", "sunday": "김모세, 이요셉, 장건희, 김예빈, 송예지, 고현정, 서은지, 김미현, 박다융, 한지용, 김동석, 김규희, 이건영"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "예배 후 월례회 및 생일파티가 있습니다.", "sub": ""}, {"title": "11월 29일(주일) ~ 12월 20일(주일) 대강절입니다.", "sub": ""}, {"title": "12월 20일(주일) 11시 예배 후 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다."}, {"title": "12월 20일(주일) 사랑의 핫팩나눔 행사가 있습니다.", "sub": ""}, {"title": "12월 성탄 전야제, 예수님이 이 땅에 오신 기쁜 날을 함께 누리고 기뻐합시다", "sub": "일시 : 12월 25일 금요일 오후 11시"}, {"title": "12월 31일(수) 10시 30분부터 송구영신예배가 있습니다.", "sub": ""}, {"title": "다음주 예배위원", "sub": "대표기도 : 이유경 · 성경봉독 : 안효근 · 헌금위원 : 이원빈"}]}, {"weekTitle": "제2호 · 2026.12.13 (12월 둘째 주)", "shortLabel": "제2호 (12.13)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "이유경 청년", "highlight": false}, {"title": "성경봉독", "detail": "출애굽기 3:10-12", "leader": "안효근 청년", "highlight": false}, {"title": "말씀증거", "detail": "부담인 줄 알았던 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "이원빈 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 김미현, 송예지", "missionDomestic": "김예빈, 이요셉, 송다운", "missionOverseas": "김예빈, 이요셉, 송다운, 김미현, 김규희", "sunday": "송다운, 고현정, 장건희, 김모세, 송예지, 이요셉, 김예빈, 조현석, 이건영, 박다융, 서은지, 김미현, 김규희, 김동석, 고동현"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "계좌 : 3333-39-1678798 카카오뱅크(김종웅)"}, {"title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": ""}, {"title": "12월 20일(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": ""}, {"title": "12월 20일(주일) 10시 40분 대예배 후 본당 2층에서 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다."}, {"title": "12월 25일(금) 성탄 축하예배가 있습니다.", "sub": "일시 및 장소 : 오전 10시 40분, 2층 본당"}, {"title": "12월 25일(금) 성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": ""}, {"title": "12월 31일(수) 오후 10시 30분부터 송구영신예배가 있습니다.", "sub": ""}, {"title": "교회 재산 관련 동의서 작성이 있습니다.", "sub": ""}, {"title": "다음주 예배위원", "sub": "대표기도 : 장건희 · 성경봉독 : 이경훈 · 헌금위원 : 서은지"}]}, {"weekTitle": "제3호 · 2026.12.20 (12월 셋째 주)", "shortLabel": "제3호 (12.20)", "worshipStartNote": "* 1시 50분에 모여서 기도회로 예배를 시작해요!", "homeWorshipSub": "주일 오후 1:50 기도회로 시작해요!", "prayers": ["청년들이 삶 속에서 하나님만이 왕 되심을 고백하며 살아가며 기도하길", "삶의 예배로 이어나가질 우리의 삶을 위해 서로 기도하는 공동체 되길", "2027년 세워지는 임원과 리더, 또한 각자의 사역들 가운데에 다른 것보다 얻어지는 은혜에 집중하는 한 해가 되길"], "order": [{"title": "기도회", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "사도신경", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "경배와 찬양", "detail": "", "leader": "위플렉트 워십팀", "highlight": false}, {"title": "대표기도", "detail": "", "leader": "장건희 청년", "highlight": false}, {"title": "성경봉독", "detail": "마태복음 1:18-25", "leader": "이경훈 청년", "highlight": false}, {"title": "말씀증거", "detail": "반품하고 싶었던 선물", "leader": "이요셉 목사님", "highlight": true}, {"title": "결단기도", "detail": "", "leader": "다 같이", "highlight": false}, {"title": "예물드림", "detail": "", "leader": "서은지 청년", "highlight": false}, {"title": "봉헌기도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "축도", "detail": "", "leader": "이요셉 목사님", "highlight": false}, {"title": "광고", "detail": "", "leader": "김종웅 청년", "highlight": false}, {"title": "목장모임", "detail": "", "leader": "다 같이", "highlight": false}], "committee": {"monthLabel": "2026년 12월", "weeks": ["1주", "2주", "3주", "4주"], "prayer": ["김예빈", "이유경", "장건희", "김유하"], "scripture": ["박다융", "안효근", "이경훈", "최준호"], "offering": ["최승주", "이원빈", "서은지", "고동현"]}, "birthdays": {"1": [{"name": "김유하", "date": "01.09"}, {"name": "에리랭", "date": "01.24"}], "2": [{"name": "고은경", "date": "02.03"}, {"name": "최준호", "date": "02.03"}, {"name": "공태희", "date": "02.14"}, {"name": "한지용", "date": "02.17"}], "3": [{"name": "전윤지", "date": "03.18"}, {"name": "김지훈 집사", "date": "03.27"}], "4": [{"name": "김규희", "date": "04.13"}, {"name": "박주늬", "date": "04.14"}, {"name": "서은지", "date": "04.14"}, {"name": "명수호", "date": "04.21"}], "5": [{"name": "라윤진", "date": "05.06"}, {"name": "장건희", "date": "05.13"}, {"name": "사복천", "date": "05.19"}, {"name": "한민준", "date": "05.21"}, {"name": "이건영", "date": "05.22"}], "6": [{"name": "고동현", "date": "06.01"}, {"name": "고현정", "date": "06.09"}, {"name": "김동석", "date": "06.20"}, {"name": "최승주", "date": "06.20"}, {"name": "정승호", "date": "06.21"}, {"name": "이유진", "date": "06.22"}, {"name": "김미현", "date": "06.29"}], "7": [], "8": [{"name": "김동호", "date": "08.15"}, {"name": "김태호", "date": "08.21"}, {"name": "남채리", "date": "08.22"}], "9": [{"name": "조중현", "date": "09.14"}, {"name": "서한나", "date": "09.15"}, {"name": "이원빈", "date": "09.19"}, {"name": "송다운", "date": "09.29"}], "10": [{"name": "장창희", "date": "10.05"}, {"name": "김종웅", "date": "10.19"}, {"name": "이요셉 목사", "date": "10.26"}], "11": [{"name": "한민욱", "date": "11.03"}, {"name": "이유경", "date": "11.05"}, {"name": "김예빈", "date": "11.07"}, {"name": "조현석", "date": "11.09"}, {"name": "김모세", "date": "11.16"}, {"name": "전지영", "date": "11.24"}, {"name": "박다융", "date": "11.28"}, {"name": "장수종", "date": "11.29"}], "12": [{"name": "송예지", "date": "12.04"}, {"name": "안효근", "date": "12.09"}, {"name": "이경훈", "date": "12.20"}]}, "newcomers": [], "newcomerMessage": "새신자를 위해 기도해주세요 ☺", "offering": {"bank": "카카오뱅크", "holder": "김종웅", "account": "3333-39-1678798", "note": "★ 입금 시 헌금의 종류와 이름을 꼭 적어주세요 ★", "thanks": "장건희, 김종웅", "missionDomestic": "이요셉", "missionOverseas": "이요셉, 송예지", "sunday": "송예지, 김모세, 고현정, 김유하, 조현석, 김종웅, 장건희, 이요셉, 김동석, 김규희, 서은지, 김미현, 고동현"}, "servers": {"pastors": [{"role": "담임", "names": "박병권 목사"}, {"role": "담당", "names": "이요셉 목사"}, {"role": "부장", "names": "김지훈 집사"}], "officers": [{"role": "회장", "names": "김종웅"}, {"role": "총무", "names": "송다운"}, {"role": "서기", "names": "안효근"}, {"role": "회계", "names": "박주늬"}], "teams": [{"role": "찬양인도", "names": "송다운"}, {"role": "새내기팀", "names": "김종웅"}, {"role": "목자", "names": "송다운 · 고현정 · 서은지 · 김미현 · 김예빈"}, {"role": "새가족부", "names": "박주늬"}]}, "archiveNotices": [{"title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)"}, {"title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": ""}, {"title": "12/27(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": ""}, {"title": "12/25(금) 성탄 축하예배가 있습니다.", "sub": "오전 11:00 2층 본당"}, {"title": "성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": ""}, {"title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": ""}, {"title": "새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/4(월) ~ 1/8(금)"}, {"title": "다음주 예배위원", "sub": "대표기도 : 김유하 · 성경봉독 : 최준호 · 헌금위원 : 고동현"}]}], "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "공지", "title": "2027 TOV청년회 카카오톡 채널이 개설되었습니다.", "sub": "친구 추가 후 카톡 보내주세요!!", "hasCopyAccount": false}, {"category": "일정", "title": "오늘 예배 후 사랑의 핫팩 나눔 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음주 예배 후 신입생 환영회 진행합니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "2027 첫 금요모임은 1/8(금)에 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "다음 월례회 및 생일 파티는 1/10(주일) 예배 후에 예정되어 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "1/4(월) ~ 1/8(금) 새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/8(금) 새벽기도는 청년회가 함께 예배하고 축복기도 받아요!", "hasCopyAccount": false}, {"category": "모집", "title": "2027 성경통독학교를 모집합니다.", "sub": "선착순이니 빠른 신청 바랍니다.", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 김종웅 · 성경봉독 : 송다운 · 헌금위원 : 박주늬", "hasCopyAccount": false}], "events": [{"id": 101, "dday": "12/31", "title": "송구영신예배", "date": "12/31 (수) 오후 10:30", "place": "2층 본당", "showOnHome": false, "homeMonth": "12월", "homeDay": "31"}, {"id": 102, "dday": "1/4~8", "title": "새해 특별새벽기도 & 신년 기도회", "date": "01/04 (월) ~ 01/08 (금)", "place": "1/8(금) 청년회 함께 예배", "showOnHome": true, "homeMonth": "1월", "homeDay": "08"}, {"id": 103, "dday": "1/10", "title": "월례회 및 생일 파티", "date": "01/10 (주일) 예배 후", "place": "청년부실", "showOnHome": true, "homeMonth": "1월", "homeDay": "10"}, {"id": 104, "dday": "D-24", "title": "2027 TOV 동계 수련회", "date": "01/22 (금) ~ 01/24 (일)", "place": "가평 힐링 수양관", "showOnHome": false, "homeMonth": "1월", "homeDay": "22"}], "arTeaser": {"visible": true, "showButton": true, "url": "./game.html", "buttonText": "📷 미션 앱 입장하기", "badge": "PLAY NOW · LIVE", "title": "TOV AR NPC 파티 미션 게임", "description": "카메라 방향 표시를 따라 NPC 조를 찾고, 팀 미션과 세트 아이템으로 우승을 겨뤄보세요!"}, "freshmenGame": {"visible": true, "showButton": true, "url": "./freshmen-game.html", "badge": "WELCOME PARTY · 5×5", "title": "토브 신입생 게임", "description": "5×5 빙고 게임쇼! 빨간 버튼으로 부저·60초 광클·숨겨진 시간 맞추기에 참여해 보세요!"}, "noticeWeekTitle": "제4호 · 2026.12.27 (12월 넷째 주)", "community": {"visible": true, "allowAnonymous": true, "allowPhotos": true, "maxPhotos": 4, "welcomeBanner": "TOV YOUTH의 일상, 사진, 기도제목을 편하게 나눠요!"}, "noticeShortLabel": "제4호 (12.27)", "noticeArchives": [{"weekTitle": "제1호 · 2026.12.06 (12월 첫째 주)", "shortLabel": "제1호 (12.06)", "notices": [{"category": "일정", "title": "예배 후 월례회 및 생일파티가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "11월 29일(주일) ~ 12월 20일(주일) 대강절입니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "12월 20일(주일) 11시 예배 후 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다.", "hasCopyAccount": false}, {"category": "일정", "title": "12월 20일(주일) 사랑의 핫팩나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 성탄 전야제, 예수님이 이 땅에 오신 기쁜 날을 함께 누리고 기뻐합시다", "sub": "일시 : 12월 25일 금요일 오후 11시", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 10시 30분부터 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 이유경 · 성경봉독 : 안효근 · 헌금위원 : 이원빈", "hasCopyAccount": false}]}, {"weekTitle": "제2호 · 2026.12.13 (12월 둘째 주)", "shortLabel": "제2호 (12.13)", "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "계좌 : 3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "일정", "title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 20일(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "12월 20일(주일) 10시 40분 대예배 후 본당 2층에서 사무총회가 있습니다.", "sub": "참석이 어려우신 청년은 임원에게 위임장 제출 바랍니다.", "hasCopyAccount": false}, {"category": "일정", "title": "12월 25일(금) 성탄 축하예배가 있습니다.", "sub": "일시 및 장소 : 오전 10시 40분, 2층 본당", "hasCopyAccount": false}, {"category": "공지", "title": "12월 25일(금) 성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "교회 재산 관련 동의서 작성이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 장건희 · 성경봉독 : 이경훈 · 헌금위원 : 서은지", "hasCopyAccount": false}]}, {"weekTitle": "제3호 · 2026.12.20 (12월 셋째 주)", "shortLabel": "제3호 (12.20)", "notices": [{"category": "공지", "title": "온라인 헌금 계좌가 변경되었습니다.", "sub": "3333-39-1678798 카카오뱅크(김종웅)", "hasCopyAccount": true}, {"category": "일정", "title": "예배 후 성탄 축하예배 연습이 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12/27(주일) 사랑의 핫팩 나눔 행사가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12/25(금) 성탄 축하예배가 있습니다.", "sub": "오전 11:00 2층 본당", "hasCopyAccount": false}, {"category": "공지", "title": "성탄 행사 리허설 및 당일 모임 시간 등은 추후 공지될 예정입니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "12월 31일(수) 오후 10시 30분부터 2층 본당에서 송구영신예배가 있습니다.", "sub": "", "hasCopyAccount": false}, {"category": "일정", "title": "새해 특별새벽기도 & 신년 기도회가 있습니다.", "sub": "1/4(월) ~ 1/8(금)", "hasCopyAccount": false}, {"category": "공지", "title": "다음주 예배위원 안내", "sub": "대표기도 : 김유하 · 성경봉독 : 최준호 · 헌금위원 : 고동현", "hasCopyAccount": false}]}]};
     let appData = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
     let currentNoticeFilter = '전체';
     let currentBirthdayMonth = new Date().getMonth() + 1;
@@ -846,13 +1059,54 @@
       renderBulletinSearchResults();
       renderNotices();
       renderEvents();
+      renderCommunityConfigUI();
+    }
+
+    function updateCommunityCharCount(val) {
+      const el = document.getElementById('cw-char-count');
+      if (el) el.textContent = (val || '').length + ' / 2000';
+    }
+
+    function renderCommunityConfigUI() {
+      const cfg = appData.community || {};
+      const visible = cfg.visible !== false;
+      const isAdm = Boolean(window.__tovCurrentUser && window.__tovCurrentUser.isAdmin);
+      const navBtn = document.getElementById('nav-btn-community');
+      const grid = document.getElementById('bottom-nav-grid');
+      if (navBtn) navBtn.classList.toggle('hidden', !visible && !isAdm);
+      if (grid) {
+        grid.classList.toggle('grid-cols-6', visible || isAdm);
+        grid.classList.toggle('grid-cols-5', !visible && !isAdm);
+      }
+      const bText = document.getElementById('community-banner-text');
+      if (bText) bText.textContent = cfg.welcomeBanner || 'TOV YOUTH의 일상, 사진, 기도제목을 편하게 나눠요!';
+      const hiddenNote = document.getElementById('community-admin-hidden-note');
+      if (hiddenNote) hiddenNote.classList.toggle('hidden', visible || !isAdm);
+      const anonWrap = document.getElementById('cw-anon-wrap');
+      if (anonWrap) anonWrap.classList.toggle('hidden', cfg.allowAnonymous === false);
+      const ccAnonWrap = document.getElementById('cc-anon-wrap');
+      if (ccAnonWrap) ccAnonWrap.classList.toggle('hidden', cfg.allowAnonymous === false);
+      const photoSec = document.getElementById('cw-photo-section');
+      if (photoSec) photoSec.classList.toggle('hidden', cfg.allowPhotos === false);
+      if (typeof window.__refreshCommunityMeta === 'function') window.__refreshCommunityMeta();
     }
 
     function switchTab(tabId) {
+      const commCfg = appData.community || {};
+      const isAdm = Boolean(window.__tovCurrentUser && window.__tovCurrentUser.isAdmin);
+      if (tabId === 'community' && commCfg.visible === false && !isAdm) {
+        showToast('커뮤니티 탭이 현재 준비 중입니다.');
+        tabId = 'home';
+      }
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       const target = document.getElementById('tab-' + tabId);
       if (target) target.classList.add('active');
       document.getElementById('main-scroll').scrollTop = 0;
+      const fab = document.getElementById('community-fab');
+      if (fab) fab.classList.toggle('hidden', tabId !== 'community');
+      if (tabId === 'community' && typeof window.ensureCommunityFeedLoaded === 'function') {
+        window.ensureCommunityFeedLoaded();
+      }
 
       document.querySelectorAll('.nav-btn').forEach(btn => {
         const isTarget = btn.getAttribute('data-tab') === tabId;
@@ -1836,7 +2090,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
     import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { getFirestore, doc, getDoc, setDoc, updateDoc, deleteDoc, addDoc, getDocs, collection, query, orderBy, where, limit, startAfter, onSnapshot, arrayUnion, arrayRemove, increment, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyA2tksP7xIbw8oEd0Rkk3ELOSGBp71-ue4",
@@ -1860,6 +2114,14 @@
     let isSigningUp = false;
     let unsubscribeContent = null;
     let unsubscribeMember = null;
+    let unsubscribeCommunity = null;
+    let unsubscribeComments = null;
+    let commPinnedPosts = [];
+    let commLatestPosts = [];
+    let commOlderPosts = [];
+    let commLastVisibleDoc = null;
+    let commHasMore = false;
+    let commFeedInitialized = false;
     let lastEnteredPin = '';
     let shortcutGuideCheckedThisSession = false;
 
@@ -1967,7 +2229,7 @@
       if (shortcutLbl) {
         shortcutLbl.textContent = isSuperAdmin
           ? '👑 총괄 매니저 페이지 열기 (전체 · 게임 · 회원 관리)'
-          : '🛠️ 관리자 페이지 열기 (홈 · 주보 · 광고 · 일정 관리)';
+          : '🛠️ 관리자 페이지 열기 (홈 · 주보 · 광고 · 일정 · 커뮤니티)';
       }
       const reqBtn = document.getElementById('admin-request-btn');
       if (reqBtn) reqBtn.classList.toggle('hidden', isAdmin);
@@ -1990,6 +2252,7 @@
       }
       if (typeof window.renderHome === 'function') window.renderHome();
       if (typeof window.renderEvents === 'function') window.renderEvents();
+      if (typeof window.renderCommunityConfigUI === 'function') window.renderCommunityConfigUI();
     }
 
     function startContentSync() {
@@ -2077,6 +2340,7 @@
       else {
         if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
         if (unsubscribeMember) { unsubscribeMember(); unsubscribeMember = null; }
+        if (typeof cleanupCommunityListeners === 'function') cleanupCommunityListeners();
         showScreen('auth-login-screen');
       }
     });
@@ -2136,6 +2400,7 @@
       clearAuthErrors();
       if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
       if (unsubscribeMember) { unsubscribeMember(); unsubscribeMember = null; }
+      if (typeof cleanupCommunityListeners === 'function') cleanupCommunityListeners();
       window.__tovCurrentUser = null;
       if (auth.currentUser) await signOut(auth);
       showScreen('auth-login-screen');
@@ -2341,6 +2606,887 @@
       } finally {
         btn.disabled = false; btn.textContent = '권한 요청 보내기';
       }
+    };
+
+    // =========================================================================
+    // COMMUNITY (토브 라운지: 피드 / 사진 압축 업로드 / 좋아요·기도 / 댓글 / 고정)
+    // =========================================================================
+    const COMM_PAGE_SIZE = 20;
+    let commCategoryFilter = '전체';
+    let commSearchQuery = '';
+    let commWriteCategory = '일상·나눔';
+    let commWritePhotos = [];
+    let commEditingPostId = null;
+    let commActiveCommentPostId = null;
+    let commLightboxImages = [];
+    let commLightboxIdx = 0;
+    let commTouchStartX = 0;
+
+    function getCommConfig() {
+      const c = (typeof appData !== 'undefined' && appData && appData.community) ? appData.community : {};
+      return {
+        visible: c.visible !== false,
+        allowAnonymous: c.allowAnonymous !== false,
+        allowPhotos: c.allowPhotos !== false,
+        maxPhotos: Math.min(4, Math.max(1, Number(c.maxPhotos || 4))),
+        welcomeBanner: c.welcomeBanner || 'TOV YOUTH의 일상, 사진, 기도제목을 편하게 나눠요!'
+      };
+    }
+
+    function cleanupCommunityListeners() {
+      if (unsubscribeCommunity) { unsubscribeCommunity(); unsubscribeCommunity = null; }
+      if (unsubscribeComments) { unsubscribeComments(); unsubscribeComments = null; }
+      commFeedInitialized = false;
+      commPinnedPosts = [];
+      commLatestPosts = [];
+      commOlderPosts = [];
+      commLastVisibleDoc = null;
+      commHasMore = false;
+    }
+
+    function tsToMs(ts) {
+      if (!ts) return Date.now();
+      if (typeof ts.toMillis === 'function') return ts.toMillis();
+      if (typeof ts.seconds === 'number') return ts.seconds * 1000;
+      if (typeof ts === 'number') return ts;
+      return 0;
+    }
+
+    function formatRelativeTime(ts) {
+      if (!ts) return '방금 전';
+      const ms = tsToMs(ts);
+      const diffSec = Math.floor((Date.now() - ms) / 1000);
+      if (diffSec < 60) return '방금 전';
+      const diffMin = Math.floor(diffSec / 60);
+      if (diffMin < 60) return `${diffMin}분 전`;
+      const diffHr = Math.floor(diffMin / 60);
+      if (diffHr < 24) return `${diffHr}시간 전`;
+      const diffDay = Math.floor(diffHr / 24);
+      if (diffDay < 7) return `${diffDay}일 전`;
+      const d = new Date(ms);
+      return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getCategoryBadgeClass(cat) {
+      if (cat === '사진첩') return 'bg-sky-100 text-sky-900';
+      if (cat === '기도요청') return 'bg-violet-50 text-violet-700';
+      if (cat === '목장소식') return 'bg-emerald-50 text-emerald-700';
+      if (cat === '질문·자유') return 'bg-amber-50 text-amber-800';
+      return 'bg-tov-tint text-tov-deep';
+    }
+
+    function getMergedCommunityPosts() {
+      const map = new Map();
+      [...commPinnedPosts, ...commLatestPosts, ...commOlderPosts].forEach(p => {
+        if (p && p.id) map.set(p.id, p);
+      });
+      const arr = Array.from(map.values());
+      arr.sort((a, b) => {
+        const pinDiff = (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0);
+        if (pinDiff !== 0) return pinDiff;
+        return tsToMs(b.createdAt) - tsToMs(a.createdAt);
+      });
+      return arr;
+    }
+
+    function findCommunityPost(postId) {
+      return getMergedCommunityPosts().find(p => p.id === postId) || null;
+    }
+
+    window.ensureCommunityFeedLoaded = function () {
+      if (commFeedInitialized) {
+        renderCommunityFeed();
+        return;
+      }
+      commFeedInitialized = true;
+      startCommunityListeners();
+    };
+
+    window.refreshCommunityFeed = async function () {
+      if (!auth.currentUser) return;
+      await fetchPinnedPosts();
+      if (unsubscribeCommunity) {
+        unsubscribeCommunity();
+        unsubscribeCommunity = null;
+      }
+      commOlderPosts = [];
+      startLatestPostsListener();
+      window.showToast('커뮤니티 피드를 새로고침했어요.');
+    };
+
+    async function fetchPinnedPosts() {
+      try {
+        const qPinned = query(collection(db, 'community_posts'), where('pinned', '==', true));
+        const snap = await getDocs(qPinned);
+        commPinnedPosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+      } catch (err) {
+        console.warn('Pinned posts fetch warning:', err.message);
+      }
+    }
+
+    function startLatestPostsListener() {
+      const feedEl = document.getElementById('community-feed-list');
+      if (feedEl && commLatestPosts.length === 0) {
+        feedEl.innerHTML = `<div class="bg-white border border-cream-border rounded-2xl p-8 text-center text-xs font-bold text-ink-muted">게시글을 불러오는 중...</div>`;
+      }
+      const qLatest = query(
+        collection(db, 'community_posts'),
+        orderBy('createdAt', 'desc'),
+        limit(COMM_PAGE_SIZE)
+      );
+      unsubscribeCommunity = onSnapshot(qLatest, (snap) => {
+        commLatestPosts = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+        if (commOlderPosts.length === 0) {
+          commLastVisibleDoc = snap.docs.length > 0 ? snap.docs[snap.docs.length - 1] : null;
+          commHasMore = snap.docs.length >= COMM_PAGE_SIZE;
+        }
+        renderCommunityFeed();
+      }, (err) => {
+        console.warn('Community listener error:', err);
+        if (feedEl) {
+          feedEl.innerHTML = `<div class="bg-white border border-red-100 rounded-2xl p-6 text-center space-y-1.5">
+            <p class="text-xs font-extrabold text-red-500">커뮤니티 글을 불러오지 못했어요</p>
+            <p class="text-[11px] text-ink-muted">Firestore 보안 규칙(community_posts) 설정을 확인해 주세요.</p>
+          </div>`;
+        }
+      });
+    }
+
+    function startCommunityListeners() {
+      fetchPinnedPosts().then(() => renderCommunityFeed());
+      startLatestPostsListener();
+    }
+
+    window.loadMoreCommunityPosts = async function () {
+      if (!commLastVisibleDoc) return;
+      const btn = document.getElementById('community-load-more-btn');
+      if (btn) { btn.disabled = true; btn.textContent = '불러오는 중...'; }
+      try {
+        const qMore = query(
+          collection(db, 'community_posts'),
+          orderBy('createdAt', 'desc'),
+          startAfter(commLastVisibleDoc),
+          limit(15)
+        );
+        const snap = await getDocs(qMore);
+        if (snap.docs.length > 0) {
+          const added = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+          commOlderPosts = [...commOlderPosts, ...added];
+          commLastVisibleDoc = snap.docs[snap.docs.length - 1];
+        }
+        commHasMore = snap.docs.length >= 15;
+        renderCommunityFeed();
+      } catch (err) {
+        console.error(err);
+        window.showToast('이전 글을 불러오지 못했습니다.');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '이전 글 더 보기'; }
+      }
+    };
+
+    window.filterCommunityCategory = function (cat, btnEl) {
+      commCategoryFilter = cat;
+      document.querySelectorAll('.comm-filter-btn').forEach(b => {
+        b.className = 'comm-filter-btn bg-white text-ink-secondary border border-cream-border text-xs font-semibold px-3 py-1.5 rounded-full transition shrink-0';
+      });
+      if (btnEl) {
+        btnEl.className = 'comm-filter-btn bg-tov text-white text-xs font-bold px-3 py-1.5 rounded-full shadow-sm transition shrink-0';
+      }
+      renderCommunityFeed();
+    };
+
+    window.handleCommunitySearch = function (val) {
+      commSearchQuery = (val || '').trim();
+      const clr = document.getElementById('community-search-clear');
+      if (clr) clr.classList.toggle('hidden', !commSearchQuery);
+      renderCommunityFeed();
+    };
+
+    window.clearCommunitySearch = function () {
+      commSearchQuery = '';
+      const inp = document.getElementById('community-search-input');
+      if (inp) inp.value = '';
+      const clr = document.getElementById('community-search-clear');
+      if (clr) clr.classList.add('hidden');
+      renderCommunityFeed();
+    };
+
+    function renderPostPhotosHtml(postId, images) {
+      if (!Array.isArray(images) || images.length === 0) return '';
+      const safeId = esc(postId);
+      const count = images.length;
+      if (count === 1) {
+        return `<div class="rounded-2xl overflow-hidden border border-cream-border bg-cream-light">
+          <img src="${esc(images[0])}" loading="lazy" alt="첨부 사진" onclick="openCommunityLightbox('${safeId}', 0)"
+            class="w-full max-h-[340px] object-cover cursor-zoom-in active:opacity-90 transition" />
+        </div>`;
+      }
+      if (count === 2) {
+        return `<div class="grid grid-cols-2 gap-1.5 rounded-2xl overflow-hidden">
+          ${images.map((src, i) => `
+            <div class="aspect-square bg-cream-light overflow-hidden">
+              <img src="${esc(src)}" loading="lazy" alt="첨부 사진 ${i + 1}" onclick="openCommunityLightbox('${safeId}', ${i})"
+                class="w-full h-full object-cover cursor-zoom-in active:opacity-90 transition" />
+            </div>`).join('')}
+        </div>`;
+      }
+      if (count === 3) {
+        return `<div class="grid grid-cols-2 gap-1.5 rounded-2xl overflow-hidden h-[240px]">
+          <div class="h-full bg-cream-light overflow-hidden">
+            <img src="${esc(images[0])}" loading="lazy" alt="첨부 사진 1" onclick="openCommunityLightbox('${safeId}', 0)"
+              class="w-full h-full object-cover cursor-zoom-in active:opacity-90 transition" />
+          </div>
+          <div class="grid grid-rows-2 gap-1.5 h-full">
+            <div class="bg-cream-light overflow-hidden">
+              <img src="${esc(images[1])}" loading="lazy" alt="첨부 사진 2" onclick="openCommunityLightbox('${safeId}', 1)"
+                class="w-full h-full object-cover cursor-zoom-in active:opacity-90 transition" />
+            </div>
+            <div class="bg-cream-light overflow-hidden">
+              <img src="${esc(images[2])}" loading="lazy" alt="첨부 사진 3" onclick="openCommunityLightbox('${safeId}', 2)"
+                class="w-full h-full object-cover cursor-zoom-in active:opacity-90 transition" />
+            </div>
+          </div>
+        </div>`;
+      }
+      return `<div class="grid grid-cols-2 gap-1.5 rounded-2xl overflow-hidden">
+        ${images.slice(0, 4).map((src, i) => `
+          <div class="aspect-square bg-cream-light overflow-hidden">
+            <img src="${esc(src)}" loading="lazy" alt="첨부 사진 ${i + 1}" onclick="openCommunityLightbox('${safeId}', ${i})"
+              class="w-full h-full object-cover cursor-zoom-in active:opacity-90 transition" />
+          </div>`).join('')}
+      </div>`;
+    }
+
+    function renderCommunityFeed() {
+      const feedEl = document.getElementById('community-feed-list');
+      const cntEl = document.getElementById('community-count-label');
+      const moreWrap = document.getElementById('community-load-more-wrap');
+      if (!feedEl) return;
+
+      const curUser = window.__tovCurrentUser || {};
+      const myId = curUser.id || '';
+      const isAdm = Boolean(curUser.isAdmin);
+      const qLower = commSearchQuery.toLowerCase();
+
+      const allPosts = getMergedCommunityPosts();
+      const filtered = allPosts.filter(p => {
+        if (commCategoryFilter !== '전체' && (p.category || '일상·나눔') !== commCategoryFilter) return false;
+        if (qLower) {
+          const hay = `${p.content || ''} ${p.authorName || ''} ${p.category || ''}`.toLowerCase();
+          if (!hay.includes(qLower)) return false;
+        }
+        return true;
+      });
+
+      if (cntEl) {
+        cntEl.textContent = (commCategoryFilter !== '전체' || qLower)
+          ? `검색/필터 결과 ${filtered.length}개`
+          : `게시글 ${filtered.length}개`;
+      }
+      if (moreWrap) {
+        moreWrap.classList.toggle('hidden', !commHasMore || Boolean(qLower));
+      }
+
+      if (filtered.length === 0) {
+        feedEl.innerHTML = `<div class="bg-white border border-cream-border rounded-3xl p-8 text-center shadow-card space-y-2">
+          <div class="text-3xl">🌱</div>
+          <p class="text-sm font-extrabold text-ink-primary">${qLower || commCategoryFilter !== '전체' ? '조건에 맞는 글이 없어요' : '첫 번째 글을 남겨보세요!'}</p>
+          <p class="text-xs text-ink-muted">${qLower || commCategoryFilter !== '전체' ? '다른 키워드나 카테고리로 살펴보세요.' : '사진이나 오늘의 나눔, 기도제목을 편하게 올려주세요.'}</p>
+          ${(!qLower && commCategoryFilter === '전체') ? `<button type="button" onclick="openCommunityWriteModal()" class="mt-2 inline-flex items-center gap-1 bg-tov text-white text-xs font-extrabold px-4 py-2 rounded-full">✏️ 첫 글 작성하기</button>` : ''}
+        </div>`;
+        return;
+      }
+
+      feedEl.innerHTML = filtered.map(p => {
+        const isAnon = Boolean(p.isAnonymous);
+        const dispAuthor = isAnon ? '익명' : (p.authorName || '회원');
+        const initial = isAnon ? '🙈' : esc(dispAuthor.charAt(0));
+        const isOwner = myId && p.authorId === myId;
+        const canEdit = isOwner;
+        const canDelete = isOwner || isAdm;
+        const likedBy = Array.isArray(p.likedBy) ? p.likedBy : [];
+        const prayedBy = Array.isArray(p.prayedBy) ? p.prayedBy : [];
+        const isLiked = myId && likedBy.includes(myId);
+        const isPrayed = myId && prayedBy.includes(myId);
+        const cat = p.category || '일상·나눔';
+        const roleBadge = !isAnon && p.authorAdminLevel === 'super'
+          ? '<span class="text-[9.5px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">👑 총괄</span>'
+          : (!isAnon && p.authorAdminLevel === 'admin'
+            ? '<span class="text-[9.5px] font-extrabold bg-tov text-white px-1.5 py-0.5 rounded-full">🛡️ 관리자</span>'
+            : '');
+        const bodyHtml = p.content
+          ? `<p class="text-[13.5px] text-ink-primary leading-relaxed whitespace-pre-wrap break-words">${qLower ? highlightText(p.content, commSearchQuery) : esc(p.content)}</p>`
+          : '';
+        const timeText = formatRelativeTime(p.createdAt) + (p.edited ? ' · 수정됨' : '');
+
+        return `
+          <article class="bg-white border ${p.pinned ? 'border-tov/60 ring-1 ring-tov/25' : 'border-cream-border'} rounded-3xl p-4 shadow-card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-full ${isAnon ? 'bg-cream text-ink-secondary' : 'bg-tov-tint text-tov-deep'} flex items-center justify-center text-sm font-extrabold shrink-0 border border-cream-border/70">
+                  ${initial}
+                </div>
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-[13px] font-extrabold text-ink-primary truncate">${esc(dispAuthor)}</span>
+                    ${roleBadge}
+                    ${p.pinned ? '<span class="text-[9.5px] font-extrabold bg-tov-tint text-tov-deep px-1.5 py-0.5 rounded-full">📌 고정</span>' : ''}
+                  </div>
+                  <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-md ${getCategoryBadgeClass(cat)}">${esc(cat)}</span>
+                    <span class="text-[10.5px] font-medium text-ink-muted">${esc(timeText)}</span>
+                  </div>
+                </div>
+              </div>
+
+              ${(isAdm || canEdit || canDelete) ? `
+                <div class="flex items-center gap-1 shrink-0">
+                  ${isAdm ? `<button type="button" onclick="toggleCommunityPin('${esc(p.id)}')" title="${p.pinned ? '고정 해제' : '상단 고정'}" class="text-[11px] font-bold px-2 py-1 rounded-lg ${p.pinned ? 'bg-tov-tint text-tov-deep' : 'bg-cream text-ink-muted hover:text-ink-primary'} transition">📌</button>` : ''}
+                  ${canEdit ? `<button type="button" onclick="openCommunityWriteModal('${esc(p.id)}')" class="text-[10.5px] font-bold px-2 py-1 rounded-lg bg-cream text-ink-secondary hover:text-ink-primary transition">수정</button>` : ''}
+                  ${canDelete ? `<button type="button" onclick="deleteCommunityPost('${esc(p.id)}')" class="text-[10.5px] font-bold px-2 py-1 rounded-lg bg-red-50 text-red-500 hover:bg-red-100 transition">삭제</button>` : ''}
+                </div>
+              ` : ''}
+            </div>
+
+            ${bodyHtml}
+            ${renderPostPhotosHtml(p.id, p.images)}
+
+            <div class="flex items-center gap-1.5 pt-2 border-t border-cream-border/70">
+              <button type="button" onclick="toggleCommunityLike('${esc(p.id)}')"
+                class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full transition active:scale-95 ${isLiked ? 'bg-rose-50 text-rose-500' : 'bg-cream-light text-ink-secondary hover:bg-cream'}">
+                <span>${isLiked ? '❤️' : '🤍'}</span>
+                <span class="tabular-nums">${likedBy.length}</span>
+              </button>
+              <button type="button" onclick="toggleCommunityPray('${esc(p.id)}')"
+                class="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full transition active:scale-95 ${isPrayed ? 'bg-violet-50 text-violet-700' : 'bg-cream-light text-ink-secondary hover:bg-cream'}">
+                <span>🙏</span>
+                <span class="text-[11px]">${cat === '기도요청' ? '함께 기도' : '아멘'}</span>
+                <span class="tabular-nums">${prayedBy.length}</span>
+              </button>
+              <button type="button" onclick="openCommunityComments('${esc(p.id)}')"
+                class="ml-auto inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-full bg-cream-light text-ink-secondary hover:bg-cream transition active:scale-95">
+                <span>💬</span>
+                <span class="text-[11px]">댓글</span>
+                <span class="tabular-nums">${Number(p.commentCount || 0)}</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // ---- Write / Edit Post Modal ----
+    window.selectWriteCategory = function (cat) {
+      commWriteCategory = cat;
+      document.querySelectorAll('.cw-cat-btn').forEach(btn => {
+        const active = btn.getAttribute('data-cat') === cat;
+        btn.className = active
+          ? 'cw-cat-btn bg-tov text-white text-[11px] font-bold px-3 py-1.5 rounded-full transition'
+          : 'cw-cat-btn bg-cream-light text-ink-secondary border border-cream-border text-[11px] font-semibold px-3 py-1.5 rounded-full transition';
+      });
+    };
+
+    function renderWritePhotoPreviews() {
+      const cfg = getCommConfig();
+      const wrap = document.getElementById('cw-photo-preview');
+      const meta = document.getElementById('cw-photo-meta');
+      if (meta) {
+        const totalKb = Math.round(new TextEncoder().encode(JSON.stringify(commWritePhotos)).length / 1024);
+        meta.textContent = commWritePhotos.length > 0
+          ? `${commWritePhotos.length} / ${cfg.maxPhotos}장 · ~${totalKb}KB`
+          : `0 / ${cfg.maxPhotos}장`;
+      }
+      if (!wrap) return;
+      if (commWritePhotos.length === 0) {
+        wrap.classList.add('hidden');
+        wrap.innerHTML = '';
+        return;
+      }
+      wrap.classList.remove('hidden');
+      wrap.innerHTML = commWritePhotos.map((src, i) => `
+        <div class="relative aspect-square rounded-xl overflow-hidden border border-cream-border bg-cream-light">
+          <img src="${esc(src)}" alt="미리보기 ${i + 1}" class="w-full h-full object-cover" />
+          <button type="button" onclick="removeWritePhoto(${i})"
+            class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/70 text-white text-[11px] font-bold flex items-center justify-center">×</button>
+        </div>
+      `).join('');
+    }
+
+    window.removeWritePhoto = function (idx) {
+      commWritePhotos.splice(idx, 1);
+      renderWritePhotoPreviews();
+    };
+
+    function compressImageFile(file, maxDim = 960, quality = 0.72) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('파일을 읽지 못했습니다.'));
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('지원하지 않는 이미지 형식입니다. (JPG/PNG/WebP 권장)'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+              else { w = Math.round(w * maxDim / h); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function recompressDataUrl(dataUrl, maxDim = 680, quality = 0.58) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('이미지 재압축 실패'));
+        img.onload = () => {
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL('image/jpeg', quality));
+        };
+        img.src = dataUrl;
+      });
+    }
+
+    window.handleCommunityPhotoSelect = async function (event) {
+      const cfg = getCommConfig();
+      const input = event.target;
+      const files = Array.from(input.files || []).filter(f => f.type.startsWith('image/') || /\.(jpe?g|png|webp|gif)$/i.test(f.name || ''));
+      input.value = '';
+      if (files.length === 0) return;
+
+      const remain = cfg.maxPhotos - commWritePhotos.length;
+      if (remain <= 0) {
+        return window.showToast(`사진은 최대 ${cfg.maxPhotos}장까지 올릴 수 있어요.`);
+      }
+      const targets = files.slice(0, remain);
+      if (files.length > remain) {
+        window.showToast(`최대 ${cfg.maxPhotos}장까지만 선택되어 ${remain}장만 추가됩니다.`);
+      }
+
+      const statusEl = document.getElementById('cw-photo-status');
+      const totalExpected = commWritePhotos.length + targets.length;
+      const maxDim = totalExpected === 1 ? 1040 : (totalExpected === 2 ? 880 : 760);
+      const quality = totalExpected === 1 ? 0.76 : (totalExpected === 2 ? 0.7 : 0.64);
+
+      if (statusEl) { statusEl.textContent = '⏳ 사진을 최적화(압축)하는 중...'; statusEl.classList.remove('hidden'); }
+      try {
+        for (const f of targets) {
+          const url = await compressImageFile(f, maxDim, quality);
+          commWritePhotos.push(url);
+        }
+        let totalBytes = new TextEncoder().encode(JSON.stringify(commWritePhotos)).length;
+        if (totalBytes > 760000) {
+          const shrunk = [];
+          for (const dUrl of commWritePhotos) {
+            shrunk.push(await recompressDataUrl(dUrl, 660, 0.56));
+          }
+          commWritePhotos = shrunk;
+          totalBytes = new TextEncoder().encode(JSON.stringify(commWritePhotos)).length;
+        }
+        if (totalBytes > 880000) {
+          const shrunk2 = [];
+          for (const dUrl of commWritePhotos) {
+            shrunk2.push(await recompressDataUrl(dUrl, 540, 0.48));
+          }
+          commWritePhotos = shrunk2;
+        }
+        renderWritePhotoPreviews();
+      } catch (err) {
+        window.showToast(err.message || '사진 처리 중 오류가 발생했습니다.');
+      } finally {
+        if (statusEl) statusEl.classList.add('hidden');
+      }
+    };
+
+    window.openCommunityWriteModal = function (postId = null) {
+      const cfg = getCommConfig();
+      const curUser = window.__tovCurrentUser || {};
+      const err = document.getElementById('cw-error');
+      if (err) err.classList.add('hidden');
+      const pinWrap = document.getElementById('cw-pin-wrap');
+      if (pinWrap) pinWrap.classList.toggle('hidden', !curUser.isAdmin);
+      const anonWrap = document.getElementById('cw-anon-wrap');
+      if (anonWrap) anonWrap.classList.toggle('hidden', !cfg.allowAnonymous);
+      const photoSec = document.getElementById('cw-photo-section');
+      if (photoSec) photoSec.classList.toggle('hidden', !cfg.allowPhotos);
+
+      const contentEl = document.getElementById('cw-content');
+      const anonChk = document.getElementById('cw-anonymous-chk');
+      const pinChk = document.getElementById('cw-pinned-chk');
+      const titleEl = document.getElementById('cw-modal-title');
+      const submitBtn = document.getElementById('cw-submit-btn');
+
+      if (postId) {
+        const post = findCommunityPost(postId);
+        if (!post) return;
+        commEditingPostId = postId;
+        if (titleEl) titleEl.textContent = '✏️ 게시글 수정';
+        if (submitBtn) submitBtn.textContent = '수정 저장';
+        window.selectWriteCategory(post.category || '일상·나눔');
+        if (contentEl) {
+          contentEl.value = post.content || '';
+          updateCommunityCharCount(contentEl.value);
+        }
+        commWritePhotos = Array.isArray(post.images) ? [...post.images] : [];
+        if (anonChk) anonChk.checked = Boolean(post.isAnonymous);
+        if (pinChk) pinChk.checked = Boolean(post.pinned);
+      } else {
+        commEditingPostId = null;
+        if (titleEl) titleEl.textContent = '✏️ 새 글 작성';
+        if (submitBtn) submitBtn.textContent = '게시하기';
+        const defaultCat = (commCategoryFilter !== '전체') ? commCategoryFilter : '일상·나눔';
+        window.selectWriteCategory(defaultCat);
+        if (contentEl) {
+          contentEl.value = '';
+          updateCommunityCharCount('');
+        }
+        commWritePhotos = [];
+        if (anonChk) anonChk.checked = false;
+        if (pinChk) pinChk.checked = false;
+      }
+
+      renderWritePhotoPreviews();
+      document.getElementById('community-write-modal').classList.remove('hidden');
+    };
+
+    window.closeCommunityWriteModal = function () {
+      document.getElementById('community-write-modal').classList.add('hidden');
+    };
+
+    window.handleSubmitCommunityPost = async function (event) {
+      event.preventDefault();
+      const u = window.__tovCurrentUser;
+      if (!u) return;
+      const errEl = document.getElementById('cw-error');
+      const showErr = (m) => { if (errEl) { errEl.textContent = m; errEl.classList.remove('hidden'); } };
+      if (errEl) errEl.classList.add('hidden');
+
+      const content = (document.getElementById('cw-content').value || '').trim();
+      if (!content && commWritePhotos.length === 0) {
+        return showErr('내용을 입력하거나 사진을 최소 1장 첨부해 주세요.');
+      }
+      const cfg = getCommConfig();
+      const imagesToSave = cfg.allowPhotos ? commWritePhotos.slice(0, cfg.maxPhotos) : [];
+      const payloadBytes = new TextEncoder().encode(JSON.stringify({ content, images: imagesToSave })).length;
+      if (payloadBytes > 930000) {
+        return showErr('첨부 사진 용량이 너무 큽니다. 사진 수를 1~2장 줄여서 다시 시도해 주세요.');
+      }
+
+      const isAnonymous = cfg.allowAnonymous && Boolean(document.getElementById('cw-anonymous-chk').checked);
+      const pinned = u.isAdmin ? Boolean(document.getElementById('cw-pinned-chk').checked) : false;
+
+      const btn = document.getElementById('cw-submit-btn');
+      btn.disabled = true; btn.textContent = '저장 중...';
+      try {
+        if (commEditingPostId) {
+          const updateData = {
+            category: commWriteCategory,
+            content,
+            images: imagesToSave,
+            isAnonymous,
+            authorName: isAnonymous ? '익명' : (u.name || '회원'),
+            authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+            edited: true,
+            updatedAt: serverTimestamp()
+          };
+          if (u.isAdmin) updateData.pinned = pinned;
+          await updateDoc(doc(db, 'community_posts', commEditingPostId), updateData);
+          if (u.isAdmin) await fetchPinnedPosts();
+          window.showToast('✅ 게시글이 수정되었습니다.');
+        } else {
+          await addDoc(collection(db, 'community_posts'), {
+            category: commWriteCategory,
+            content,
+            images: imagesToSave,
+            authorId: u.id,
+            authorName: isAnonymous ? '익명' : (u.name || '회원'),
+            authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+            isAnonymous,
+            pinned,
+            likedBy: [],
+            prayedBy: [],
+            commentCount: 0,
+            edited: false,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          if (pinned) await fetchPinnedPosts();
+          window.showToast('🎉 새 글이 커뮤니티에 올라갔어요!');
+        }
+        window.closeCommunityWriteModal();
+      } catch (err) {
+        console.error(err);
+        showErr('저장 실패: Firestore 규칙(community_posts)을 확인해 주세요.');
+      } finally {
+        btn.disabled = false; btn.textContent = commEditingPostId ? '수정 저장' : '게시하기';
+      }
+    };
+
+    window.deleteCommunityPost = async function (postId) {
+      if (!confirm('이 게시글을 삭제할까요? 댓글도 함께 지워집니다.')) return;
+      try {
+        try {
+          const cSnap = await getDocs(collection(db, 'community_posts', postId, 'comments'));
+          await Promise.all(cSnap.docs.map(d => deleteDoc(d.ref).catch(() => {})));
+        } catch (e) {}
+        await deleteDoc(doc(db, 'community_posts', postId));
+        commPinnedPosts = commPinnedPosts.filter(p => p.id !== postId);
+        commOlderPosts = commOlderPosts.filter(p => p.id !== postId);
+        renderCommunityFeed();
+        window.showToast('게시글이 삭제되었습니다.');
+      } catch (err) {
+        console.error(err);
+        window.showToast('삭제 실패: 권한을 확인해 주세요.');
+      }
+    };
+
+    window.toggleCommunityPin = async function (postId) {
+      const u = window.__tovCurrentUser;
+      if (!u || !u.isAdmin) return;
+      const post = findCommunityPost(postId);
+      if (!post) return;
+      const nextPin = !post.pinned;
+      try {
+        await updateDoc(doc(db, 'community_posts', postId), {
+          pinned: nextPin,
+          updatedAt: serverTimestamp()
+        });
+        post.pinned = nextPin;
+        if (nextPin) {
+          commPinnedPosts = [post, ...commPinnedPosts.filter(p => p.id !== postId)];
+        } else {
+          commPinnedPosts = commPinnedPosts.filter(p => p.id !== postId);
+        }
+        renderCommunityFeed();
+        window.showToast(nextPin ? '📌 상단에 고정했습니다.' : '상단 고정을 해제했습니다.');
+      } catch (err) {
+        console.error(err);
+        window.showToast('고정 설정 변경 실패');
+      }
+    };
+
+    window.toggleCommunityLike = async function (postId) {
+      const u = window.__tovCurrentUser;
+      if (!u) return;
+      const post = findCommunityPost(postId);
+      if (!post) return;
+      const liked = Array.isArray(post.likedBy) && post.likedBy.includes(u.id);
+      try {
+        await updateDoc(doc(db, 'community_posts', postId), {
+          likedBy: liked ? arrayRemove(u.id) : arrayUnion(u.id)
+        });
+        post.likedBy = liked
+          ? (post.likedBy || []).filter(id => id !== u.id)
+          : Array.from(new Set([...(post.likedBy || []), u.id]));
+        renderCommunityFeed();
+      } catch (err) {
+        console.error(err);
+        window.showToast('좋아요 반영 실패');
+      }
+    };
+
+    window.toggleCommunityPray = async function (postId) {
+      const u = window.__tovCurrentUser;
+      if (!u) return;
+      const post = findCommunityPost(postId);
+      if (!post) return;
+      const prayed = Array.isArray(post.prayedBy) && post.prayedBy.includes(u.id);
+      try {
+        await updateDoc(doc(db, 'community_posts', postId), {
+          prayedBy: prayed ? arrayRemove(u.id) : arrayUnion(u.id)
+        });
+        post.prayedBy = prayed
+          ? (post.prayedBy || []).filter(id => id !== u.id)
+          : Array.from(new Set([...(post.prayedBy || []), u.id]));
+        renderCommunityFeed();
+        if (!prayed) window.showToast('🙏 함께 기도하고 마음을 모았어요!');
+      } catch (err) {
+        console.error(err);
+        window.showToast('반응 반영 실패');
+      }
+    };
+
+    window.openCommunityComments = function (postId) {
+      const post = findCommunityPost(postId);
+      if (!post) return;
+      commActiveCommentPostId = postId;
+      const cfg = getCommConfig();
+      const anonWrap = document.getElementById('cc-anon-wrap');
+      if (anonWrap) anonWrap.classList.toggle('hidden', !cfg.allowAnonymous);
+      document.getElementById('cc-anonymous-chk').checked = false;
+      document.getElementById('cc-input').value = '';
+      document.getElementById('cc-post-preview').textContent = `[${post.category || '일상·나눔'}] ${(post.isAnonymous ? '익명' : (post.authorName || '회원'))}: ${(post.content || '(사진 게시글)').replace(/\n/g, ' ')}`;
+      document.getElementById('community-comments-modal').classList.remove('hidden');
+
+      const listEl = document.getElementById('cc-comments-list');
+      listEl.innerHTML = `<p class="text-xs text-ink-muted text-center py-6">댓글을 불러오는 중...</p>`;
+      if (unsubscribeComments) { unsubscribeComments(); unsubscribeComments = null; }
+
+      const qComments = query(collection(db, 'community_posts', postId, 'comments'), orderBy('createdAt', 'asc'));
+      unsubscribeComments = onSnapshot(qComments, (snap) => {
+        const curUser = window.__tovCurrentUser || {};
+        document.getElementById('cc-modal-title').textContent = `💬 댓글 ${snap.size}개`;
+        if (snap.empty) {
+          listEl.innerHTML = `<p class="text-xs text-ink-muted text-center py-8">아직 댓글이 없어요. 첫 댓글을 남겨보세요!</p>`;
+          return;
+        }
+        listEl.innerHTML = snap.docs.map(d => {
+          const c = d.data();
+          const isAnon = Boolean(c.isAnonymous);
+          const author = isAnon ? '익명' : (c.authorName || '회원');
+          const canDel = curUser.isAdmin || (curUser.id && c.authorId === curUser.id);
+          const badge = !isAnon && c.authorAdminLevel === 'super'
+            ? '<span class="text-[9.5px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">👑</span>'
+            : (!isAnon && c.authorAdminLevel === 'admin'
+              ? '<span class="text-[9.5px] font-extrabold bg-tov text-white px-1.5 py-0.5 rounded-full">🛡️</span>'
+              : '');
+          return `
+            <div class="bg-cream-light border border-cream-border/80 rounded-2xl px-3.5 py-2.5 space-y-1">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  <span class="text-xs font-extrabold text-ink-primary truncate">${esc(author)}</span>
+                  ${badge}
+                  <span class="text-[10px] font-medium text-ink-muted">${esc(formatRelativeTime(c.createdAt))}</span>
+                </div>
+                ${canDel ? `<button type="button" onclick="deleteCommunityComment('${esc(d.id)}')" class="text-[10px] font-bold text-red-500 hover:underline shrink-0">삭제</button>` : ''}
+              </div>
+              <p class="text-xs text-ink-primary leading-relaxed whitespace-pre-wrap break-words">${esc(c.content)}</p>
+            </div>
+          `;
+        }).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+      }, (err) => {
+        console.warn('Comments listener error:', err);
+        listEl.innerHTML = `<p class="text-xs text-red-500 text-center py-6">댓글을 불러오지 못했습니다.</p>`;
+      });
+    };
+
+    window.closeCommunityComments = function () {
+      if (unsubscribeComments) { unsubscribeComments(); unsubscribeComments = null; }
+      commActiveCommentPostId = null;
+      document.getElementById('community-comments-modal').classList.add('hidden');
+    };
+
+    window.handleSubmitCommunityComment = async function (event) {
+      event.preventDefault();
+      const u = window.__tovCurrentUser;
+      if (!u || !commActiveCommentPostId) return;
+      const inp = document.getElementById('cc-input');
+      const content = (inp.value || '').trim();
+      if (!content) return;
+      const cfg = getCommConfig();
+      const isAnonymous = cfg.allowAnonymous && Boolean(document.getElementById('cc-anonymous-chk').checked);
+      const btn = document.getElementById('cc-send-btn');
+      btn.disabled = true;
+      try {
+        await addDoc(collection(db, 'community_posts', commActiveCommentPostId, 'comments'), {
+          content,
+          authorId: u.id,
+          authorName: isAnonymous ? '익명' : (u.name || '회원'),
+          authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+          isAnonymous,
+          createdAt: serverTimestamp()
+        });
+        await updateDoc(doc(db, 'community_posts', commActiveCommentPostId), {
+          commentCount: increment(1)
+        }).catch(() => {});
+        const p = findCommunityPost(commActiveCommentPostId);
+        if (p) p.commentCount = Number(p.commentCount || 0) + 1;
+        inp.value = '';
+        renderCommunityFeed();
+      } catch (err) {
+        console.error(err);
+        window.showToast('댓글 등록 실패');
+      } finally {
+        btn.disabled = false;
+      }
+    };
+
+    window.deleteCommunityComment = async function (commentId) {
+      if (!commActiveCommentPostId) return;
+      if (!confirm('이 댓글을 삭제할까요?')) return;
+      try {
+        await deleteDoc(doc(db, 'community_posts', commActiveCommentPostId, 'comments', commentId));
+        await updateDoc(doc(db, 'community_posts', commActiveCommentPostId), {
+          commentCount: increment(-1)
+        }).catch(() => {});
+        const p = findCommunityPost(commActiveCommentPostId);
+        if (p) p.commentCount = Math.max(0, Number(p.commentCount || 0) - 1);
+        renderCommunityFeed();
+      } catch (err) {
+        console.error(err);
+        window.showToast('댓글 삭제 실패');
+      }
+    };
+
+    window.openCommunityLightbox = function (postId, startIdx = 0) {
+      const post = findCommunityPost(postId);
+      if (!post || !Array.isArray(post.images) || post.images.length === 0) return;
+      commLightboxImages = post.images;
+      commLightboxIdx = Math.max(0, Math.min(startIdx, commLightboxImages.length - 1));
+      updateCommunityLightboxUI();
+      document.getElementById('community-lightbox').classList.remove('hidden');
+    };
+
+    window.closeCommunityLightbox = function () {
+      document.getElementById('community-lightbox').classList.add('hidden');
+      commLightboxImages = [];
+    };
+
+    window.moveCommunityLightbox = function (dir) {
+      if (commLightboxImages.length <= 1) return;
+      commLightboxIdx = (commLightboxIdx + dir + commLightboxImages.length) % commLightboxImages.length;
+      updateCommunityLightboxUI();
+    };
+
+    function updateCommunityLightboxUI() {
+      const total = commLightboxImages.length;
+      document.getElementById('clb-img').src = commLightboxImages[commLightboxIdx] || '';
+      document.getElementById('clb-counter').textContent = `${commLightboxIdx + 1} / ${total}`;
+      document.getElementById('clb-prev').classList.toggle('hidden', total <= 1);
+      document.getElementById('clb-next').classList.toggle('hidden', total <= 1);
+    }
+
+    const clbStage = document.getElementById('clb-stage');
+    if (clbStage) {
+      clbStage.addEventListener('touchstart', (e) => {
+        commTouchStartX = e.changedTouches[0].clientX;
+      }, { passive: true });
+      clbStage.addEventListener('touchend', (e) => {
+        const dx = e.changedTouches[0].clientX - commTouchStartX;
+        if (Math.abs(dx) > 45) window.moveCommunityLightbox(dx < 0 ? 1 : -1);
+      }, { passive: true });
+    }
+
+    window.addEventListener('keydown', (e) => {
+      const lb = document.getElementById('community-lightbox');
+      if (!lb || lb.classList.contains('hidden')) return;
+      if (e.key === 'Escape') window.closeCommunityLightbox();
+      if (e.key === 'ArrowLeft') window.moveCommunityLightbox(-1);
+      if (e.key === 'ArrowRight') window.moveCommunityLightbox(1);
+    });
+
+    window.__refreshCommunityMeta = function () {
+      if (commFeedInitialized) renderCommunityFeed();
     };
   </script>
 
