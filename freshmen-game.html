@@ -3026,10 +3026,17 @@
         });
       },
       reveal() {
+        // 🔔 기분 좋은 정답 공개 "딩-동-댕~!" (맑은 실로폰 + 반짝 화음 여운)
         stopLongSfx();
-        tone(523.25, 0.12, "sine", 0.15, 0);
-        tone(659.25, 0.12, "sine", 0.15, 0.08);
-        tone(783.99, 0.24, "sine", 0.18, 0.16);
+        playXylophoneBar(659.25,  0.00, 0.42, 0.26); // 미 (딩)
+        playXylophoneBar(783.99,  0.14, 0.44, 0.28); // 솔 (동)
+        playXylophoneBar(1046.50, 0.28, 1.05, 0.34); // 높은 도 (댕~!)
+        // 마지막 "댕~"에 기분 좋은 반짝 화음(도-미-솔-높은미) 여운 추가
+        toneToBus(sfxBus, 523.25,  0.95, "triangle", 0.10, 0.28, 0.015);
+        toneToBus(sfxBus, 659.25,  0.90, "sine",     0.11, 0.30, 0.015);
+        toneToBus(sfxBus, 783.99,  0.88, "sine",     0.11, 0.31, 0.015);
+        toneToBus(sfxBus, 1318.51, 0.72, "sine",     0.08, 0.33, 0.010);
+        toneToBus(sfxBus, 1567.98, 0.55, "sine",     0.055, 0.36, 0.008);
       },
       ding() {
         // 부저 선점 등 짧은 종 알림
@@ -3514,9 +3521,7 @@
       state.bgmMode = mode;
       if (mode !== "off" && state.soundMuted) state.soundMuted = false;
       syncBgmPlayback();
-      saveAndBroadcast(mode === "off"
-        ? null
-        : { kind: "TOAST", icon: mode === "welcome" ? "🎉" : "💓", text: mode === "welcome" ? "입장 배경음 ON" : "긴장 BGM ON", duration: 1800 });
+      saveAndBroadcast();
     }
 
     function toggleBgmMode(mode) {
@@ -5499,6 +5504,7 @@
     }
 
     function toggleRevealAnswer() {
+      getAudio();
       state.answerRevealed = !state.answerRevealed;
       if (state.answerRevealed && getTile(state.activeTileId).type === "zoom") state.zoomLevel = 1;
       saveAndBroadcast(state.answerRevealed ? { kind: "SFX", name: "reveal" } : null);
