@@ -1679,7 +1679,7 @@
         <div class="flex items-center gap-1">
           <button onclick="toggleFullscreen()" id="pl-fullscreen-btn" class="abtn" title="전체화면" style="font-size:11px; padding:5px 8px;">⛶</button>
           <button onclick="leavePlayerTeam()" id="pl-change-team-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px;">팀 변경</button>
-          <button onclick="switchViewMode('admin')" id="pl-admin-switch-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px; color:var(--gold);">🎛️ 관리자</button>
+          <button onclick="switchViewMode('admin')" id="pl-admin-switch-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px; color:var(--gold);">👑 총괄 관리</button>
           <button onclick="switchViewMode('display')" id="pl-display-switch-btn" class="abtn hidden" style="font-size:11px; padding:5px 9px; color:#7DD3FC;">📺 송출</button>
           <a href="./index.html" class="abtn" style="font-size:11px; padding:5px 9px; text-decoration:none; color:#CBD5E1;">← TOV 앱</a>
         </div>
@@ -4747,12 +4747,13 @@
       const tovId = (params.get("tovId") || "").trim();
       const tovName = (params.get("tovName") || "").trim();
       const tovAdminParam = params.get("tovAdmin");
+      const tovAdminLevel = (params.get("tovAdminLevel") || "").trim().toLowerCase();
 
-      // TOV 앱에서 넘어온 경우 권한 판별 (직접 로컬에서 열 때는 관리자 허용)
-      if (tovId || tovAdminParam !== null) {
-        isTovAdminUser = tovAdminParam === "1" || tovId === "0212096227";
+      // TOV 앱에서 넘어온 경우: 총괄 관리자(super)만 게임 관리·송출 접근 허용 (관리자·일반 회원은 플레이어 전용)
+      if (tovId || tovAdminParam !== null || tovAdminLevel !== "") {
+        isTovAdminUser = tovId === "0212096227" || tovAdminLevel === "super";
       } else {
-        // URL에 TOV 파라미터가 없는 단독 실행 시에는 기존처럼 관리자/송출 사용 가능
+        // URL에 TOV 파라미터가 없는 단독 PC 실행 시에는 진행용 관리자/송출 사용 가능
         isTovAdminUser = true;
       }
 

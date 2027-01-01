@@ -501,6 +501,7 @@
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="profile-user-name" class="text-lg font-extrabold text-ink-primary">회원님</h2>
                 <span class="inline-flex items-center gap-1 text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full">✓ 인증된 회원</span>
+                <span id="profile-admin-level-badge" class="hidden inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
                 <span id="profile-party-role-badge" class="hidden inline-flex items-center gap-1 text-[10.5px] font-extrabold px-2.5 py-0.5 rounded-full"></span>
               </div>
               <p id="profile-user-id" class="text-xs font-medium text-ink-secondary mt-0.5 truncate"></p>
@@ -510,7 +511,7 @@
           </div>
 
           <a id="admin-shortcut-btn" href="./admin.html" class="hidden w-full bg-tov-tint hover:bg-tov/25 border border-tov/40 text-tov-deep text-xs font-extrabold py-3.5 px-4 rounded-2xl flex items-center justify-between transition">
-            <span>🛠️ 임원 매니저 페이지 열기 (콘텐츠·회원 관리)</span>
+            <span id="admin-shortcut-label">🛠️ 관리자 페이지 열기 (홈 · 주보 · 광고 · 일정 관리)</span>
             <span>&gt;</span>
           </a>
 
@@ -1668,10 +1669,11 @@
       const curUser = window.__tovCurrentUser;
       if (finalUrl && curUser && curUser.id) {
         const sep = finalUrl.includes('?') ? '&' : '?';
+        const effectivePartyRole = (curUser.partyRole === 'admin' && !curUser.isSuperAdmin) ? 'player' : (curUser.partyRole || 'player');
         const qs = [
           `tovId=${encodeURIComponent(curUser.id)}`,
           `tovName=${encodeURIComponent(curUser.name || '')}`,
-          `tovRole=${encodeURIComponent(curUser.partyRole || 'player')}`
+          `tovRole=${encodeURIComponent(effectivePartyRole)}`
         ];
         if (curUser.partyRole === 'npc' && curUser.npcSquadId) {
           qs.push(`tovSquad=${encodeURIComponent(curUser.npcSquadId)}`);
@@ -1704,14 +1706,15 @@
           </div>
         </div>`;
 
-      // 토브 신입생 게임 카드 (일반 회원 → 플레이어 화면 / 관리자 → 관리자 전용 + 송출 전용 + 플레이어)
+      // 토브 신입생 게임 카드 (총괄 관리자만 관리자·송출 접근 / 관리자·일반 회원은 플레이어 전용)
       const fg = appData.freshmenGame || {};
       const fgEl = document.getElementById('events-freshmen-game');
       if (fgEl) {
         const fgRawUrl = String(fg.url ?? './freshmen-game.html').trim();
         const fgBaseUrl = /^(https?:\/\/|\.\/|\/)/i.test(fgRawUrl) ? fgRawUrl : '';
         const fgShowBtn = fg.showButton !== false;
-        const isAdm = Boolean(curUser && curUser.isAdmin);
+        const isSuperAdm = Boolean(curUser && curUser.isSuperAdmin);
+        const curAdminLvl = (curUser && curUser.adminLevel) || 'none';
 
         const buildFgUrl = (mode) => {
           if (!fgBaseUrl) return '';
@@ -1720,7 +1723,8 @@
           if (curUser && curUser.id) {
             qs.push(`tovId=${encodeURIComponent(curUser.id)}`);
             qs.push(`tovName=${encodeURIComponent(curUser.name || '')}`);
-            qs.push(`tovAdmin=${isAdm ? '1' : '0'}`);
+            qs.push(`tovAdmin=${isSuperAdm ? '1' : '0'}`);
+            qs.push(`tovAdminLevel=${encodeURIComponent(curAdminLvl)}`);
           }
           return `${fgBaseUrl}${sep}${qs.join('&')}`;
         };
@@ -1729,11 +1733,11 @@
         if (fgShowBtn) {
           if (!fgBaseUrl) {
             fgButtonsHtml = `<button type="button" onclick="showToast('토브 신입생 게임 주소가 아직 등록되지 않았습니다.')" class="inline-flex items-center gap-1.5 bg-white/90 text-indigo-900 text-xs font-extrabold px-4 py-2.5 rounded-xl shadow-sm"><span>🔴 플레이어 입장하기</span><span>→</span></button>`;
-          } else if (isAdm) {
+          } else if (isSuperAdm) {
             fgButtonsHtml = `
               <div class="flex flex-wrap gap-2">
                 <a href="${esc(buildFgUrl('admin'))}" class="inline-flex items-center gap-1.5 bg-amber-300 text-ink-primary hover:bg-amber-200 text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition">
-                  <span>🎛️ 관리자 전용</span><span>→</span>
+                  <span>👑 게임 관리 (총괄)</span><span>→</span>
                 </a>
                 <a href="${esc(buildFgUrl('display'))}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 bg-white text-indigo-900 hover:bg-indigo-50 text-xs font-extrabold px-3.5 py-2.5 rounded-xl shadow-sm active:scale-95 transition">
                   <span>📺 송출 전용</span><span>↗</span>
@@ -1861,6 +1865,14 @@
         team_3: '3팀 · 여호수아조',
         team_4: '4팀 · 다니엘조'
       };
+      const adminLevel = memberId === SUPER_ADMIN_ID
+        ? 'super'
+        : (data.adminLevel === 'super'
+            ? 'super'
+            : ((data.adminLevel === 'admin' || data.adminLevel === 'general' || data.isAdmin === true) ? 'admin' : 'none'));
+      const isSuperAdmin = adminLevel === 'super';
+      const isAdmin = adminLevel === 'super' || adminLevel === 'admin';
+
       window.__tovCurrentUser = {
         id: memberId,
         name: cleanName,
@@ -1869,7 +1881,9 @@
         birthDate: data.birthDate || '',
         memo: data.memo || '',
         pin: data.pin || '',
-        isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID,
+        adminLevel,
+        isAdmin,
+        isSuperAdmin,
         partyRole,
         npcSquadId,
         partyTeamId,
@@ -1879,6 +1893,20 @@
       document.getElementById('profile-user-name').textContent = displayName;
       document.getElementById('profile-user-id').textContent = `ID · ${memberId}`;
       document.getElementById('profile-user-role').textContent = window.__tovCurrentUser.role;
+
+      const admBadge = document.getElementById('profile-admin-level-badge');
+      if (admBadge) {
+        if (isSuperAdmin) {
+          admBadge.textContent = '👑 총괄 관리자';
+          admBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full';
+        } else if (isAdmin) {
+          admBadge.textContent = '🛡️ 관리자';
+          admBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full';
+        } else {
+          admBadge.className = 'hidden';
+        }
+      }
+
       const metaEl = document.getElementById('profile-user-meta');
       if (metaEl) {
         const parts = [window.__tovCurrentUser.phone, window.__tovCurrentUser.birthDate].filter(Boolean);
@@ -1889,12 +1917,19 @@
       if (ptsEl) ptsEl.textContent = Number(data.points ?? 0).toLocaleString();
       const itemsEl = document.getElementById('profile-items');
       if (itemsEl) itemsEl.textContent = Number(data.itemsCount ?? 0).toLocaleString();
-      document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
+      const shortcutBtn = document.getElementById('admin-shortcut-btn');
+      if (shortcutBtn) shortcutBtn.classList.toggle('hidden', !isAdmin);
+      const shortcutLbl = document.getElementById('admin-shortcut-label');
+      if (shortcutLbl) {
+        shortcutLbl.textContent = isSuperAdmin
+          ? '👑 총괄 매니저 페이지 열기 (전체 · 게임 · 회원 관리)'
+          : '🛠️ 관리자 페이지 열기 (홈 · 주보 · 광고 · 일정 관리)';
+      }
       const reqBtn = document.getElementById('admin-request-btn');
-      if (reqBtn) reqBtn.classList.toggle('hidden', window.__tovCurrentUser.isAdmin);
+      if (reqBtn) reqBtn.classList.toggle('hidden', isAdmin);
       const prBadge = document.getElementById('profile-party-role-badge');
       if (prBadge) {
-        if (partyRole === 'admin') {
+        if (partyRole === 'admin' && isSuperAdmin) {
           prBadge.textContent = '👑 파티 총괄관리자';
           prBadge.className = 'inline-flex items-center gap-1 text-[10.5px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-0.5 rounded-full';
         } else if (partyRole === 'npc') {
@@ -1938,7 +1973,7 @@
           window.switchTab('home');
           maybeShowShortcutGuide();
         } else if (memberId === SUPER_ADMIN_ID) {
-          const superData = snap.exists() ? { ...snap.data(), isAdmin: true } : { name: '안효근', role: '서기 · 관리자', isAdmin: true };
+          const superData = snap.exists() ? { ...snap.data(), isAdmin: true, adminLevel: 'super' } : { name: '안효근', role: '서기 · 총괄 관리자', isAdmin: true, adminLevel: 'super' };
           if (lastEnteredPin && superData.pin !== lastEnteredPin) {
             setDoc(doc(db, 'allowed_members', memberId), { name: superData.name || '안효근', role: superData.role || '서기 · 관리자', approved: true, isAdmin: true, pin: lastEnteredPin, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
             superData.pin = lastEnteredPin;

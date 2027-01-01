@@ -105,7 +105,7 @@
       <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
           <span class="text-lg font-extrabold tracking-tight text-ink-primary">TOV YOUTH</span>
-          <span class="text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full">MANAGER</span>
+          <span id="mgr-role-badge" class="text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full">🛡️ 관리자</span>
           <span id="save-status-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">● 동기화됨</span>
         </div>
         <div class="flex items-center gap-2">
@@ -123,12 +123,12 @@
         <button onclick="switchMgrTab('bulletin')" data-mtab="bulletin" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📖 주보 전체</button>
         <button onclick="switchMgrTab('notices')" data-mtab="notices" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">📢 광고 (TOV NEWS)</button>
         <button onclick="switchMgrTab('events')" data-mtab="events" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">✨ 행사</button>
-        <button onclick="switchMgrTab('game')" data-mtab="game" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">🎮 파티게임</button>
-        <button onclick="switchMgrTab('members')" data-mtab="members" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5">
+        <button onclick="switchMgrTab('game')" data-mtab="game" class="mtab-btn super-only bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">🎮 파티게임</button>
+        <button onclick="switchMgrTab('members')" data-mtab="members" class="mtab-btn super-only bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5">
           <span>👥 회원 · 승인 관리</span>
           <span id="pending-count-pill" class="hidden bg-red-500 text-white text-[10px] font-extrabold px-1.5 py-0.2 rounded-full">0</span>
         </button>
-        <button onclick="switchMgrTab('backup')" data-mtab="backup" class="mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">⚙️ 초기화 · 백업</button>
+        <button onclick="switchMgrTab('backup')" data-mtab="backup" class="mtab-btn super-only bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition">⚙️ 초기화 · 백업</button>
       </div>
     </header>
 
@@ -396,7 +396,7 @@
       <!-- MGR TAB 4: 행사                                          -->
       <!-- ========================================================= -->
       <section id="mtab-events" class="mtab-pane hidden space-y-4">
-        <div class="card space-y-4 border-2 border-tov/50 bg-gradient-to-br from-white to-tov-tint/30">
+        <div id="events-mission-game-card" class="super-only card space-y-4 border-2 border-tov/50 bg-gradient-to-br from-white to-tov-tint/30">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-tov rounded-full"></span>🎯 행사 탭 · 미션 앱 이동 버튼 연동 & 노출 설정</h2>
@@ -442,11 +442,11 @@
             </div>
           </div>
         </div>
-        <div class="card space-y-4 border-2 border-indigo-300/70 bg-gradient-to-br from-white to-indigo-50/40">
+        <div id="events-freshmen-game-card" class="super-only card space-y-4 border-2 border-indigo-300/70 bg-gradient-to-br from-white to-indigo-50/40">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-indigo-500 rounded-full"></span>🎮 행사 탭 · 토브 신입생 게임 연동 & 노출 설정</h2>
-              <p class="text-xs text-ink-muted mt-0.5">일반 회원은 <strong>플레이어 화면</strong>으로, 관리자는 <strong>관리자 전용 / 송출 전용</strong> 탭으로 자동 분기됩니다.</p>
+              <p class="text-xs text-ink-muted mt-0.5">일반 회원·관리자는 <strong>플레이어 화면</strong>으로, <strong>총괄 관리자</strong>만 <strong>관리자 전용 / 송출 전용</strong> 탭에 접근할 수 있습니다.</p>
             </div>
             <button type="button" onclick="saveAllContent()" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm">💾 지금 바로 반영</button>
           </div>
@@ -648,7 +648,7 @@
               <label class="lbl">역할 / 목장</label>
               <input id="new-mem-role" type="text" value="청년부 멤버" class="inp" />
             </div>
-            <div class="sm:col-span-3">
+            <div class="sm:col-span-2">
               <label class="lbl">파티 미션 역할</label>
               <select id="new-mem-partyRole" class="inp font-bold">
                 <option value="player">미배정 (일반 참가자)</option>
@@ -675,11 +675,13 @@
                 </optgroup>
               </select>
             </div>
-            <div class="sm:col-span-1">
-              <label class="inline-flex items-center gap-1 text-[11px] font-bold text-ink-primary pb-2 cursor-pointer whitespace-nowrap">
-                <input id="new-mem-admin" type="checkbox" class="w-4 h-4 accent-tov-deep" />
-                <span>임원</span>
-              </label>
+            <div class="sm:col-span-2">
+              <label class="lbl">관리자 등급</label>
+              <select id="new-mem-adminLevel" class="inp font-bold">
+                <option value="none">일반 회원</option>
+                <option value="admin">🛡️ 관리자</option>
+                <option value="super">👑 총괄 관리자</option>
+              </select>
             </div>
             <div class="sm:col-span-2">
               <button type="submit" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold py-2.5 rounded-xl">회원 등록</button>
@@ -807,12 +809,17 @@
                 </optgroup>
           </select>
         </div>
-        <div class="flex items-center gap-5 pt-1">
-          <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
+        <div class="grid grid-cols-2 gap-3 items-end pt-1">
+          <div>
+            <label class="lbl">관리자 등급</label>
+            <select id="edit-mem-adminLevel" class="inp font-bold">
+              <option value="none">일반 회원</option>
+              <option value="admin">🛡️ 관리자 (앱 콘텐츠 관리)</option>
+              <option value="super">👑 총괄 관리자 (전체 · 게임 · 회원)</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer pb-2.5">
             <input id="edit-mem-approved" type="checkbox" class="w-4 h-4 accent-tov-deep" /><span>앱 입장 승인</span>
-          </label>
-          <label class="inline-flex items-center gap-2 text-xs font-bold cursor-pointer">
-            <input id="edit-mem-admin" type="checkbox" class="w-4 h-4 accent-tov-deep" /><span>임원 관리자 권한</span>
           </label>
         </div>
         <div class="flex gap-2 pt-2">
@@ -858,6 +865,34 @@
     let showPinsInTable = true;
     let hasUnsaved = false;
     let currentAdminId = "";
+    let currentAdminLevel = "none"; // 'super' | 'admin' | 'none'
+    let isSuperAdmin = false;
+    const SUPER_ONLY_TABS = new Set(['game', 'members', 'backup']);
+
+    function resolveAdminLevel(data, memberId) {
+      if (memberId === SUPER_ADMIN_ID) return 'super';
+      if (!data) return 'none';
+      if (data.adminLevel === 'super') return 'super';
+      if (data.adminLevel === 'admin' || data.adminLevel === 'general') return 'admin';
+      if (data.isAdmin === true) return 'admin';
+      return 'none';
+    }
+
+    function applyAdminRoleUI() {
+      const badge = document.getElementById('mgr-role-badge');
+      if (badge) {
+        if (isSuperAdmin) {
+          badge.textContent = '👑 총괄 관리자';
+          badge.className = 'text-[10.5px] font-extrabold bg-amber-400 text-ink-primary px-2.5 py-0.5 rounded-full';
+        } else {
+          badge.textContent = '🛡️ 관리자';
+          badge.className = 'text-[10.5px] font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full';
+        }
+      }
+      document.querySelectorAll('.super-only').forEach(el => {
+        el.classList.toggle('hidden', !isSuperAdmin);
+      });
+    }
 
     function esc(str) {
       return String(str ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -914,15 +949,22 @@
       const memberId = (user.email || '').split('@')[0];
       currentAdminId = memberId;
       try {
-        let isAdmin = memberId === SUPER_ADMIN_ID;
-        if (!isAdmin) {
-          const snap = await getDoc(doc(db, 'allowed_members', memberId));
-          if (snap.exists() && snap.data().isAdmin === true && snap.data().approved !== false) isAdmin = true;
-        }
-        if (isAdmin) {
+        let memberData = null;
+        const snap = await getDoc(doc(db, 'allowed_members', memberId));
+        if (snap.exists()) memberData = snap.data();
+
+        const approved = memberId === SUPER_ADMIN_ID || (memberData && memberData.approved !== false);
+        currentAdminLevel = approved ? resolveAdminLevel(memberData, memberId) : 'none';
+        isSuperAdmin = currentAdminLevel === 'super';
+
+        if (currentAdminLevel === 'super' || currentAdminLevel === 'admin') {
+          applyAdminRoleUI();
           await loadContentFromFirestore();
-          await loadMembersData();
-          await loadGameManagerData();
+          if (isSuperAdmin) {
+            await loadMembersData();
+            await loadGameManagerData();
+          }
+          window.switchMgrTab('home');
           showView('view-manager');
         } else {
           document.getElementById('denied-id-label').textContent = memberId;
@@ -965,13 +1007,20 @@
 
     // ---------- TAB SWITCH ----------
     window.switchMgrTab = function (tab) {
+      if (!isSuperAdmin && SUPER_ONLY_TABS.has(tab)) {
+        toast('👑 총괄 관리자만 접근할 수 있는 메뉴입니다.');
+        tab = 'home';
+      }
       document.querySelectorAll('.mtab-pane').forEach(p => p.classList.add('hidden'));
-      document.getElementById('mtab-' + tab).classList.remove('hidden');
+      const pane = document.getElementById('mtab-' + tab);
+      if (pane) pane.classList.remove('hidden');
       document.querySelectorAll('.mtab-btn').forEach(btn => {
-        const active = btn.getAttribute('data-mtab') === tab;
-        btn.className = active
+        const btnTab = btn.getAttribute('data-mtab');
+        const active = btnTab === tab;
+        const hideForRole = !isSuperAdmin && SUPER_ONLY_TABS.has(btnTab);
+        btn.className = (hideForRole ? 'hidden super-only ' : '') + (active
           ? 'mtab-btn bg-tov text-white text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5'
-          : 'mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5';
+          : 'mtab-btn bg-cream-light text-ink-secondary border border-cream-border text-xs font-bold px-3.5 py-2 rounded-xl shrink-0 transition flex items-center gap-1.5');
       });
     };
 
@@ -1000,6 +1049,17 @@
       btn.disabled = true; btn.innerHTML = '<span>⏳</span><span>저장 중...</span>';
       try {
         const payload = JSON.parse(JSON.stringify(state));
+        if (!isSuperAdmin) {
+          // 일반 관리자는 게임 설정(arTeaser, freshmenGame)을 변경할 수 없으므로 서버 최신값 유지
+          try {
+            const latestSnap = await getDoc(doc(db, 'app_content', 'main'));
+            if (latestSnap.exists()) {
+              const latest = latestSnap.data();
+              if (latest.arTeaser) payload.arTeaser = latest.arTeaser;
+              if (latest.freshmenGame) payload.freshmenGame = latest.freshmenGame;
+            }
+          } catch (e) {}
+        }
         payload.updatedAt = serverTimestamp();
         payload.updatedBy = currentAdminId;
         await setDoc(doc(db, 'app_content', 'main'), payload);
@@ -1014,6 +1074,7 @@
     };
 
     window.resetToDefaults = function () {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (!confirm('편집기 내용을 기본 주보/광고/생일자 데이터로 초기화할까요? ([저장]을 눌러야 서버에 반영됩니다)')) return;
       state = JSON.parse(JSON.stringify(DEFAULT_APP_DATA));
       renderAllEditors();
@@ -1129,6 +1190,7 @@
     };
 
     window.onMissionLinkChange = function () {
+      if (!isSuperAdmin) return;
       state.arTeaser = state.arTeaser || {};
       state.arTeaser.visible = document.getElementById('f-ar-visible').checked;
       state.arTeaser.showButton = document.getElementById('f-ar-showButton').checked;
@@ -1149,6 +1211,7 @@
     };
 
     window.onFreshmenGameChange = function () {
+      if (!isSuperAdmin) return;
       state.freshmenGame = state.freshmenGame || {};
       state.freshmenGame.visible = document.getElementById('f-fg-visible').checked;
       state.freshmenGame.showButton = document.getElementById('f-fg-showButton').checked;
@@ -1165,7 +1228,8 @@
         return toast('올바른 주소(./freshmen-game.html 또는 https://...)를 입력해 주세요.');
       }
       const sep = raw.includes('?') ? '&' : '?';
-      const url = `${raw}${sep}mode=${encodeURIComponent(mode)}&tovAdmin=1&tovId=${encodeURIComponent(currentAdminId || SUPER_ADMIN_ID)}`;
+      if (!isSuperAdmin) return toast("👑 총괄 관리자만 게임 관리 화면을 열 수 있습니다.");
+      const url = `${raw}${sep}mode=${encodeURIComponent(mode)}&tovAdmin=1&tovAdminLevel=super&tovId=${encodeURIComponent(currentAdminId || SUPER_ADMIN_ID)}`;
       window.open(url, '_blank', 'noopener,noreferrer');
     };
 
@@ -1631,21 +1695,26 @@
             <p class="text-xs text-ink-secondary">사유: <strong>${esc(req.reason || '관리자 권한 요청')}</strong>${req.phone ? ` · 📞 ${esc(req.phone)}` : ''}</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 관리자 승인</button>
+            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}','admin')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">🛡️ 관리자 승인</button>
+            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}','super')" class="bg-amber-400 hover:bg-amber-500 text-ink-primary text-xs font-extrabold px-3 py-1.5 rounded-lg">👑 총괄 승인</button>
             <button onclick="rejectAdminReq('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
           </div>
         </div>`).join('');
     }
 
-    window.approveAdminReq = async function (id, name) {
+    window.approveAdminReq = async function (id, name, level = 'admin') {
+      if (!isSuperAdmin) return toast('👑 총괄 관리자만 승인할 수 있습니다.');
+      const targetLevel = level === 'super' ? 'super' : 'admin';
       try {
         await setDoc(doc(db, 'allowed_members', id), {
           isAdmin: true,
+          adminLevel: targetLevel,
           approved: true,
           updatedAt: serverTimestamp()
         }, { merge: true });
         await deleteDoc(doc(db, 'admin_requests', id));
-        toast(`🛡️ '${name}' 회원에게 관리자 권한이 부여되었습니다!`);
+        const label = targetLevel === 'super' ? '👑 총괄 관리자' : '🛡️ 관리자';
+        toast(`${label} 권한이 '${name}' 회원에게 부여되었습니다!`);
         await loadMembersData();
       } catch (e) { alert('관리자 승인 실패: ' + e.message); }
     };
@@ -1930,7 +1999,8 @@
       const id = document.getElementById('new-mem-id').value.replace(/[^0-9]/g, '');
       const name = document.getElementById('new-mem-name').value.trim();
       const role = document.getElementById('new-mem-role').value.trim() || '청년부 멤버';
-      const isAdmin = document.getElementById('new-mem-admin').checked;
+      const adminLevel = id === SUPER_ADMIN_ID ? 'super' : (document.getElementById('new-mem-adminLevel').value || 'none');
+      const isAdmin = adminLevel === 'super' || adminLevel === 'admin';
       const partySel = parsePartyRoleSelect(document.getElementById('new-mem-partyRole').value);
       if (id.length !== 10) return alert('아이디는 10자리 숫자로 입력해 주세요.');
       try {
@@ -1939,6 +2009,7 @@
           role,
           approved: true,
           isAdmin,
+          adminLevel,
           partyRole: partySel.partyRole,
           partyTeamId: partySel.partyTeamId,
           partyTeamRole: partySel.partyTeamRole,
@@ -1949,7 +2020,7 @@
         }, { merge: true });
         document.getElementById('new-mem-id').value = '';
         document.getElementById('new-mem-name').value = '';
-        document.getElementById('new-mem-admin').checked = false;
+        document.getElementById('new-mem-adminLevel').value = 'none';
         document.getElementById('new-mem-partyRole').value = 'player';
         await loadMembersData();
         await window.syncPartyRosterToMissionApp(false);
@@ -2038,8 +2109,10 @@
               ${m.approved === false
                 ? '<span class="bg-red-50 text-red-600 px-2 py-0.5 rounded-full text-[10.5px] font-bold">차단됨</span>'
                 : '<span class="bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full text-[10.5px] font-bold">승인</span>'}
-              ${(m.isAdmin === true || m.id === SUPER_ADMIN_ID)
-                ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-bold">임원</span>' : ''}
+              ${resolveAdminLevel(m, m.id) === 'super'
+                ? '<span class="bg-amber-100 text-amber-900 border border-amber-300 px-2 py-0.5 rounded-full text-[10.5px] font-extrabold">👑 총괄 관리자</span>'
+                : resolveAdminLevel(m, m.id) === 'admin'
+                ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-extrabold">🛡️ 관리자</span>' : ''}
             </td>
             <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
               <button onclick="openMemberModal('${esc(m.id)}')" class="bg-cream hover:bg-cream-border/60 text-ink-primary font-bold px-2.5 py-1 rounded-lg">수정</button>
@@ -2063,7 +2136,9 @@
       document.getElementById('edit-mem-items').value = Number(m.itemsCount ?? 0);
       document.getElementById('edit-mem-partyRole').value = encodePartyRoleSelect(m);
       document.getElementById('edit-mem-approved').checked = m.approved !== false;
-      document.getElementById('edit-mem-admin').checked = m.isAdmin === true || m.id === SUPER_ADMIN_ID;
+      const lvlEl = document.getElementById('edit-mem-adminLevel');
+      lvlEl.value = resolveAdminLevel(m, m.id);
+      lvlEl.disabled = m.id === SUPER_ADMIN_ID;
       document.getElementById('member-edit-modal').classList.remove('hidden');
     };
     window.closeMemberModal = () => document.getElementById('member-edit-modal').classList.add('hidden');
@@ -2086,8 +2161,9 @@
           partyTeamId: partySel.partyTeamId,
           partyTeamRole: partySel.partyTeamRole,
           npcSquadId: partySel.npcSquadId,
-          approved: document.getElementById('edit-mem-approved').checked,
-          isAdmin: document.getElementById('edit-mem-admin').checked,
+          approved: id === SUPER_ADMIN_ID ? true : document.getElementById('edit-mem-approved').checked,
+          adminLevel: id === SUPER_ADMIN_ID ? 'super' : (document.getElementById('edit-mem-adminLevel').value || 'none'),
+          isAdmin: id === SUPER_ADMIN_ID ? true : ((document.getElementById('edit-mem-adminLevel').value || 'none') !== 'none'),
           updatedAt: serverTimestamp()
         };
         if (pinVal) updatePayload.pin = pinVal;
@@ -2192,6 +2268,7 @@
     }
 
     window.saveGameConfigAndNpcs = async function () {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       readGameFormIntoState();
       const btn = document.getElementById('btn-save-game');
       btn.disabled = true; btn.textContent = '⏳ 저장 중...';
@@ -2209,6 +2286,7 @@
     };
 
     window.startNewGameRound = async function () {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (!confirm('새 라운드를 시작할까요? 기존 참가자들의 이번 라운드 점수 기록이 초기화됩니다.')) return;
       readGameFormIntoState();
       gmConfig.roundId = Number(gmConfig.roundId ?? 1) + 1;
@@ -2378,6 +2456,7 @@
     }
 
     window.distributeGameRewards = async function () {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       readGameFormIntoState();
       const roundId = Number(gmConfig.roundId ?? 1);
       const sorted = gmPlayers
