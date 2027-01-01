@@ -181,42 +181,63 @@
       animation: eqBar 0.65s ease-in-out infinite;
     }
 
-    /* Overlay & Photo Stage (Maximized Visibility) */
+    /* Overlay & Photo Stage (Maximized Visibility + Forced Full-Box Upscaling) */
     .overlay-blend-box {
-      position: relative; width: 98%; flex: 1; min-height: 0; height: 78cqh;
-      border-radius: 1.4cqw; overflow: hidden; background: #070B18;
+      position: relative; width: 100%; flex: 1 1 0%; min-height: 0; height: 100%;
+      border-radius: 1.2cqw; overflow: hidden; background: #070B18;
       border: 2px solid rgba(56, 189, 248, 0.45);
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
-      display: flex; align-items: center; justify-content: center;
       cursor: zoom-in;
     }
     .overlay-blend-layer {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: contain; padding: 0.4cqw;
-      transition: opacity 0.25s ease;
+      object-fit: var(--img-fit, contain);
+      object-position: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: opacity 0.25s ease, transform 0.2s ease;
     }
     .overlay-reveal-grid {
       display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-      gap: 1.2cqw; width: 98%; flex: 1; min-height: 0; max-height: 78cqh;
+      gap: 1.2cqw; width: 100%; flex: 1 1 0%; min-height: 0; height: 100%;
     }
     .overlay-reveal-item {
+      position: relative;
       background: #0F172A; border: 2px solid var(--gold); border-radius: 1.2cqw;
-      padding: 0.5cqw; flex: 1 1 28cqw; max-width: 31cqw; height: 35cqh;
-      display: flex; align-items: center; justify-content: center;
+      flex: 1 1 28cqw; max-width: 32cqw; height: 38cqh;
+      overflow: hidden;
       animation: popIn 0.35s ease;
     }
-    .overlay-reveal-item img { width: 100%; height: 100%; object-fit: contain; border-radius: 0.6cqw; }
+    .overlay-reveal-item img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: var(--img-fit, contain);
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: transform 0.2s ease;
+    }
 
-    /* Generic Quiz Big Photo Box */
+    /* Generic Quiz Big Photo Box (Absolute media ensures small photos always upscale!) */
     .quiz-photo-box {
-      position: relative; width: 98%; flex: 1; min-height: 0;
-      border-radius: 1.4cqw; overflow: hidden; background: #070B18;
+      position: relative; width: 100%; flex: 1 1 0%; min-height: 0; height: 100%;
+      border-radius: 1.2cqw; overflow: hidden; background: #070B18;
       border: 2px solid rgba(56, 189, 248, 0.45);
-      display: flex; align-items: center; justify-content: center;
       cursor: zoom-in;
     }
-    .quiz-photo-box img {
-      width: 100%; height: 100%; object-fit: contain;
+    .quiz-photo-media {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: var(--img-fit, contain);
+      object-position: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: transform 0.2s ease;
+    }
+    .quiz-photo-box > svg,
+    .overlay-blend-box > svg,
+    .lightbox-media-frame > svg {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: transform 0.2s ease;
     }
 
     /* Full-Stage Photo Lightbox (True 100% Edge-to-Edge Full Screen) */
@@ -228,14 +249,18 @@
       animation: popIn 0.22s ease;
     }
     .lightbox-media-frame {
-      position: relative; width: 100%; height: 100%; flex: 1; min-height: 0;
+      position: relative; width: 100%; height: 100%; flex: 1 1 0%; min-height: 0;
       border-radius: 0; overflow: hidden; background: #000000;
       border: none;
-      display: flex; align-items: center; justify-content: center;
       cursor: zoom-out;
     }
-    .lightbox-media-frame img {
-      width: 100%; height: 100%; object-fit: contain;
+    .lightbox-media-frame > img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: var(--img-fit, contain);
+      object-position: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: transform 0.2s ease;
     }
 
     /* 2D Dynamic Scatter Stage for 문장 맞추기 */
@@ -1455,10 +1480,42 @@
             </div>
           </div>
 
-          <!-- Photo Full-Stage Expand Toggle (사진이 있는 모든 퀴즈에서 표시) -->
-          <button onclick="togglePhotoExpand()" id="ar-photo-expand-btn" class="hidden abtn abtn-cyan w-full" style="padding:9px; font-size:13px;">
-            🖼️ 사진 전체 크게 보기
-          </button>
+          <!-- Photo Size / Zoom / Fill / Full-Stage Controls (사진이 있는 모든 퀴즈에서 표시) -->
+          <div id="ar-photo-controls" class="hidden flex-col gap-2" style="background:rgba(56,189,248,0.12); border:1.5px solid rgba(56,189,248,0.45); border-radius:10px; padding:9px;">
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; font-weight:900; color:#7DD3FC;">🖼️ 사진 크게 보기 & 배율 조절</span>
+              <button type="button" onclick="resetPhotoView()" class="abtn" style="padding:3px 7px; font-size:10px;">↺ 원래대로</button>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:10.5px; font-weight:800; color:#CBD5E1; flex-shrink:0;">배율</span>
+              <input id="ar-photo-scale" type="range" min="100" max="300" step="10" value="100" oninput="setPhotoScale(this.value)" style="flex:1; accent-color:var(--gold);" />
+              <span id="ar-photo-scale-val" style="font-size:11px; font-weight:900; color:var(--gold); width:40px; text-align:right;">100%</span>
+            </div>
+            <div style="display:grid; grid-template-columns:repeat(5,1fr); gap:4px;">
+              <button type="button" onclick="setPhotoScale(100)" class="photo-scale-btn abtn" data-ps="100" style="padding:4px 2px; font-size:10.5px;">100%</button>
+              <button type="button" onclick="setPhotoScale(130)" class="photo-scale-btn abtn" data-ps="130" style="padding:4px 2px; font-size:10.5px;">130%</button>
+              <button type="button" onclick="setPhotoScale(160)" class="photo-scale-btn abtn" data-ps="160" style="padding:4px 2px; font-size:10.5px;">160%</button>
+              <button type="button" onclick="setPhotoScale(200)" class="photo-scale-btn abtn" data-ps="200" style="padding:4px 2px; font-size:10.5px;">200%</button>
+              <button type="button" onclick="setPhotoScale(250)" class="photo-scale-btn abtn" data-ps="250" style="padding:4px 2px; font-size:10.5px;">250%</button>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <button type="button" onclick="setPhotoFit('contain')" id="btn-pfit-contain" class="abtn abtn-gold" style="padding:5px; font-size:11px;">📐 전체 맞춤</button>
+              <button type="button" onclick="setPhotoFit('cover')" id="btn-pfit-cover" class="abtn" style="padding:5px; font-size:11px;">⬛ 화면 꽉 채우기</button>
+            </div>
+            <div class="flex items-center justify-between gap-1">
+              <span style="font-size:10.5px; font-weight:800; color:#94A3B8;">확대 위치</span>
+              <div class="flex gap-1">
+                <button type="button" onclick="nudgePhotoPos(0,-10)" class="abtn" style="padding:3px 8px; font-size:11px;" title="위로">⬆️</button>
+                <button type="button" onclick="nudgePhotoPos(0,10)" class="abtn" style="padding:3px 8px; font-size:11px;" title="아래로">⬇️</button>
+                <button type="button" onclick="nudgePhotoPos(-10,0)" class="abtn" style="padding:3px 8px; font-size:11px;" title="왼쪽으로">⬅️</button>
+                <button type="button" onclick="nudgePhotoPos(10,0)" class="abtn" style="padding:3px 8px; font-size:11px;" title="오른쪽으로">➡️</button>
+                <button type="button" onclick="centerPhotoPos()" class="abtn" style="padding:3px 7px; font-size:10.5px;" title="중앙 정렬">🎯 중앙</button>
+              </div>
+            </div>
+            <button type="button" onclick="togglePhotoExpand()" id="ar-photo-expand-btn" class="abtn abtn-cyan w-full" style="padding:9px; font-size:13px;">
+              🖼️ 사진 전체화면 크게 보기
+            </button>
+          </div>
 
           <!-- Answer Reveal Toggle -->
           <button onclick="toggleRevealAnswer()" id="ar-reveal-btn" class="abtn abtn-gold w-full" style="padding:9px; font-size:13px;">
@@ -2134,6 +2191,10 @@
       activeQIdx: 0,
       answerRevealed: false,
       photoExpanded: false,
+      photoScale: 100, // 100 ~ 300 (%)
+      photoFit: "contain", // 'contain' | 'cover'
+      photoPosX: 50, // 0 ~ 100 (%)
+      photoPosY: 50, // 0 ~ 100 (%)
       zoomLevel: 5,
       overlayOpacity: 48, // %
       displayFontScale: 100, // 80 ~ 140%
@@ -2729,7 +2790,13 @@
 
     function renderStageDisplay() {
       const stageEl = document.getElementById("stage-16-9");
-      if (stageEl) stageEl.style.setProperty("--q-scale", String((state.displayFontScale || 100) / 100));
+      if (stageEl) {
+        stageEl.style.setProperty("--q-scale", String((state.displayFontScale || 100) / 100));
+        stageEl.style.setProperty("--img-scale", String((state.photoScale || 100) / 100));
+        stageEl.style.setProperty("--img-fit", state.photoFit === "cover" ? "cover" : "contain");
+        stageEl.style.setProperty("--img-pos-x", `${state.photoPosX ?? 50}%`);
+        stageEl.style.setProperty("--img-pos-y", `${state.photoPosY ?? 50}%`);
+      }
 
       // Buzzer Banner on Stage (3초 동안 표시 후 자동 숨김)
       const buzzEl = document.getElementById("stage-buzzer-banner");
@@ -2815,11 +2882,15 @@
             : `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.overlay_animals_a}</div>`;
         }
       } else if (tile.type === "zoom") {
-        const z = rev ? 1 : (state.zoomLevel || 5);
+        const zBase = rev ? 1 : (state.zoomLevel || 5);
+        const pScale = (state.photoScale || 100) / 100;
+        const z = Number((zBase * pScale).toFixed(2));
+        const zFit = state.photoFit === "cover" ? "cover" : "contain";
+        const zPos = `${state.photoPosX ?? 50}% ${state.photoPosY ?? 50}%`;
         const zoomSrc = normalizeMediaSrc(qObj.image);
         const mediaHtml = zoomSrc
-          ? `<img src="${escapeHtml(zoomSrc)}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
-          : `<div style="width:100%; height:100%; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
+          ? `<img src="${escapeHtml(zoomSrc)}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${zFit}; object-position:${zPos}; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
+          : `<div style="position:absolute; inset:0; width:100%; height:100%; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
         innerHtml = `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">${mediaHtml}</div>`;
       } else {
         const imgSrc = normalizeMediaSrc(qObj.image || qObj.problemImage || qObj.answerImage);
@@ -3079,9 +3150,9 @@
           const imgSrc = rev ? (qObj.answerImage || qObj.problemImage) : qObj.problemImage;
           if (imgSrc) {
             canvas.innerHTML = `
-              <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:${rev ? "var(--gold)" : "#7DD3FC"}; margin-bottom:0.8cqh; flex-shrink:0;">${escapeHtml(qObj.q)}</div>
+              ${qObj.q ? `<div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:${rev ? "var(--gold)" : "#7DD3FC"}; margin-bottom:0.6cqh; flex-shrink:0;">${escapeHtml(qObj.q)}</div>` : ""}
               <div class="overlay-blend-box" onclick="togglePhotoExpand()">
-                <img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" style="width:100%; height:100%; object-fit:contain; padding:0.4cqw;" />
+                <img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" class="quiz-photo-media" />
               </div>`;
           } else {
             const svg = BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.overlay_animals_a;
@@ -3093,17 +3164,21 @@
       } else if (tile.type === "emoji") {
         const emojiImg = normalizeMediaSrc(qObj.image);
         canvas.innerHTML = `
-          ${emojiImg ? `<div class="quiz-photo-box" style="margin-bottom:1.2cqh;" onclick="togglePhotoExpand()"><img src="${escapeHtml(emojiImg)}" /></div>` : ""}
+          ${emojiImg ? `<div class="quiz-photo-box" style="margin-bottom:1.2cqh;" onclick="togglePhotoExpand()"><img src="${escapeHtml(emojiImg)}" class="quiz-photo-media" /></div>` : ""}
           <div style="font-size:calc(${emojiImg ? "5.2cqw" : "8.5cqw"} * var(--q-scale,1)); line-height:1.25; text-align:center; filter:drop-shadow(0 10px 24px rgba(0,0,0,0.5)); word-break:keep-all; flex-shrink:0;">
             ${escapeHtml(qObj.q)}
           </div>
         `;
       } else if (tile.type === "zoom") {
-        const z = rev ? 1 : (state.zoomLevel || 5);
+        const zBase = rev ? 1 : (state.zoomLevel || 5);
+        const pScale = (state.photoScale || 100) / 100;
+        const z = Number((zBase * pScale).toFixed(2));
+        const zFit = state.photoFit === "cover" ? "cover" : "contain";
+        const zPos = `${state.photoPosX ?? 50}% ${state.photoPosY ?? 50}%`;
         const zoomSrc = normalizeMediaSrc(qObj.image);
         const mediaHtml = zoomSrc
-          ? `<img src="${escapeHtml(zoomSrc)}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
-          : `<div style="width:100%; height:100%; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
+          ? `<img src="${escapeHtml(zoomSrc)}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${zFit}; object-position:${zPos}; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
+          : `<div style="position:absolute; inset:0; width:100%; height:100%; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
         canvas.innerHTML = `
           <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:0.8cqh; flex-shrink:0;">
             🔍 ${escapeHtml(qObj.q)} <span style="color:var(--gold); margin-left:0.6cqw;">(${Math.round(z * 100)}%)</span>
@@ -3202,7 +3277,7 @@
           const txtSize = len > 45 ? "2.4cqw" : "3.0cqw";
           canvas.innerHTML = `
             <div class="quiz-photo-box" onclick="togglePhotoExpand()">
-              <img src="${escapeHtml(imgSrc)}" />
+              <img src="${escapeHtml(imgSrc)}" class="quiz-photo-media" />
             </div>
             ${qText ? `<div style="font-size:calc(${txtSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.32; max-width:96%; margin-top:1cqh; white-space:pre-line; word-break:keep-all; flex-shrink:0;">${escapeHtml(qText)}</div>` : ""}
           `;
@@ -3456,12 +3531,31 @@
         });
       }
 
+      const photoCtrl = document.getElementById("ar-photo-controls");
       const photoBtn = document.getElementById("ar-photo-expand-btn");
+      const hasPhoto = questionHasVisual(tile, qObj);
+      if (photoCtrl) {
+        photoCtrl.classList.toggle("hidden", !hasPhoto);
+        if (hasPhoto) {
+          const ps = state.photoScale || 100;
+          const psIn = document.getElementById("ar-photo-scale");
+          if (psIn) psIn.value = ps;
+          const psVal = document.getElementById("ar-photo-scale-val");
+          if (psVal) psVal.textContent = `${ps}%`;
+          document.querySelectorAll(".photo-scale-btn").forEach(b => {
+            const v = parseInt(b.dataset.ps, 10);
+            b.className = v === ps ? "photo-scale-btn abtn abtn-gold" : "photo-scale-btn abtn";
+          });
+          const fit = state.photoFit === "cover" ? "cover" : "contain";
+          const bCon = document.getElementById("btn-pfit-contain");
+          const bCov = document.getElementById("btn-pfit-cover");
+          if (bCon) bCon.className = fit === "contain" ? "abtn abtn-gold" : "abtn";
+          if (bCov) bCov.className = fit === "cover" ? "abtn abtn-gold" : "abtn";
+        }
+      }
       if (photoBtn) {
-        const hasPhoto = questionHasVisual(tile, qObj);
-        photoBtn.classList.toggle("hidden", !hasPhoto);
-        photoBtn.textContent = state.photoExpanded ? "📉 사진 원래 크기로 돌아가기" : "🖼️ 사진 전체 크게 보기";
-        photoBtn.className = (hasPhoto ? "" : "hidden ") + (state.photoExpanded ? "abtn abtn-rose w-full" : "abtn abtn-cyan w-full");
+        photoBtn.textContent = state.photoExpanded ? "📉 사진 전체화면 닫기" : "🖼️ 사진 전체화면 크게 보기";
+        photoBtn.className = state.photoExpanded ? "abtn abtn-rose w-full" : "abtn abtn-cyan w-full";
       }
 
       const revBtn = document.getElementById("ar-reveal-btn");
@@ -3692,6 +3786,41 @@
       saveAndBroadcast();
     }
 
+    function setPhotoScale(val) {
+      const v = Math.min(300, Math.max(100, parseInt(val, 10) || 100));
+      state.photoScale = v;
+      if (state.scene !== "question") state.scene = "question";
+      saveAndBroadcast();
+    }
+
+    function setPhotoFit(fit) {
+      state.photoFit = fit === "cover" ? "cover" : "contain";
+      if (state.scene !== "question") state.scene = "question";
+      saveAndBroadcast();
+    }
+
+    function nudgePhotoPos(dx, dy) {
+      state.photoPosX = Math.min(100, Math.max(0, (state.photoPosX ?? 50) + dx));
+      state.photoPosY = Math.min(100, Math.max(0, (state.photoPosY ?? 50) + dy));
+      if (state.scene !== "question") state.scene = "question";
+      saveAndBroadcast();
+    }
+
+    function centerPhotoPos() {
+      state.photoPosX = 50;
+      state.photoPosY = 50;
+      saveAndBroadcast();
+    }
+
+    function resetPhotoView() {
+      state.photoScale = 100;
+      state.photoFit = "contain";
+      state.photoPosX = 50;
+      state.photoPosY = 50;
+      state.photoExpanded = false;
+      saveAndBroadcast();
+    }
+
     function toggleWelcomeQuizGate() {
       state.welcomeQuizEnabled = state.welcomeQuizEnabled === false ? true : false;
       saveAndBroadcast({
@@ -3709,6 +3838,10 @@
       state.activeQIdx = 0;
       state.answerRevealed = false;
       state.photoExpanded = false;
+      state.photoScale = 100;
+      state.photoFit = "contain";
+      state.photoPosX = 50;
+      state.photoPosY = 50;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
 
@@ -3736,6 +3869,10 @@
       state.scene = "question";
       state.answerRevealed = false;
       state.photoExpanded = false;
+      state.photoScale = 100;
+      state.photoFit = "contain";
+      state.photoPosX = 50;
+      state.photoPosY = 50;
       saveAndBroadcast({ kind: "SFX", name: "flip" });
     }
 
@@ -3744,6 +3881,10 @@
       state.activeQIdx = (state.activeQIdx - 1 + tile.questions.length) % tile.questions.length;
       state.answerRevealed = false;
       state.photoExpanded = false;
+      state.photoScale = 100;
+      state.photoFit = "contain";
+      state.photoPosX = 50;
+      state.photoPosY = 50;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
       state.scene = "question";
@@ -3755,6 +3896,10 @@
       state.activeQIdx = (state.activeQIdx + 1) % tile.questions.length;
       state.answerRevealed = false;
       state.photoExpanded = false;
+      state.photoScale = 100;
+      state.photoFit = "contain";
+      state.photoPosX = 50;
+      state.photoPosY = 50;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
       state.scene = "question";
