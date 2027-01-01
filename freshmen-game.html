@@ -710,6 +710,53 @@
       color: #7DD3FC; font-weight: 900; font-size: 20px; letter-spacing: 0.04em;
     }
 
+    /* Soundboard & BGM Controls */
+    .sfx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
+    .sfx-btn {
+      padding: 7px 3px; border-radius: 9px; font-size: 11px; font-weight: 800;
+      background: #1C264A; color: var(--text); border: 1px solid rgba(148,163,184,0.22);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+      line-height: 1.15; transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .sfx-btn:hover { background: #263464; border-color: rgba(245,196,81,0.45); }
+    .sfx-btn:active { transform: scale(0.93); }
+    .sfx-btn .sfx-ico { font-size: 15px; line-height: 1; }
+    .sfx-btn-good { background: rgba(16,185,129,0.16); border-color: rgba(52,211,153,0.45); color: #A7F3D0; }
+    .sfx-btn-good:hover { background: rgba(16,185,129,0.28); }
+    .sfx-btn-bad { background: rgba(244,63,94,0.16); border-color: rgba(251,113,133,0.48); color: #FECDD3; }
+    .sfx-btn-bad:hover { background: rgba(244,63,94,0.28); }
+    .sfx-btn-gold { background: rgba(245,196,81,0.18); border-color: rgba(245,196,81,0.52); color: #FEF08A; }
+    .sfx-btn-gold:hover { background: rgba(245,196,81,0.3); }
+    .bgm-btn {
+      padding: 7px 6px; border-radius: 9px; font-size: 11px; font-weight: 900;
+      background: #131B38; color: #CBD5E1; border: 1px solid rgba(148,163,184,0.24);
+      transition: all 0.15s ease; display: flex; align-items: center; justify-content: center; gap: 4px;
+    }
+    .bgm-btn:hover { background: #1E2A52; color: #fff; }
+    .bgm-btn.active-off { background: #1E293B; color: #F8FAFC; border-color: rgba(148,163,184,0.5); }
+    .bgm-btn.active-welcome {
+      background: linear-gradient(135deg, #10B981, #38BDF8); color: #050816; border-color: transparent;
+      box-shadow: 0 0 14px rgba(56,189,248,0.4);
+    }
+    .bgm-btn.active-tension {
+      background: linear-gradient(135deg, #F43F5E, #F59E0B); color: #050816; border-color: transparent;
+      box-shadow: 0 0 14px rgba(244,63,94,0.45);
+      animation: bgmPulse 1.4s ease-in-out infinite;
+    }
+    @keyframes bgmPulse {
+      0%, 100% { filter: brightness(1); }
+      50% { filter: brightness(1.14); }
+    }
+    .vol-row { display: flex; align-items: center; gap: 7px; font-size: 10.5px; font-weight: 800; color: #CBD5E1; }
+    .vol-row input[type="range"] { flex: 1; accent-color: var(--gold); height: 4px; cursor: pointer; }
+    .vol-val { min-width: 30px; text-align: right; color: var(--gold); font-variant-numeric: tabular-nums; }
+    #stage-audio-unlock {
+      position: absolute; bottom: 14px; left: 14px; z-index: 92;
+      padding: 8px 14px; border-radius: 99px; font-size: 12px; font-weight: 900;
+      background: linear-gradient(135deg, #F5C451, #FFE082); color: #090D24;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.55); border: none; cursor: pointer;
+    }
+
     /* Controls in Display-Only Mode (Clearly visible until fullscreen, then auto-fades) */
     #display-hover-controls {
       position: absolute; bottom: 14px; right: 14px; z-index: 90;
@@ -1280,6 +1327,9 @@
         <!-- ==================== SCENE F: 완전 암전 (블랙 스크린) ==================== -->
         <div id="scene-blackout" class="scene hidden" style="position:absolute; inset:0; z-index:65; background:#000000; padding:0;"></div>
 
+        <!-- Browser Autoplay Unlock Pill (shown only when BGM is waiting for a click) -->
+        <button id="stage-audio-unlock" class="hidden" onclick="unlockStageAudio()">🔊 소리 켜기 (화면 클릭)</button>
+
         <!-- Subtle Hover Controls for Display-Only Mode -->
         <div id="display-hover-controls" class="hidden">
           <button onclick="toggleFullscreen()" id="disp-fullscreen-btn" class="abtn abtn-gold" style="font-size:12px; padding:6px 12px;">⛶ 전체화면</button>
@@ -1331,6 +1381,66 @@
           <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
             <button onclick="adminResetBuzzer()" class="abtn abtn-gold" style="padding:6px 10px; font-size:11px;">🔔 부저 열기 / 초기화</button>
             <button onclick="adminToggleBuzzerLock()" id="ar-buzzer-lock-btn" class="abtn" style="padding:6px 8px; font-size:11px;">🔒 잠금</button>
+          </div>
+        </div>
+
+        <!-- Soundboard & BGM Card (효과음 · 입장/긴장 배경음악) -->
+        <div class="acard" style="border-color:rgba(168,85,247,0.42); background:rgba(168,85,247,0.07); gap:8px;">
+          <div class="flex items-center justify-between gap-2">
+            <span class="alabel" style="color:#E9D5FF;">🎵 효과음 · 배경음악</span>
+            <div class="flex items-center gap-1">
+              <span id="ar-bgm-status" style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:99px; background:rgba(148,163,184,0.2); color:#CBD5E1;">BGM OFF</span>
+              <button type="button" onclick="toggleAdminLocalMonitor()" id="ar-monitor-btn" class="abtn" title="별도 송출 PC/TV로 소리 나갈 때 끄면 울림을 막을 수 있습니다" style="font-size:10px; padding:2px 7px;">🎧 내 기기 ON</button>
+            </div>
+          </div>
+
+          <!-- 배경음악 ON/OFF (켜진 버튼 재클릭 시 OFF) -->
+          <div style="display:grid; grid-template-columns:1fr 1.25fr 1.25fr; gap:5px;">
+            <button type="button" onclick="setBgmMode('off')" id="btn-bgm-off" class="bgm-btn active-off">🔇 끄기</button>
+            <button type="button" onclick="toggleBgmMode('welcome')" id="btn-bgm-welcome" class="bgm-btn">🎉 입장 배경음</button>
+            <button type="button" onclick="toggleBgmMode('tension')" id="btn-bgm-tension" class="bgm-btn">💓 긴장 BGM</button>
+          </div>
+
+          <!-- 볼륨 조절 -->
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+            <div class="vol-row">
+              <span>BGM</span>
+              <input id="ar-bgm-vol" type="range" min="0" max="100" value="45" oninput="setAudioVolume('bgm', this.value)" onchange="commitAudioVolume()" />
+              <span id="ar-bgm-vol-val" class="vol-val">45%</span>
+            </div>
+            <div class="vol-row">
+              <span>효과음</span>
+              <input id="ar-sfx-vol" type="range" min="0" max="100" value="85" oninput="setAudioVolume('sfx', this.value)" onchange="commitAudioVolume()" />
+              <span id="ar-sfx-vol-val" class="vol-val">85%</span>
+            </div>
+          </div>
+
+          <!-- 효과음 보드 (2줄 × 4열) -->
+          <div class="sfx-grid">
+            <button type="button" onclick="adminPlaySfx('dingdong')" class="sfx-btn sfx-btn-good">
+              <span class="sfx-ico">🔔</span><span>딩동댕동</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('wrong')" class="sfx-btn sfx-btn-bad">
+              <span class="sfx-ico">❌</span><span>땡!</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('fanfare')" class="sfx-btn sfx-btn-gold">
+              <span class="sfx-ico">🎺</span><span>빵빠레</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('drumroll')" class="sfx-btn">
+              <span class="sfx-ico">🥁</span><span>두구두구</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('applause')" class="sfx-btn sfx-btn-good">
+              <span class="sfx-ico">👏</span><span>박수·환호</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('ticktock')" class="sfx-btn">
+              <span class="sfx-ico">⏰</span><span>째깍째깍</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('intro')" class="sfx-btn sfx-btn-gold">
+              <span class="sfx-ico">✨</span><span>뾰로롱</span>
+            </button>
+            <button type="button" onclick="adminPlaySfx('buzzer')" class="sfx-btn sfx-btn-bad">
+              <span class="sfx-ico">🚨</span><span>부저</span>
+            </button>
           </div>
         </div>
 
@@ -2256,6 +2366,9 @@
       timerRemaining: 30,
       timerRunning: false,
       soundMuted: false,
+      bgmMode: "off", // 'off' | 'welcome' | 'tension'
+      bgmVolume: 45,
+      sfxVolume: 85,
       bingoBonus: 50,
       awardsStep: 1,
       awardsRevealedRankIds: [],
@@ -2456,6 +2569,7 @@
           }
         }
       } catch (e) {}
+      normalizeAudioState(state);
       initTileStates();
       if (!state.teams.find(t => t.id === selectedAwardTeamId) && state.teams.length > 0) {
         selectedAwardTeamId = state.teams[0].id;
@@ -2492,8 +2606,10 @@
       state = { ...state, ...remoteState };
       migrateBibleAndFreshmenQuiz(state);
       migratePraiseTranslationToPlayerGames(state);
+      normalizeAudioState(state);
       initTileStates();
       renderAll();
+      syncBgmPlayback();
       if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
     };
     window.__onRemotePlayerAction = (msg) => {
@@ -2508,8 +2624,10 @@
         if (!msg) return;
         if (msg.type === "STATE_SYNC") {
           state = msg.state;
+          normalizeAudioState(state);
           initTileStates();
           renderAll();
+          syncBgmPlayback();
           if (msg.ephemeralEvent) handleEphemeralEvent(msg.ephemeralEvent);
         } else if (msg.type === "PLAYER_ACTION" && (viewMode === "split" || viewMode === "admin")) {
           handlePlayerActionOnHost(msg);
@@ -2575,12 +2693,20 @@
       }
     });
 
+    function canPlayLocalAudio() {
+      if (viewMode === "display" || viewMode === "split") return true;
+      if (viewMode === "admin" && adminLocalMonitor) return true;
+      return false;
+    }
+
     function handleEphemeralEvent(ev) {
       const canFX = (viewMode === "display" || viewMode === "split");
+      if (ev.kind === "SFX" && canPlayLocalAudio() && SFX[ev.name]) {
+        SFX[ev.name]();
+      }
       if (!canFX) return;
       if (ev.kind === "CONFETTI") fireConfetti();
       if (ev.kind === "TOAST") showStageToast(ev.icon, ev.text, ev.duration || 2800);
-      if (ev.kind === "SFX" && SFX[ev.name]) SFX[ev.name]();
       if (ev.kind === "TTS") playKoreanTTS(ev.text, ev.rate || 1.0);
       if (ev.kind === "TTS_STOP") { if ("speechSynthesis" in window) window.speechSynthesis.cancel(); }
       if (ev.kind === "SHUFFLE_FX") {
@@ -2594,48 +2720,623 @@
     }
 
     /* =========================================================================
-       4. WEB AUDIO API SFX & KOREAN TTS
+       4. WEB AUDIO API SFX (효과음 보드) & BGM SYNTHESIZER (입장 / 긴장) & TTS
        ========================================================================= */
+    const ADMIN_MONITOR_KEY = "tov_fg_admin_monitor_v1";
+    let adminLocalMonitor = true;
+    try {
+      const savedMon = localStorage.getItem(ADMIN_MONITOR_KEY);
+      if (savedMon === "0") adminLocalMonitor = false;
+    } catch (e) {}
+
     let audioCtx = null;
-    function getAudio() {
+    let masterComp = null;
+    let sfxBus = null;
+    let bgmBus = null;
+    let noiseBufferCache = null;
+
+    // BGM Lookahead Sequencer state
+    let activeBgmTrack = "off";
+    let bgmTimerId = null;
+    let bgmStep = 0;
+    let bgmNextTime = 0;
+    let bgmGen = 0;
+
+    function normalizeAudioState(s) {
+      if (!s) return;
+      if (!["off", "welcome", "tension"].includes(s.bgmMode)) s.bgmMode = "off";
+      if (typeof s.bgmVolume !== "number" || Number.isNaN(s.bgmVolume)) s.bgmVolume = 45;
+      if (typeof s.sfxVolume !== "number" || Number.isNaN(s.sfxVolume)) s.sfxVolume = 85;
+      s.bgmVolume = Math.max(0, Math.min(100, Math.round(s.bgmVolume)));
+      s.sfxVolume = Math.max(0, Math.min(100, Math.round(s.sfxVolume)));
+    }
+
+    function ensureAudioGraph() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
-        if (AC) audioCtx = new AC();
+        if (!AC) return null;
+        audioCtx = new AC();
+        masterComp = audioCtx.createDynamicsCompressor();
+        masterComp.threshold.setValueAtTime(-12, audioCtx.currentTime);
+        masterComp.knee.setValueAtTime(18, audioCtx.currentTime);
+        masterComp.ratio.setValueAtTime(4, audioCtx.currentTime);
+        masterComp.attack.setValueAtTime(0.005, audioCtx.currentTime);
+        masterComp.release.setValueAtTime(0.18, audioCtx.currentTime);
+        masterComp.connect(audioCtx.destination);
+
+        sfxBus = audioCtx.createGain();
+        sfxBus.gain.setValueAtTime(getSfxBusTargetGain(), audioCtx.currentTime);
+        sfxBus.connect(masterComp);
+
+        bgmBus = audioCtx.createGain();
+        bgmBus.gain.setValueAtTime(0.0001, audioCtx.currentTime);
+        bgmBus.connect(masterComp);
       }
-      if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
       return audioCtx;
     }
-    function tone(freq, dur, type = "sine", vol = 0.14, delay = 0) {
+
+    function getAudio() {
+      const ctx = ensureAudioGraph();
+      if (!ctx) return null;
+      if (ctx.state === "suspended") {
+        ctx.resume().then(() => {
+          updateAudioUnlockPill();
+          syncBgmPlayback();
+        }).catch(() => {});
+      }
+      return ctx;
+    }
+
+    function getSfxBusTargetGain() {
+      const v = (typeof state.sfxVolume === "number" ? state.sfxVolume : 85) / 100;
+      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 1.15);
+    }
+
+    function getBgmBusTargetGain() {
+      const v = (typeof state.bgmVolume === "number" ? state.bgmVolume : 45) / 100;
+      return state.soundMuted ? 0.0001 : Math.max(0.0001, v * 0.58);
+    }
+
+    function applyBusVolumes(smoothSec = 0.08) {
+      if (!audioCtx || !sfxBus || !bgmBus) return;
+      const now = audioCtx.currentTime;
+      sfxBus.gain.cancelScheduledValues(now);
+      sfxBus.gain.setValueAtTime(Math.max(0.0001, sfxBus.gain.value), now);
+      sfxBus.gain.linearRampToValueAtTime(getSfxBusTargetGain(), now + smoothSec);
+
+      const shouldPlayBgm = !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off";
+      const bgmTarget = shouldPlayBgm ? getBgmBusTargetGain() : 0.0001;
+      bgmBus.gain.cancelScheduledValues(now);
+      bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), now);
+      bgmBus.gain.linearRampToValueAtTime(bgmTarget, now + smoothSec);
+    }
+
+    function getNoiseBuffer() {
+      const ctx = ensureAudioGraph();
+      if (!ctx) return null;
+      if (noiseBufferCache) return noiseBufferCache;
+      const len = Math.floor(ctx.sampleRate * 1.2);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+      noiseBufferCache = buf;
+      return buf;
+    }
+
+    function toneToBus(bus, freq, dur, type = "sine", vol = 0.14, delay = 0, attack = 0.012, lpFreq = 0) {
       if (state.soundMuted) return;
       try {
         const ctx = getAudio();
-        if (!ctx) return;
+        if (!ctx || !bus) return;
+        const start = ctx.currentTime + delay;
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = type;
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
-        gain.gain.setValueAtTime(0.001, ctx.currentTime + delay);
-        gain.gain.exponentialRampToValueAtTime(vol, ctx.currentTime + delay + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + dur);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + delay); osc.stop(ctx.currentTime + delay + dur + 0.02);
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + attack);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+        if (lpFreq > 0) {
+          const flt = ctx.createBiquadFilter();
+          flt.type = "lowpass";
+          flt.frequency.setValueAtTime(lpFreq, start);
+          osc.connect(flt);
+          flt.connect(gain);
+        } else {
+          osc.connect(gain);
+        }
+        gain.connect(bus);
+        osc.start(start);
+        osc.stop(start + dur + 0.03);
       } catch (e) {}
     }
+
+    function tone(freq, dur, type = "sine", vol = 0.14, delay = 0) {
+      const ctx = getAudio();
+      if (!ctx) return;
+      toneToBus(sfxBus, freq, dur, type, vol, delay, 0.015);
+    }
+
+    function noiseHitToBus(bus, startTime, dur, filterType, freq, q = 1.0, vol = 0.12) {
+      try {
+        const ctx = ensureAudioGraph();
+        const nb = getNoiseBuffer();
+        if (!ctx || !nb || !bus) return;
+        const src = ctx.createBufferSource();
+        src.buffer = nb;
+        const flt = ctx.createBiquadFilter();
+        flt.type = filterType;
+        flt.frequency.setValueAtTime(freq, startTime);
+        flt.Q.setValueAtTime(q, startTime);
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.linearRampToValueAtTime(vol, startTime + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+        src.connect(flt);
+        flt.connect(gain);
+        gain.connect(bus);
+        src.start(startTime);
+        src.stop(startTime + dur + 0.02);
+      } catch (e) {}
+    }
+
     const SFX = {
-      flip() { tone(330, 0.08, "triangle", 0.12, 0); tone(540, 0.12, "triangle", 0.12, 0.06); },
-      intro() { tone(440, 0.1, "sine", 0.14, 0); tone(554, 0.1, "sine", 0.14, 0.08); tone(659, 0.22, "sine", 0.16, 0.16); },
-      reveal() { tone(523, 0.12, "sine", 0.14, 0); tone(659, 0.12, "sine", 0.14, 0.08); tone(784, 0.22, "sine", 0.16, 0.16); },
-      ding() { tone(880, 0.12, "sine", 0.15, 0); tone(1318, 0.26, "sine", 0.16, 0.08); },
-      tick() { tone(700, 0.08, "square", 0.07, 0); },
-      buzzer() { tone(220, 0.45, "sawtooth", 0.14, 0); },
-      drumroll() { for (let i = 0; i < 10; i++) tone(110 + (i % 3) * 20, 0.06, "triangle", 0.12, i * 0.065); },
+      flip() {
+        tone(330, 0.08, "triangle", 0.13, 0);
+        tone(540, 0.13, "triangle", 0.13, 0.055);
+      },
+      intro() {
+        // ✨ 뾰로롱 (반짝이는 상승 차임 아르페지오)
+        const notes = [523.25, 587.33, 659.25, 783.99, 880.00, 1046.50, 1318.51];
+        notes.forEach((f, i) => {
+          toneToBus(sfxBus, f, 0.32, "sine", 0.13, i * 0.05);
+          toneToBus(sfxBus, f * 2, 0.16, "triangle", 0.05, i * 0.05);
+        });
+      },
+      reveal() {
+        tone(523.25, 0.12, "sine", 0.15, 0);
+        tone(659.25, 0.12, "sine", 0.15, 0.08);
+        tone(783.99, 0.24, "sine", 0.18, 0.16);
+      },
+      ding() {
+        tone(880, 0.14, "sine", 0.16, 0);
+        tone(1318.5, 0.28, "sine", 0.17, 0.08);
+      },
+      dingdong() {
+        // 🔔 딩동댕동 (국민 퀴즈쇼 도-미-솔-높은도 실로폰/벨 차임!)
+        const seq = [
+          { f: 523.25, t: 0.00, d: 0.34, v: 0.22 },
+          { f: 659.25, t: 0.14, d: 0.34, v: 0.22 },
+          { f: 783.99, t: 0.28, d: 0.36, v: 0.24 },
+          { f: 1046.50, t: 0.43, d: 0.72, v: 0.28 }
+        ];
+        seq.forEach(n => {
+          toneToBus(sfxBus, n.f, n.d, "sine", n.v, n.t, 0.006);
+          toneToBus(sfxBus, n.f * 2, n.d * 0.65, "triangle", n.v * 0.32, n.t, 0.004);
+          toneToBus(sfxBus, n.f * 3, n.d * 0.3, "sine", n.v * 0.12, n.t, 0.004);
+        });
+      },
+      wrong() {
+        // ❌ 땡! (묵직한 예능 오답 버저)
+        const freqs = [146.83, 155.56, 293.66];
+        freqs.forEach((f, idx) => {
+          toneToBus(sfxBus, f, 0.48, idx === 2 ? "square" : "sawtooth", idx === 2 ? 0.12 : 0.17, 0, 0.008, 950);
+        });
+        toneToBus(sfxBus, 130.81, 0.28, "sawtooth", 0.12, 0.04, 0.006, 700);
+      },
+      tick() {
+        const ctx = getAudio();
+        if (!ctx || state.soundMuted) return;
+        noiseHitToBus(sfxBus, ctx.currentTime, 0.045, "bandpass", 1800, 3.0, 0.15);
+      },
+      ticktock() {
+        // ⏰ 째깍째깍 (4박자 카운트다운 시계)
+        const ctx = getAudio();
+        if (!ctx || state.soundMuted) return;
+        const now = ctx.currentTime;
+        [0, 0.36, 0.72, 1.08].forEach((offset, i) => {
+          const isTick = i % 2 === 0;
+          noiseHitToBus(sfxBus, now + offset, 0.042, "bandpass", isTick ? 2100 : 1450, 4.2, 0.26);
+          toneToBus(sfxBus, isTick ? 1120 : 840, 0.04, "triangle", 0.09, offset, 0.003);
+        });
+      },
+      buzzer() {
+        // 🚨 선착순/경고 부저
+        toneToBus(sfxBus, 220, 0.38, "sawtooth", 0.16, 0, 0.006, 1400);
+        toneToBus(sfxBus, 329.63, 0.38, "sawtooth", 0.11, 0, 0.006, 1400);
+        toneToBus(sfxBus, 440, 0.36, "square", 0.07, 0, 0.006, 1600);
+      },
+      drumroll() {
+        // 🥁 두구두구 (점점 커지는 긴장감 드럼롤 + 마지막 쿵!)
+        const ctx = getAudio();
+        if (!ctx || state.soundMuted) return;
+        const now = ctx.currentTime;
+        let t = 0;
+        let step = 0;
+        while (t < 1.32) {
+          const prog = t / 1.32;
+          const vol = 0.07 + prog * 0.17;
+          const gap = 0.088 - prog * 0.036;
+          noiseHitToBus(sfxBus, now + t, 0.055, "bandpass", 620 + (step % 2) * 180, 1.4, vol);
+          toneToBus(sfxBus, step % 2 === 0 ? 118 : 132, 0.06, "triangle", vol * 0.72, t, 0.005);
+          t += Math.max(0.048, gap);
+          step++;
+        }
+        noiseHitToBus(sfxBus, now + 1.36, 0.35, "highpass", 1900, 0.9, 0.22);
+        toneToBus(sfxBus, 92, 0.36, "sine", 0.26, 1.36, 0.005);
+      },
+      applause() {
+        // 👏 박수·환호 (풍성한 관중 박수 소리 + 밝은 축하 화음)
+        const ctx = getAudio();
+        if (!ctx || state.soundMuted) return;
+        const now = ctx.currentTime;
+        for (let i = 0; i < 48; i++) {
+          const r = Math.random();
+          const t = r * r * 2.15;
+          const env = Math.sin(Math.min(1, t / 0.25) * Math.PI * 0.5) * Math.pow(Math.max(0, 1 - t / 2.35), 1.3);
+          const freq = 950 + Math.random() * 1450;
+          const dur = 0.035 + Math.random() * 0.045;
+          noiseHitToBus(sfxBus, now + t, dur, "bandpass", freq, 1.6 + Math.random() * 1.4, (0.06 + Math.random() * 0.07) * env);
+        }
+        [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
+          toneToBus(sfxBus, f, 0.42, "sine", 0.075, idx * 0.045, 0.02);
+        });
+      },
       fanfare() {
-        const n = [523, 659, 784, 1046, 784, 1046];
-        const t = [0, 0.11, 0.22, 0.34, 0.52, 0.65];
-        const d = [0.11, 0.11, 0.11, 0.18, 0.11, 0.55];
-        n.forEach((f, i) => tone(f, d[i], "triangle", 0.18, t[i]));
+        // 🎺 빵빠레! (화려한 브라스 팡파르 + 반짝 코드)
+        const brassNotes = [
+          { f: 392.00, t: 0.00, d: 0.13, v: 0.18 },
+          { f: 523.25, t: 0.11, d: 0.13, v: 0.20 },
+          { f: 659.25, t: 0.22, d: 0.13, v: 0.21 },
+          { f: 783.99, t: 0.34, d: 0.22, v: 0.24 },
+          { f: 659.25, t: 0.58, d: 0.11, v: 0.20 },
+          { f: 783.99, t: 0.70, d: 0.90, v: 0.26 }
+        ];
+        brassNotes.forEach(n => {
+          toneToBus(sfxBus, n.f, n.d, "sawtooth", n.v * 0.55, n.t, 0.014, 2100);
+          toneToBus(sfxBus, n.f, n.d, "triangle", n.v * 0.72, n.t, 0.012);
+        });
+        const chord = [261.63, 392.00, 523.25, 659.25, 1046.50];
+        chord.forEach((f, idx) => {
+          toneToBus(sfxBus, f, 1.05, idx < 2 ? "sawtooth" : "triangle", idx < 2 ? 0.075 : 0.12, 0.70, 0.02, 2200);
+        });
+        [1046.5, 1318.5, 1568.0, 2093.0].forEach((f, idx) => {
+          toneToBus(sfxBus, f, 0.45, "sine", 0.09, 0.72 + idx * 0.06, 0.008);
+        });
       }
     };
+
+    // -------------------- BGM SEQUENCER ENGINE --------------------
+    function playBgmNote(freq, startTime, dur, type, vol, attack = 0.015, lpFreq = 2400) {
+      if (!audioCtx || !bgmBus || state.soundMuted) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, startTime);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol, startTime + attack);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      if (lpFreq > 0) {
+        const flt = audioCtx.createBiquadFilter();
+        flt.type = "lowpass";
+        flt.frequency.setValueAtTime(lpFreq, startTime);
+        osc.connect(flt);
+        flt.connect(gain);
+      } else {
+        osc.connect(gain);
+      }
+      gain.connect(bgmBus);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.03);
+    }
+
+    function playBgmKick(startTime, vol = 0.34, pitchStart = 135, pitchEnd = 42, dur = 0.17) {
+      if (!audioCtx || !bgmBus || state.soundMuted) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(pitchStart, startTime);
+      osc.frequency.exponentialRampToValueAtTime(pitchEnd, startTime + dur * 0.75);
+      gain.gain.setValueAtTime(0.0001, startTime);
+      gain.gain.linearRampToValueAtTime(vol, startTime + 0.006);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
+      osc.connect(gain);
+      gain.connect(bgmBus);
+      osc.start(startTime);
+      osc.stop(startTime + dur + 0.02);
+    }
+
+    // Track 1: 🎉 입장 배경음 (118 BPM, C Major, 8마디 = 64 steps @ 8th notes)
+    const WELCOME_CHORDS = [
+      { bass: 130.81, pad: [261.63, 329.63, 392.00, 493.88], mel: [523.25, 0, 659.25, 0, 783.99, 659.25, 523.25, 0] },
+      { bass: 123.47, pad: [246.94, 293.66, 392.00, 493.88], mel: [587.33, 0, 783.99, 0, 659.25, 0, 587.33, 523.25] },
+      { bass: 110.00, pad: [220.00, 261.63, 329.63, 392.00], mel: [523.25, 0, 659.25, 783.99, 880.00, 0, 659.25, 0] },
+      { bass: 87.31,  pad: [220.00, 261.63, 329.63, 349.23], mel: [698.46, 0, 659.25, 0, 587.33, 523.25, 440.00, 523.25] },
+      { bass: 146.83, pad: [261.63, 293.66, 349.23, 440.00], mel: [587.33, 0, 698.46, 0, 880.00, 783.99, 698.46, 0] },
+      { bass: 98.00,  pad: [246.94, 293.66, 349.23, 392.00], mel: [783.99, 0, 698.46, 0, 659.25, 0, 587.33, 0] },
+      { bass: 164.81, pad: [246.94, 293.66, 329.63, 392.00], mel: [659.25, 0, 783.99, 0, 987.77, 880.00, 783.99, 0] },
+      { bass: 98.00,  pad: [246.94, 293.66, 349.23, 392.00], mel: [783.99, 880.00, 987.77, 0, 1046.50, 987.77, 783.99, 587.33] }
+    ];
+
+    function scheduleWelcomeStep(stepIdx, t, stepDur) {
+      const bar = Math.floor(stepIdx / 8) % WELCOME_CHORDS.length;
+      const pos = stepIdx % 8;
+      const ch = WELCOME_CHORDS[bar];
+
+      if (pos === 0) {
+        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 8.1, "triangle", 0.055, 0.14, 1500));
+      }
+      if (pos === 0 || pos === 3 || pos === 4 || pos === 6) {
+        const bf = pos === 4 ? ch.bass * 1.5 : ch.bass;
+        playBgmNote(bf, t, stepDur * (pos === 0 ? 1.8 : 0.9), "triangle", 0.22, 0.01, 520);
+      }
+      const mf = ch.mel[pos];
+      if (mf > 0) {
+        playBgmNote(mf, t, stepDur * 1.45, "sine", 0.14, 0.008, 3600);
+        playBgmNote(mf * 2, t, stepDur * 0.65, "triangle", 0.04, 0.006, 4200);
+      }
+      if (pos === 2 || pos === 6) {
+        ch.pad.slice(1, 3).forEach(f => playBgmNote(f * 2, t, stepDur * 0.55, "sine", 0.045, 0.008, 2800));
+      }
+      if (pos === 0 || pos === 4 || (bar % 2 === 1 && pos === 7)) {
+        playBgmKick(t, 0.28, 130, 46, 0.16);
+      }
+      if (pos === 2 || pos === 6) {
+        noiseHitToBus(bgmBus, t, 0.065, "bandpass", 1700, 1.8, 0.11);
+      }
+      noiseHitToBus(bgmBus, t, 0.032, "highpass", 6500, 0.8, pos % 2 === 1 ? 0.055 : 0.032);
+    }
+
+    // Track 2: 💓 긴장감 넘치는 배경음악 (124 BPM, D Minor, 4마디 = 64 steps @ 16th notes)
+    const TENSION_CHORDS = [
+      { bass: 73.42, pad: [146.83, 174.61, 220.00], arp: [293.66, 349.23, 440.00, 587.33, 440.00, 349.23] },
+      { bass: 58.27, pad: [116.54, 146.83, 174.61], arp: [233.08, 293.66, 349.23, 466.16, 349.23, 293.66] },
+      { bass: 49.00, pad: [196.00, 233.08, 293.66], arp: [392.00, 466.16, 587.33, 466.16, 392.00, 293.66] },
+      { bass: 55.00, pad: [110.00, 138.59, 164.81, 196.00], arp: [277.18, 329.63, 440.00, 554.37, 440.00, 392.00] }
+    ];
+
+    function scheduleTensionStep(stepIdx, t, stepDur) {
+      const bar = Math.floor(stepIdx / 16) % TENSION_CHORDS.length;
+      const pos = stepIdx % 16;
+      const ch = TENSION_CHORDS[bar];
+
+      if (pos === 0) {
+        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 16.2, "sawtooth", 0.042, 0.25, 420));
+      }
+      if (pos === 0 || pos === 8) {
+        playBgmKick(t, 0.44, 115, 36, 0.20);
+      }
+      if (pos === 2 || pos === 10) {
+        playBgmKick(t, 0.28, 98, 34, 0.16);
+      }
+      if (pos % 2 === 0) {
+        const bf = (pos === 14 && bar === 3) ? ch.bass * 1.122 : ch.bass;
+        playBgmNote(bf * 2, t, stepDur * 1.5, "sawtooth", 0.13, 0.008, 380 + (pos * 18));
+        const ai = (pos / 2) % ch.arp.length;
+        const af = ch.arp[ai];
+        playBgmNote(af, t, stepDur * 1.6, "triangle", 0.088, 0.006, 2200);
+        playBgmNote(af * 2, t, stepDur * 0.7, "sine", 0.032, 0.005, 3400);
+      }
+      if (pos % 4 === 0 || pos % 4 === 2) {
+        const isAccent = (pos % 4 === 0);
+        noiseHitToBus(bgmBus, t, 0.034, "bandpass", isAccent ? 2350 : 1650, 4.0, isAccent ? 0.12 : 0.075);
+      }
+      if (bar === 3 && pos >= 12) {
+        noiseHitToBus(bgmBus, t, 0.03, "highpass", 5200, 1.0, 0.085);
+      }
+    }
+
+    function stopBgmEngine(fadeSec = 0.22) {
+      bgmGen++;
+      if (bgmTimerId) {
+        clearInterval(bgmTimerId);
+        bgmTimerId = null;
+      }
+      activeBgmTrack = "off";
+      if (audioCtx && bgmBus) {
+        const now = audioCtx.currentTime;
+        bgmBus.gain.cancelScheduledValues(now);
+        bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), now);
+        bgmBus.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+      }
+      updateAudioUnlockPill();
+    }
+
+    function startBgmEngine(track) {
+      if (track !== "welcome" && track !== "tension") {
+        stopBgmEngine();
+        return;
+      }
+      const ctx = ensureAudioGraph();
+      if (!ctx) return;
+      if (ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      if (activeBgmTrack === track && bgmTimerId) {
+        applyBusVolumes(0.15);
+        updateAudioUnlockPill();
+        return;
+      }
+
+      stopBgmEngine(0.08);
+      activeBgmTrack = track;
+      const myGen = bgmGen;
+      bgmStep = 0;
+      bgmNextTime = ctx.currentTime + 0.06;
+
+      const now = ctx.currentTime;
+      bgmBus.gain.cancelScheduledValues(now);
+      bgmBus.gain.setValueAtTime(0.0001, now);
+      bgmBus.gain.linearRampToValueAtTime(getBgmBusTargetGain(), now + 0.28);
+
+      const stepDur = track === "welcome"
+        ? (60 / 118) / 2
+        : (60 / 124) / 4;
+
+      const tick = () => {
+        if (myGen !== bgmGen || !audioCtx || activeBgmTrack !== track) return;
+        if (audioCtx.state !== "running") return;
+        const scheduleAhead = 0.24;
+        if (bgmNextTime < audioCtx.currentTime - 0.1) {
+          bgmNextTime = audioCtx.currentTime + 0.05;
+        }
+        while (bgmNextTime < audioCtx.currentTime + scheduleAhead) {
+          if (track === "welcome") scheduleWelcomeStep(bgmStep, bgmNextTime, stepDur);
+          else scheduleTensionStep(bgmStep, bgmNextTime, stepDur);
+          bgmNextTime += stepDur;
+          bgmStep = (bgmStep + 1) % 64;
+        }
+      };
+
+      tick();
+      bgmTimerId = setInterval(tick, 70);
+      updateAudioUnlockPill();
+    }
+
+    function syncBgmPlayback() {
+      applyBusVolumes(0.1);
+      const desired = (!state.soundMuted && canPlayLocalAudio()) ? (state.bgmMode || "off") : "off";
+      if (desired === "off") {
+        if (activeBgmTrack !== "off" || bgmTimerId) stopBgmEngine(0.2);
+      } else {
+        startBgmEngine(desired);
+      }
+      updateAudioUnlockPill();
+    }
+
+    function updateAudioUnlockPill() {
+      const pill = document.getElementById("stage-audio-unlock");
+      if (!pill) return;
+      const needsBgm = !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off";
+      const suspended = !audioCtx || audioCtx.state !== "running";
+      pill.classList.toggle("hidden", !(needsBgm && suspended && (viewMode === "display" || viewMode === "split")));
+    }
+
+    function unlockStageAudio() {
+      const ctx = ensureAudioGraph();
+      if (!ctx) return;
+      ctx.resume().then(() => {
+        syncBgmPlayback();
+        updateAudioUnlockPill();
+      }).catch(() => {});
+    }
+
+    ["pointerdown", "keydown"].forEach(evtName => {
+      document.addEventListener(evtName, () => {
+        if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => {
+            syncBgmPlayback();
+            updateAudioUnlockPill();
+          }).catch(() => {});
+        }
+      }, { passive: true });
+    });
+
+    // ---- Admin Soundboard Controls ----
+    function adminPlaySfx(name) {
+      if (!SFX[name]) return;
+      getAudio();
+      if (state.soundMuted) {
+        if (typeof showStageToast === "function" && viewMode !== "admin") showStageToast("🔇", "음소거 상태입니다. 상단 ON 버튼을 눌러주세요.");
+        else alert("현재 음소거(🔇 OFF) 상태입니다. 상단의 소리 버튼을 켜주세요!");
+        return;
+      }
+      saveAndBroadcast({ kind: "SFX", name });
+    }
+
+    function setBgmMode(mode) {
+      getAudio();
+      if (!["off", "welcome", "tension"].includes(mode)) mode = "off";
+      state.bgmMode = mode;
+      if (mode !== "off" && state.soundMuted) state.soundMuted = false;
+      syncBgmPlayback();
+      saveAndBroadcast(mode === "off"
+        ? null
+        : { kind: "TOAST", icon: mode === "welcome" ? "🎉" : "💓", text: mode === "welcome" ? "입장 배경음 ON" : "긴장 BGM ON", duration: 1800 });
+    }
+
+    function toggleBgmMode(mode) {
+      setBgmMode(state.bgmMode === mode ? "off" : mode);
+    }
+
+    function setAudioVolume(kind, val) {
+      getAudio();
+      const num = Math.max(0, Math.min(100, Math.round(Number(val) || 0)));
+      if (kind === "bgm") {
+        state.bgmVolume = num;
+        const lbl = document.getElementById("ar-bgm-vol-val");
+        if (lbl) lbl.textContent = `${num}%`;
+      } else {
+        state.sfxVolume = num;
+        const lbl = document.getElementById("ar-sfx-vol-val");
+        if (lbl) lbl.textContent = `${num}%`;
+      }
+      applyBusVolumes(0.05);
+    }
+
+    function commitAudioVolume() {
+      saveAndBroadcast();
+    }
+
+    function toggleAdminLocalMonitor() {
+      adminLocalMonitor = !adminLocalMonitor;
+      try { localStorage.setItem(ADMIN_MONITOR_KEY, adminLocalMonitor ? "1" : "0"); } catch (e) {}
+      getAudio();
+      syncBgmPlayback();
+      renderSoundboardUI();
+    }
+
+    function renderSoundboardUI() {
+      const mode = state.bgmMode || "off";
+      const statusEl = document.getElementById("ar-bgm-status");
+      if (statusEl) {
+        if (state.soundMuted) {
+          statusEl.textContent = "음소거 중";
+          statusEl.style.background = "rgba(251,113,133,0.2)";
+          statusEl.style.color = "#FDA4AF";
+        } else if (mode === "welcome") {
+          statusEl.textContent = "🎉 입장 BGM 재생";
+          statusEl.style.background = "rgba(56,189,248,0.22)";
+          statusEl.style.color = "#7DD3FC";
+        } else if (mode === "tension") {
+          statusEl.textContent = "💓 긴장 BGM 재생";
+          statusEl.style.background = "rgba(244,63,94,0.24)";
+          statusEl.style.color = "#FDA4AF";
+        } else {
+          statusEl.textContent = "BGM OFF";
+          statusEl.style.background = "rgba(148,163,184,0.18)";
+          statusEl.style.color = "#CBD5E1";
+        }
+      }
+
+      const bOff = document.getElementById("btn-bgm-off");
+      const bWel = document.getElementById("btn-bgm-welcome");
+      const bTen = document.getElementById("btn-bgm-tension");
+      if (bOff) bOff.className = `bgm-btn ${mode === "off" ? "active-off" : ""}`;
+      if (bWel) bWel.className = `bgm-btn ${mode === "welcome" ? "active-welcome" : ""}`;
+      if (bTen) bTen.className = `bgm-btn ${mode === "tension" ? "active-tension" : ""}`;
+
+      const bv = document.getElementById("ar-bgm-vol");
+      const bvv = document.getElementById("ar-bgm-vol-val");
+      const sv = document.getElementById("ar-sfx-vol");
+      const svv = document.getElementById("ar-sfx-vol-val");
+      if (bv && document.activeElement !== bv) bv.value = String(state.bgmVolume ?? 45);
+      if (bvv) bvv.textContent = `${state.bgmVolume ?? 45}%`;
+      if (sv && document.activeElement !== sv) sv.value = String(state.sfxVolume ?? 85);
+      if (svv) svv.textContent = `${state.sfxVolume ?? 85}%`;
+
+      const monBtn = document.getElementById("ar-monitor-btn");
+      if (monBtn) {
+        if (viewMode === "admin") {
+          monBtn.classList.remove("hidden");
+          monBtn.textContent = adminLocalMonitor ? "🎧 내 기기 ON" : "🔇 내 기기 OFF";
+          monBtn.style.color = adminLocalMonitor ? "#6EE7B7" : "#94A3B8";
+        } else {
+          monBtn.classList.add("hidden");
+        }
+      }
+    }
+
     function playKoreanTTS(text, rate = 1.0) {
       if (!("speechSynthesis" in window)) return;
       try {
@@ -2668,6 +3369,7 @@
       url.searchParams.set("mode", mode);
       try { window.history.replaceState({}, "", url); } catch (e) {}
       renderAll();
+      syncBgmPlayback();
     }
 
     function openDisplayPopup() {
@@ -3417,6 +4119,7 @@
     }
 
     function renderAdminLive() {
+      renderSoundboardUI();
       const pill = document.getElementById("live-status-pill");
       if (state.scene === "welcome_quiz") {
         pill.textContent = "🔐 웰컴 퀴즈 송출 중";
@@ -4723,7 +5426,12 @@
       saveAndBroadcast({ kind: "TOAST", icon: "📋", text: "최종 결과 리포트가 복사되었습니다!" });
     }
 
-    function toggleMute() { state.soundMuted = !state.soundMuted; saveAndBroadcast(); }
+    function toggleMute() {
+      state.soundMuted = !state.soundMuted;
+      applyBusVolumes(0.12);
+      syncBgmPlayback();
+      saveAndBroadcast();
+    }
     function openResetModal() { document.getElementById("reset-modal").classList.remove("hidden"); }
     function closeResetModal() { document.getElementById("reset-modal").classList.add("hidden"); }
     function confirmReset() {
@@ -4733,6 +5441,8 @@
       state.photoExpanded = false; state.photoScale = 100; state.photoFit = "contain"; state.photoPosX = 50; state.photoPosY = 50;
       state.awardsStep = 1; state.awardsRevealedRankIds = []; state.completedBingoKeys = []; state.logs = [];
       state.optionNumBoards = {};
+      state.bgmMode = "off";
+      stopBgmEngine(0.2);
       state.buzzer = { locked: false, winner: null };
       state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
       state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
