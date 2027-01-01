@@ -710,6 +710,52 @@
       color: #7DD3FC; font-weight: 900; font-size: 20px; letter-spacing: 0.04em;
     }
 
+    /* Golden Chance Multi-Image Grid (1~4 Toggleable Images) */
+    .golden-multi-grid {
+      width: 100%; flex: 1 1 0%; min-height: 0; height: 100%;
+      display: grid; gap: 1.1cqw;
+      cursor: zoom-in;
+    }
+    .golden-multi-grid.cols-2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr; }
+    .golden-multi-grid.cols-2x2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+    .golden-multi-cell {
+      position: relative; width: 100%; height: 100%; min-height: 0;
+      border-radius: 1.2cqw; overflow: hidden; background: #070B18;
+      border: 2px solid rgba(245, 196, 81, 0.55);
+      box-shadow: 0 10px 26px rgba(0, 0, 0, 0.55);
+      animation: popIn 0.28s ease;
+    }
+    .golden-multi-cell img {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: var(--img-fit, contain);
+      object-position: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transform: scale(var(--img-scale, 1));
+      transform-origin: var(--img-pos-x, 50%) var(--img-pos-y, 50%);
+      transition: transform 0.2s ease;
+    }
+    .golden-cell-tag {
+      position: absolute; top: 0.8cqh; left: 0.9cqw; z-index: 4;
+      padding: 0.25cqh 0.75cqw; border-radius: 0.6cqw;
+      background: rgba(9, 13, 36, 0.82); border: 1px solid rgba(245, 196, 81, 0.5);
+      color: #FFE082; font-size: 1.25cqw; font-weight: 900;
+      pointer-events: none;
+    }
+    .golden-toggle-btn {
+      padding: 7px 6px; border-radius: 9px; font-size: 11px; font-weight: 800;
+      background: #0F172A; color: #94A3B8; border: 1.5px solid rgba(148,163,184,0.25);
+      display: flex; align-items: center; justify-content: space-between; gap: 4px;
+      transition: all 0.14s ease;
+    }
+    .golden-toggle-btn:hover { border-color: rgba(245,196,81,0.55); color: #F8FAFC; }
+    .golden-toggle-btn.is-on {
+      background: linear-gradient(135deg, rgba(245,196,81,0.28), rgba(56,189,248,0.22));
+      border-color: var(--gold); color: #FEF08A;
+      box-shadow: 0 0 12px rgba(245,196,81,0.3);
+    }
+    .golden-toggle-btn.is-empty {
+      opacity: 0.58; border-style: dashed;
+    }
+
     /* Soundboard & BGM Controls */
     .sfx-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
     .sfx-btn {
@@ -1591,6 +1637,19 @@
             </div>
           </div>
 
+          <!-- Golden Chance #1 Multi-Image Toggle Controls (황금 찬스 1번 이미지 4장 ON/OFF) -->
+          <div id="ar-golden-images-controls" class="hidden flex-col gap-2" style="background:rgba(245,196,81,0.12); border:1.5px solid rgba(245,196,81,0.55); border-radius:10px; padding:9px;">
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; font-weight:900; color:var(--gold);">⭐ 황금 찬스 1번 이미지 ON/OFF (최대 4장)</span>
+              <button type="button" onclick="jumpToGoldenImagesEditor()" class="abtn abtn-cyan" style="padding:3px 7px; font-size:10px;">🖼️ 사진 넣기</button>
+            </div>
+            <div id="ar-golden-toggle-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px;"></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:5px;">
+              <button type="button" onclick="setAllGoldenImagesVisible(true)" class="abtn abtn-emerald" style="padding:5px; font-size:11px;">👁️ 등록 사진 전체 켜기</button>
+              <button type="button" onclick="setAllGoldenImagesVisible(false)" class="abtn abtn-rose" style="padding:5px; font-size:11px;">🙈 사진 전체 끄기</button>
+            </div>
+          </div>
+
           <!-- Photo Size / Zoom / Fill / Full-Stage Controls (사진이 있는 모든 퀴즈에서 표시) -->
           <div id="ar-photo-controls" class="hidden flex-col gap-2" style="background:rgba(56,189,248,0.12); border:1.5px solid rgba(56,189,248,0.45); border-radius:10px; padding:9px;">
             <div class="flex items-center justify-between gap-2">
@@ -2233,7 +2292,7 @@
         id: 13, title: "⭐ 황금 찬스 (센터 보너스)", type: "text", points: 30, icon: "⭐",
         rule: "중앙 13번 황금 찬스! 특별 미션을 수행하고 보너스 점수를 받으세요!",
         questions: [
-          { q: "🌟 신입생 환영 특별 미션!\n우리 팀 신입생(또는 막내)과 함께 단체 시그니처 포즈 5초 유지!", a: "성공 시 30점 즉시 획득!" },
+          { q: "🌟 신입생 환영 특별 미션!\n우리 팀 신입생(또는 막내)과 함께 단체 시그니처 포즈 5초 유지!", a: "성공 시 30점 즉시 획득!", toggleImages: ["", "", "", ""], toggleVisible: [false, false, false, false], toggleLabels: ["사진 1", "사진 2", "사진 3", "사진 4"] },
           { q: "🌟 팀워크 미션!\n팀원 전원 5초 안에 하이파이브 & 응원 구호 외치기!", a: "성공 시 30점 즉시 획득!" },
           { q: "🌟 대표 대결!\n진행자와 가위바위보 대표 대결 승리 시 30점!", a: "승리 시 30점 즉시 획득!" }
         ]
@@ -3034,14 +3093,35 @@
         playAttentionBell(0.24, 1396.91, 1.15, 0.30); // 두 번째 "띵~~!"
       },
       drumroll() {
-        // 🥁 두구두구 (약 4.3초간 점점 고조되는 긴 드럼롤 + 마지막 쿵! 심벌 피니시)
+        // 🥁 두구두구 (여유 있고 묵직한 템포로 약 4.5초간 고조되는 드럼롤 + 마지막 쿵! 심벌 피니시)
         stopLongSfx();
         const ctx = resetLongSfxBus();
         if (!ctx || state.soundMuted) return;
         const myGen = longSfxGen;
-        const totalMs = 4200;
+        const totalMs = 4400;
         const startPerf = performance.now();
         let hitIdx = 0;
+
+        const playFinale = () => {
+          if (myGen !== longSfxGen || state.soundMuted || !audioCtx || !longSfxBus) return;
+          const now = audioCtx.currentTime;
+          // 극적인 마지막 피니시 (심벌 크래시 + 묵직한 베이스 드럼 쿵!)
+          noiseHitToBus(longSfxBus, now, 0.90, "highpass", 1700, 0.7, 0.30);
+          noiseHitToBus(longSfxBus, now, 0.48, "bandpass", 4200, 1.1, 0.18);
+          const osc = audioCtx.createOscillator();
+          const g = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(142, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.36);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(0.40, now + 0.006);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+          osc.connect(g);
+          g.connect(longSfxBus);
+          osc.start(now);
+          osc.stop(now + 0.50);
+          longSfxTimerId = null;
+        };
 
         const playNextHit = () => {
           if (myGen !== longSfxGen || state.soundMuted || !audioCtx || !longSfxBus) return;
@@ -3049,36 +3129,22 @@
           const now = audioCtx.currentTime;
 
           if (elapsed >= totalMs) {
-            // 극적인 마지막 피니시 (심벌 크래시 + 묵직한 베이스 드럼 쿵!)
-            noiseHitToBus(longSfxBus, now, 0.85, "highpass", 1700, 0.7, 0.30);
-            noiseHitToBus(longSfxBus, now, 0.45, "bandpass", 4200, 1.1, 0.18);
-            const osc = audioCtx.createOscillator();
-            const g = audioCtx.createGain();
-            osc.type = "sine";
-            osc.frequency.setValueAtTime(140, now);
-            osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
-            g.gain.setValueAtTime(0.0001, now);
-            g.gain.linearRampToValueAtTime(0.38, now + 0.006);
-            g.gain.exponentialRampToValueAtTime(0.0001, now + 0.46);
-            osc.connect(g);
-            g.connect(longSfxBus);
-            osc.start(now);
-            osc.stop(now + 0.48);
-            longSfxTimerId = null;
+            // 피니시 직전 짧은 숨 고르기 후 쿵!
+            longSfxTimerId = setTimeout(playFinale, 115);
             return;
           }
 
           const prog = Math.min(1, elapsed / totalMs);
-          // 부드럽게 점점 커지는 크레센도 + 약간씩 빨라지는 롤 간격
-          const vol = 0.08 + Math.pow(prog, 1.35) * 0.22;
+          // 묵직하고 또렷한 두-구-두-구 크레센도 (140ms → 86ms로 자연스럽게 고조)
+          const vol = 0.095 + Math.pow(prog, 1.3) * 0.22;
           const isLeft = hitIdx % 2 === 0;
-          const snareFreq = (isLeft ? 680 : 860) + prog * 260;
+          const snareFreq = (isLeft ? 620 : 790) + prog * 220;
 
-          noiseHitToBus(longSfxBus, now, 0.058, "bandpass", snareFreq, 1.35, vol);
-          toneToBus(longSfxBus, isLeft ? 152 : 174, 0.055, "triangle", vol * 0.65, 0, 0.003);
+          noiseHitToBus(longSfxBus, now, 0.075, "bandpass", snareFreq, 1.3, vol);
+          toneToBus(longSfxBus, isLeft ? 136 : 156, 0.078, "triangle", vol * 0.78, 0, 0.004);
 
           hitIdx++;
-          const nextDelay = Math.max(46, Math.round(74 - prog * 28));
+          const nextDelay = Math.max(86, Math.round(140 - prog * 54));
           longSfxTimerId = setTimeout(playNextHit, nextDelay);
         };
         playNextHit();
@@ -3777,8 +3843,47 @@
       renderStagePhotoLightbox();
     }
 
-    function questionHasVisual(tile, qObj) {
+    function isGoldenChanceMultiImage(tile, qIdx) {
+      return Boolean(tile && tile.id === 13 && qIdx === 0);
+    }
+
+    function ensureGoldenToggleFields(qObj) {
+      if (!qObj) return { images: ["", "", "", ""], visible: [false, false, false, false], labels: ["사진 1", "사진 2", "사진 3", "사진 4"] };
+      if (!Array.isArray(qObj.toggleImages)) qObj.toggleImages = ["", "", "", ""];
+      if (!Array.isArray(qObj.toggleVisible)) qObj.toggleVisible = [false, false, false, false];
+      if (!Array.isArray(qObj.toggleLabels)) qObj.toggleLabels = ["사진 1", "사진 2", "사진 3", "사진 4"];
+      while (qObj.toggleImages.length < 4) qObj.toggleImages.push("");
+      while (qObj.toggleVisible.length < 4) qObj.toggleVisible.push(false);
+      while (qObj.toggleLabels.length < 4) qObj.toggleLabels.push(`사진 ${qObj.toggleLabels.length + 1}`);
+      if (qObj.image && qObj.toggleImages.every(s => !String(s || "").trim())) {
+        qObj.toggleImages[0] = qObj.image;
+      }
+      return {
+        images: qObj.toggleImages.slice(0, 4),
+        visible: qObj.toggleVisible.slice(0, 4),
+        labels: qObj.toggleLabels.slice(0, 4)
+      };
+    }
+
+    function getActiveGoldenImages(tile, qIdx, qObj) {
+      if (!isGoldenChanceMultiImage(tile, qIdx) || !qObj) return [];
+      const g = ensureGoldenToggleFields(qObj);
+      const active = [];
+      for (let i = 0; i < 4; i++) {
+        const src = normalizeMediaSrc(g.images[i]);
+        if (src && g.visible[i]) {
+          active.push({ idx: i, src, label: (g.labels[i] || `사진 ${i + 1}`).trim() || `사진 ${i + 1}` });
+        }
+      }
+      return active;
+    }
+
+    function questionHasVisual(tile, qObj, qIdx = null) {
       if (!tile || !qObj) return false;
+      const idx = qIdx !== null ? qIdx : tile.questions.indexOf(qObj);
+      if (isGoldenChanceMultiImage(tile, idx)) {
+        return getActiveGoldenImages(tile, idx, qObj).length > 0;
+      }
       if (tile.type === "overlay" || tile.type === "zoom" || tile.type === "image") return true;
       return Boolean(normalizeMediaSrc(qObj.image || qObj.problemImage || qObj.answerImage));
     }
@@ -3789,7 +3894,7 @@
       const tile = getTile(state.activeTileId);
       const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
       const qObj = tile.questions[qIdx] || {};
-      const shouldShow = state.scene === "question" && state.photoExpanded === true && questionHasVisual(tile, qObj);
+      const shouldShow = state.scene === "question" && state.photoExpanded === true && questionHasVisual(tile, qObj, qIdx);
       if (!shouldShow) {
         box.classList.add("hidden");
         return;
@@ -3826,6 +3931,18 @@
           ? `<img src="${escapeHtml(zoomSrc)}" style="position:absolute; inset:0; width:100%; height:100%; object-fit:${zFit}; object-position:${zPos}; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
           : `<div style="position:absolute; inset:0; width:100%; height:100%; transform:scale(${z}); transform-origin:${zPos}; transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
         innerHtml = `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">${mediaHtml}</div>`;
+      } else if (isGoldenChanceMultiImage(tile, qIdx)) {
+        const activeImgs = getActiveGoldenImages(tile, qIdx, qObj);
+        if (activeImgs.length === 1) {
+          innerHtml = `<div class="lightbox-media-frame" onclick="togglePhotoExpand()"><img src="${escapeHtml(activeImgs[0].src)}" /><span class="golden-cell-tag">${escapeHtml(activeImgs[0].label)}</span></div>`;
+        } else if (activeImgs.length > 1) {
+          const gridCls = activeImgs.length === 2 ? "cols-2" : "cols-2x2";
+          innerHtml = `<div class="golden-multi-grid ${gridCls}" style="padding:1.2cqw; background:#000000; cursor:zoom-out;" onclick="togglePhotoExpand()">
+            ${activeImgs.map(it => `<div class="golden-multi-cell"><img src="${escapeHtml(it.src)}" /><span class="golden-cell-tag">${escapeHtml(it.label)}</span></div>`).join("")}
+          </div>`;
+        } else {
+          innerHtml = `<div class="lightbox-media-frame" onclick="togglePhotoExpand()"><div style="font-size:3cqw; color:var(--muted); font-weight:800;">켜진 사진이 없습니다.</div></div>`;
+        }
       } else {
         const imgSrc = normalizeMediaSrc(qObj.image || qObj.problemImage || qObj.answerImage);
         innerHtml = imgSrc
@@ -4202,6 +4319,39 @@
             </div>
           `;
         }
+      } else if (isGoldenChanceMultiImage(tile, qIdx)) {
+        const activeImgs = getActiveGoldenImages(tile, qIdx, qObj);
+        const qText = String(qObj.q || "").trim();
+        const len = qText.length;
+        if (activeImgs.length === 1) {
+          const txtSize = len > 45 ? "2.2cqw" : "2.8cqw";
+          canvas.innerHTML = `
+            <div class="quiz-photo-box" style="border-color:rgba(245,196,81,0.65);" onclick="togglePhotoExpand()">
+              <img src="${escapeHtml(activeImgs[0].src)}" class="quiz-photo-media" />
+              <span class="golden-cell-tag">${escapeHtml(activeImgs[0].label)}</span>
+            </div>
+            ${qText ? `<div style="font-size:calc(${txtSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.32; max-width:96%; margin-top:1cqh; white-space:pre-line; word-break:keep-all; flex-shrink:0;">${escapeHtml(qText)}</div>` : ""}
+          `;
+        } else if (activeImgs.length >= 2) {
+          const gridCls = activeImgs.length === 2 ? "cols-2" : "cols-2x2";
+          const txtSize = len > 45 ? "2.0cqw" : "2.5cqw";
+          canvas.innerHTML = `
+            <div class="golden-multi-grid ${gridCls}" onclick="togglePhotoExpand()">
+              ${activeImgs.map(it => `
+                <div class="golden-multi-cell">
+                  <img src="${escapeHtml(it.src)}" />
+                  <span class="golden-cell-tag">${escapeHtml(it.label)}</span>
+                </div>
+              `).join("")}
+            </div>
+            ${qText ? `<div style="font-size:calc(${txtSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.28; max-width:96%; margin-top:0.9cqh; white-space:pre-line; word-break:keep-all; flex-shrink:0;">${escapeHtml(qText)}</div>` : ""}
+          `;
+        } else {
+          const baseSize = len > 65 ? "3.5cqw" : len > 35 ? "4.3cqw" : "5.0cqw";
+          canvas.innerHTML = `
+            <div style="font-size:calc(${baseSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.42; max-width:92%; white-space:pre-line; word-break:keep-all;">${escapeHtml(qText)}</div>
+          `;
+        }
       } else {
         // 일반 퀴즈 / 신입생 퀴즈 / 성경 상식 / 교회 상식 / 넌센스 / 말씀 발음 / 사진 퀴즈
         const imgSrc = normalizeMediaSrc(qObj.image);
@@ -4466,9 +4616,35 @@
         });
       }
 
+      const goldenCtrl = document.getElementById("ar-golden-images-controls");
+      const isGoldenMulti = isGoldenChanceMultiImage(tile, qIdx);
+      if (goldenCtrl) {
+        goldenCtrl.classList.toggle("hidden", !isGoldenMulti);
+        if (isGoldenMulti) {
+          const g = ensureGoldenToggleFields(qObj);
+          const gridEl = document.getElementById("ar-golden-toggle-grid");
+          if (gridEl) {
+            gridEl.innerHTML = [0, 1, 2, 3].map(i => {
+              const hasImg = Boolean(normalizeMediaSrc(g.images[i]));
+              const isOn = hasImg && Boolean(g.visible[i]);
+              const lbl = (g.labels[i] || `사진 ${i + 1}`).trim() || `사진 ${i + 1}`;
+              return `
+                <button type="button" onclick="toggleGoldenImage(${i})"
+                  class="golden-toggle-btn ${isOn ? "is-on" : ""} ${!hasImg ? "is-empty" : ""}">
+                  <span class="truncate">🖼️ ${escapeHtml(lbl)}</span>
+                  <span style="font-size:10px; font-weight:900; padding:1px 6px; border-radius:99px; background:${isOn ? "rgba(245,196,81,0.35)" : "rgba(148,163,184,0.18)"}; color:${isOn ? "#FEF08A" : (hasImg ? "#CBD5E1" : "#64748B")}; flex-shrink:0;">
+                    ${!hasImg ? "미등록" : (isOn ? "ON" : "OFF")}
+                  </span>
+                </button>
+              `;
+            }).join("");
+          }
+        }
+      }
+
       const photoCtrl = document.getElementById("ar-photo-controls");
       const photoBtn = document.getElementById("ar-photo-expand-btn");
-      const hasPhoto = questionHasVisual(tile, qObj);
+      const hasPhoto = questionHasVisual(tile, qObj, qIdx);
       if (photoCtrl) {
         photoCtrl.classList.toggle("hidden", !hasPhoto);
         if (hasPhoto) {
@@ -4636,6 +4812,58 @@
           `;
         }
 
+        if (isGoldenChanceMultiImage(tile, idx)) {
+          const g = ensureGoldenToggleFields(qObj);
+          return `
+            <div class="acard" style="border-color:rgba(245,196,81,0.55); background:rgba(245,196,81,0.06);">
+              <div class="flex justify-between items-center">
+                <span class="alabel" style="color:var(--gold);">⭐ 문항 1 (이미지 4장 삽입 · ON/OFF 전용)</span>
+                <div class="flex gap-1">
+                  <button type="button" onclick="setAllGoldenImagesVisible(true, ${tile.id}, ${idx})" class="abtn abtn-emerald" style="padding:2px 7px; font-size:10px;">전체 ON</button>
+                  <button type="button" onclick="setAllGoldenImagesVisible(false, ${tile.id}, ${idx})" class="abtn abtn-rose" style="padding:2px 7px; font-size:10px;">전체 OFF</button>
+                </div>
+              </div>
+              <textarea rows="2" onchange="updateQ(${tile.id},${idx},'q',this.value)" class="atextarea" placeholder="문제 문구">${escapeHtml(qObj.q)}</textarea>
+              <input type="text" value="${escapeHtml(qObj.a)}" onchange="updateQ(${tile.id},${idx},'a',this.value)" class="ainput" style="color:var(--gold); font-weight:800;" placeholder="정답/보상 안내" />
+
+              <div style="font-size:10.5px; font-weight:800; color:#FEF08A; margin-top:2px;">
+                🖼️ 이미지 슬롯 4개 (드래그 / 클릭 후 Ctrl+V / 파일 선택 / GitHub 경로)
+              </div>
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+                ${[0, 1, 2, 3].map(si => {
+                  const rawSrc = g.images[si] || "";
+                  const normSrc = normalizeMediaSrc(rawSrc);
+                  const isOn = Boolean(normSrc && g.visible[si]);
+                  const lbl = g.labels[si] || `사진 ${si + 1}`;
+                  return `
+                    <div class="img-dropzone" tabindex="0" style="border-color:${isOn ? "var(--gold)" : "rgba(56,189,248,0.4)"};"
+                      onclick="focusPasteTarget(${tile.id},${idx},'toggleImage:${si}', this)"
+                      ondragover="onDragOver(event,this)" ondragleave="onDragLeave(this)" ondrop="onDropGoldenImg(event,${tile.id},${idx},${si},this)">
+                      <div class="flex items-center justify-between gap-1" style="margin-bottom:4px;" onclick="event.stopPropagation()">
+                        <input type="text" value="${escapeHtml(lbl)}" onchange="updateGoldenLabel(${tile.id},${idx},${si},this.value)"
+                          class="ainput" style="padding:2px 5px; font-size:10px; font-weight:900; color:#FFE082; width:64%;" placeholder="사진 ${si + 1}" />
+                        <button type="button" onclick="toggleGoldenImage(${si}, ${tile.id}, ${idx})"
+                          class="abtn ${isOn ? "abtn-gold" : ""}" style="padding:2px 6px; font-size:10px; flex-shrink:0;">
+                          ${isOn ? "ON" : "OFF"}
+                        </button>
+                      </div>
+                      ${normSrc
+                        ? `<img src="${escapeHtml(normSrc)}" class="img-thumb" />`
+                        : `<div style="font-size:10px; color:var(--muted); padding:12px 0;">사진 ${si + 1} 드래그 / Ctrl+V</div>`}
+                      <div class="flex justify-center gap-1">
+                        <label class="abtn" style="font-size:10px; padding:3px 7px; cursor:pointer;">파일 선택<input type="file" accept="image/*" class="hidden" onchange="uploadGoldenImg(${tile.id},${idx},${si},this)" /></label>
+                        ${normSrc ? `<button type="button" onclick="event.stopPropagation(); clearGoldenImg(${tile.id},${idx},${si})" class="abtn abtn-rose" style="font-size:10px; padding:3px 6px;">삭제</button>` : ""}
+                      </div>
+                      <input type="text" value="${escapeHtml(rawSrc)}" onclick="event.stopPropagation()" onchange="setGoldenImgUrl(${tile.id},${idx},${si},this.value)"
+                        class="ainput" style="margin-top:5px; padding:4px 6px; font-size:10px;" placeholder="./assets/golden_${si + 1}.jpg" />
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          `;
+        }
+
         // Standard question editor with image upload & Ctrl+V
         return `
           <div class="acard">
@@ -4735,7 +4963,7 @@
       const tile = getTile(state.activeTileId);
       const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
       const qObj = tile.questions[qIdx] || {};
-      if (!questionHasVisual(tile, qObj)) return;
+      if (!questionHasVisual(tile, qObj, qIdx)) return;
       if (state.scene !== "question") state.scene = "question";
       state.photoExpanded = !state.photoExpanded;
       saveAndBroadcast();
@@ -5288,6 +5516,114 @@
       loadContentEditor();
     }
 
+    function jumpToGoldenImagesEditor() {
+      overlayFilterOnly = false;
+      const btn = document.getElementById("btn-overlay-filter");
+      if (btn) {
+        btn.className = "abtn";
+        btn.style.fontSize = "11px"; btn.style.padding = "4px 8px";
+      }
+      setAdminTab("content");
+      document.getElementById("ce-tile-select").value = "13";
+      loadContentEditor();
+    }
+
+    function toggleGoldenImage(slotIdx, tileId = null, qIdx = null) {
+      const tile = getTile(tileId !== null ? tileId : state.activeTileId);
+      const qi = qIdx !== null ? qIdx : state.activeQIdx;
+      const qObj = tile && tile.questions[qi];
+      if (!qObj) return;
+      ensureGoldenToggleFields(qObj);
+      const src = normalizeMediaSrc(qObj.toggleImages[slotIdx]);
+      if (!src) {
+        saveAndBroadcast({ kind: "TOAST", icon: "🖼️", text: `사진 ${slotIdx + 1}이 아직 등록되지 않았습니다. [사진 넣기]에서 추가해 주세요!` });
+        return;
+      }
+      qObj.toggleVisible[slotIdx] = !qObj.toggleVisible[slotIdx];
+      if (tileId === null && state.scene !== "question") {
+        state.scene = "question";
+      }
+      if (getActiveGoldenImages(tile, qi, qObj).length === 0) {
+        state.photoExpanded = false;
+      }
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+      if (adminTab === "content") loadContentEditor();
+    }
+
+    function setAllGoldenImagesVisible(visible, tileId = null, qIdx = null) {
+      const tile = getTile(tileId !== null ? tileId : state.activeTileId);
+      const qi = qIdx !== null ? qIdx : state.activeQIdx;
+      const qObj = tile && tile.questions[qi];
+      if (!qObj) return;
+      ensureGoldenToggleFields(qObj);
+      let anyRegistered = false;
+      for (let i = 0; i < 4; i++) {
+        const has = Boolean(normalizeMediaSrc(qObj.toggleImages[i]));
+        if (has) anyRegistered = true;
+        qObj.toggleVisible[i] = visible ? has : false;
+      }
+      if (visible && !anyRegistered) {
+        saveAndBroadcast({ kind: "TOAST", icon: "🖼️", text: "등록된 사진이 없습니다. 먼저 이미지를 추가해 주세요!" });
+        return;
+      }
+      if (!visible) state.photoExpanded = false;
+      else if (tileId === null && state.scene !== "question") state.scene = "question";
+      saveAndBroadcast({ kind: "SFX", name: "flip" });
+      if (adminTab === "content") loadContentEditor();
+    }
+
+    function uploadGoldenImg(tileId, qIdx, slotIdx, input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      compressImageFile(file, (url) => {
+        const qObj = getTile(tileId).questions[qIdx];
+        ensureGoldenToggleFields(qObj);
+        qObj.toggleImages[slotIdx] = url;
+        saveAndBroadcast();
+        loadContentEditor();
+      });
+      input.value = "";
+    }
+
+    function onDropGoldenImg(e, tileId, qIdx, slotIdx, el) {
+      e.preventDefault(); el.classList.remove("drag-over");
+      const file = e.dataTransfer.files && e.dataTransfer.files[0];
+      if (file && file.type.startsWith("image/")) {
+        compressImageFile(file, (url) => {
+          const qObj = getTile(tileId).questions[qIdx];
+          ensureGoldenToggleFields(qObj);
+          qObj.toggleImages[slotIdx] = url;
+          saveAndBroadcast();
+          loadContentEditor();
+        });
+      }
+    }
+
+    function setGoldenImgUrl(tileId, qIdx, slotIdx, val) {
+      const qObj = getTile(tileId).questions[qIdx];
+      ensureGoldenToggleFields(qObj);
+      qObj.toggleImages[slotIdx] = String(val || "").trim();
+      if (!qObj.toggleImages[slotIdx]) qObj.toggleVisible[slotIdx] = false;
+      saveAndBroadcast();
+      loadContentEditor();
+    }
+
+    function clearGoldenImg(tileId, qIdx, slotIdx) {
+      const qObj = getTile(tileId).questions[qIdx];
+      ensureGoldenToggleFields(qObj);
+      qObj.toggleImages[slotIdx] = "";
+      qObj.toggleVisible[slotIdx] = false;
+      saveAndBroadcast();
+      loadContentEditor();
+    }
+
+    function updateGoldenLabel(tileId, qIdx, slotIdx, val) {
+      const qObj = getTile(tileId).questions[qIdx];
+      ensureGoldenToggleFields(qObj);
+      qObj.toggleLabels[slotIdx] = String(val || "").trim() || `사진 ${slotIdx + 1}`;
+      saveAndBroadcast();
+    }
+
     function setZoomLevel(z) { state.zoomLevel = z; saveAndBroadcast(); }
     function setTtsRate(r) {
       ttsRate = r;
@@ -5373,6 +5709,12 @@
               if (slot === "layers") {
                 qObj.layers = qObj.layers || [];
                 if (qObj.layers.length < 5) qObj.layers.push(dataUrl);
+              } else if (typeof slot === "string" && slot.startsWith("toggleImage:")) {
+                const sIdx = parseInt(slot.split(":")[1], 10);
+                ensureGoldenToggleFields(qObj);
+                if (!isNaN(sIdx) && sIdx >= 0 && sIdx < 4) {
+                  qObj.toggleImages[sIdx] = dataUrl;
+                }
               } else {
                 qObj[slot] = dataUrl;
               }
@@ -5649,7 +5991,12 @@
         t.score = 0; t.basePts = 0; t.bingoPts = 0; t.bonusPts = 0;
         state.tapRace.counts[t.id] = 0;
       });
-      state.tiles.forEach(t => { state.tileStates[t.id] = { opened: false, claimedBy: null }; });
+      state.tiles.forEach(t => {
+        state.tileStates[t.id] = { opened: false, claimedBy: null };
+        if (t.id === 13 && t.questions && t.questions[0] && Array.isArray(t.questions[0].toggleVisible)) {
+          t.questions[0].toggleVisible = [false, false, false, false];
+        }
+      });
       closeResetModal();
       saveAndBroadcast({ kind: "TOAST", icon: "🔄", text: "게임판과 점수가 초기화되었습니다." });
     }
