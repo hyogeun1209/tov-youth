@@ -181,30 +181,62 @@
       animation: eqBar 0.65s ease-in-out infinite;
     }
 
-    /* Overlay Blending Stage (75%+ Height) */
+    /* Overlay & Photo Stage (Maximized Visibility) */
     .overlay-blend-box {
-      position: relative; width: 92%; height: 73cqh;
-      border-radius: 1.6cqw; overflow: hidden; background: #0B1021;
+      position: relative; width: 98%; flex: 1; min-height: 0; height: 78cqh;
+      border-radius: 1.4cqw; overflow: hidden; background: #070B18;
       border: 2px solid rgba(56, 189, 248, 0.45);
       box-shadow: 0 12px 35px rgba(0, 0, 0, 0.6);
       display: flex; align-items: center; justify-content: center;
+      cursor: zoom-in;
     }
     .overlay-blend-layer {
       position: absolute; inset: 0; width: 100%; height: 100%;
-      object-fit: contain; padding: 1cqw;
+      object-fit: contain; padding: 0.4cqw;
       transition: opacity 0.25s ease;
     }
     .overlay-reveal-grid {
       display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-      gap: 1.2cqw; width: 96%; max-height: 73cqh;
+      gap: 1.2cqw; width: 98%; flex: 1; min-height: 0; max-height: 78cqh;
     }
     .overlay-reveal-item {
       background: #0F172A; border: 2px solid var(--gold); border-radius: 1.2cqw;
-      padding: 0.6cqw; width: 17cqw; height: 24cqh;
+      padding: 0.5cqw; flex: 1 1 28cqw; max-width: 31cqw; height: 35cqh;
       display: flex; align-items: center; justify-content: center;
       animation: popIn 0.35s ease;
     }
-    .overlay-reveal-item img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 0.6cqw; }
+    .overlay-reveal-item img { width: 100%; height: 100%; object-fit: contain; border-radius: 0.6cqw; }
+
+    /* Generic Quiz Big Photo Box */
+    .quiz-photo-box {
+      position: relative; width: 98%; flex: 1; min-height: 0;
+      border-radius: 1.4cqw; overflow: hidden; background: #070B18;
+      border: 2px solid rgba(56, 189, 248, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      cursor: zoom-in;
+    }
+    .quiz-photo-box img {
+      width: 100%; height: 100%; object-fit: contain;
+    }
+
+    /* Full-Stage Photo Lightbox (Fills ~96% of 16:9 Stage) */
+    #stage-photo-lightbox {
+      position: absolute; inset: 0; z-index: 62;
+      background: rgba(3, 5, 14, 0.97);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      padding: 1.4cqh 1.4cqw; gap: 1cqh;
+      animation: popIn 0.22s ease;
+    }
+    .lightbox-media-frame {
+      position: relative; width: 100%; flex: 1; min-height: 0;
+      border-radius: 1.2cqw; overflow: hidden; background: #050814;
+      border: 2px solid rgba(245, 196, 81, 0.45);
+      display: flex; align-items: center; justify-content: center;
+      cursor: zoom-out;
+    }
+    .lightbox-media-frame img {
+      width: 100%; height: 100%; object-fit: contain;
+    }
 
     /* 2D Dynamic Scatter Stage for 문장 맞추기 */
     .scatter-stage {
@@ -1197,6 +1229,9 @@
           </div>
         </div>
 
+        <!-- Full-Stage Photo Lightbox (모든 사진 퀴즈 전체 크게 보기) -->
+        <div id="stage-photo-lightbox" class="hidden"></div>
+
         <!-- ==================== SCENE F: 완전 암전 (블랙 스크린) ==================== -->
         <div id="scene-blackout" class="scene hidden" style="position:absolute; inset:0; z-index:65; background:#000000; padding:0;"></div>
 
@@ -1399,6 +1434,11 @@
               <button onclick="stopTTS()" class="abtn">⏹ 정지</button>
             </div>
           </div>
+
+          <!-- Photo Full-Stage Expand Toggle (사진이 있는 모든 퀴즈에서 표시) -->
+          <button onclick="togglePhotoExpand()" id="ar-photo-expand-btn" class="hidden abtn abtn-cyan w-full" style="padding:9px; font-size:13px;">
+            🖼️ 사진 전체 크게 보기
+          </button>
 
           <!-- Answer Reveal Toggle -->
           <button onclick="toggleRevealAnswer()" id="ar-reveal-btn" class="abtn abtn-gold w-full" style="padding:9px; font-size:13px;">
@@ -1767,21 +1807,38 @@
       };
     }
 
-    const TAP_RACE_TILE = {
-      id: 4, title: "60초 광클 버튼 대결", type: "tap_race", points: 25, icon: "⚡",
-      rule: "제한 시간 1분(60초) 안에 빨간 버튼을 가장 많이 누른 팀이 승리합니다!",
-      questions: [
-        { q: "1분(60초) 동안 빨간 버튼을 가장 많이 연타하는 팀이 승리!", a: "최다 클릭 수 기록 팀 승리!" }
-      ]
-    };
+    function createTapRaceTile(id, suffix) {
+      return {
+        id,
+        title: `60초 광클 버튼 대결 ${suffix}`,
+        type: "tap_race",
+        points: 25,
+        icon: "⚡",
+        rule: "제한 시간 1분(60초) 안에 빨간 버튼을 가장 많이 누른 팀이 승리합니다!",
+        questions: [
+          { q: "1분(60초) 동안 빨간 버튼을 가장 많이 연타하는 팀이 승리!", a: "최다 클릭 수 기록 팀 승리!" }
+        ]
+      };
+    }
 
-    const BLIND_TIMER_TILE = {
-      id: 22, title: "숨겨진 시간 맞추기", type: "blind_timer", points: 25, icon: "⏱️",
-      rule: "시간이 가려진 상태에서 목표 시간에 가장 가깝게 빨간 버튼을 눌러 멈춘 팀이 승리!",
-      questions: [
-        { q: "정해진 목표 시간에 가장 가깝게 빨간 버튼을 눌러 타이머를 멈추세요!", a: "목표 시간과 오차가 가장 적은 팀 승리!" }
-      ]
-    };
+    function createBlindTimerTile(id, suffix) {
+      return {
+        id,
+        title: `숨겨진 시간 맞추기 ${suffix}`,
+        type: "blind_timer",
+        points: 25,
+        icon: "⏱️",
+        rule: "시간이 가려진 상태에서 목표 시간에 가장 가깝게 빨간 버튼을 눌러 멈춘 팀이 승리!",
+        questions: [
+          { q: "정해진 목표 시간에 가장 가깝게 빨간 버튼을 눌러 타이머를 멈추세요!", a: "목표 시간과 오차가 가장 적은 팀 승리!" }
+        ]
+      };
+    }
+
+    const TAP_RACE_TILE = createTapRaceTile(4, "A");
+    const TAP_RACE_B_TILE = createTapRaceTile(7, "B");
+    const BLIND_TIMER_TILE = createBlindTimerTile(22, "A");
+    const BLIND_TIMER_B_TILE = createBlindTimerTile(24, "B");
 
     const BIBLE_QUIZ_A_TILE = {
       id: 3, title: "성경 상식 퀴즈 A", type: "text", points: 20, icon: "📖",
@@ -1898,16 +1955,7 @@
           { q: "👑 👶 🗡️ 🧠 ⚖️", a: "솔로몬" }
         ]
       },
-      {
-        id: 7, title: "찬양 번역 맞추기 A", type: "text", points: 20, icon: "🌐",
-        rule: "직역된 영어 가사를 보고 어떤 찬양인지 제목을 맞혀 보세요!",
-        questions: [
-          { q: "When it feels as though you are living in this world all alone,\nand the Lord seems distant and far away,\nwe must look toward Him—\nthe Lord who once came to us.", a: "공감하시네 (WELOVE)" },
-          { q: "When the dark days have passed, \nHe shall shine forth;\nThe Lord will sustain our faltering souls.\nWe shall not cease, for this path has an end;\nStep by step, we shall walk with the Lord.", a: "어둔 날 다 지나고 (WELOVE)" },
-          { q: "I sing of the Father’s love,\nI sing of the Father’s grace—\nA love that is unchanging, a love that is true,\nA love that is ever faithful.", a: "그 사랑 (마커스워십)" },
-          { q: "Why do You leave me all alone\nin the depths of the darkness?\nWhy was the long, dark night so drawn out?\nYou left me in solitude, brought me low,\nand took away every place in this world where I might lean—\nnow I stand in the wilderness, the wilderness.", a: "광야를 지나며 (히즈윌)" }
-        ]
-      },
+      JSON.parse(JSON.stringify(TAP_RACE_B_TILE)),
       JSON.parse(JSON.stringify(FRESHMEN_QUIZ_1_TILE)),
       {
         id: 9, title: "넌센스 퀴즈 A", type: "text", points: 10, icon: "🤣",
@@ -2015,16 +2063,7 @@
       },
       JSON.parse(JSON.stringify(BLIND_TIMER_TILE)),
       JSON.parse(JSON.stringify(FRESHMEN_QUIZ_3_TILE)),
-      {
-        id: 24, title: "찬양 번역 맞추기 B", type: "text", points: 20, icon: "🌐",
-        rule: "직역된 영어 가사를 보고 어떤 찬양인지 제목을 맞혀 보세요!",
-        questions: [
-          { q: "I am a worshiper\nwho worships God.\nWherever I stand,\nI worship God.\nMy soul reaches toward His holy grace,\nmy heart turns toward the perfect God;\nright here, in this very moment,\nI worship God.", a: "나는 예배자입니다 (어노인팅)" },
-          { q: "In the dark of night, in the pitch-black night,\nI set out in search of the dawn.\nThough the bell tolls and the rooster crows,\nto my eyes, it remains only night.", a: "실로암(마커스워십)" },
-          { q: "Everything I have enjoyed,\nall the time I have passed through,\nevery moment I have walked—\nnone of it was something to be taken for granted; it was all a grace.", a: "은혜" },
-          { q: "Our Father in heaven\nHallowed be your name.\nYour kingdom come,\nYour will be done,\nOn earth as it is in heaven.", a: "주기도문" }
-        ]
-      },
+      JSON.parse(JSON.stringify(BLIND_TIMER_B_TILE)),
       {
         id: 25, title: "네버티 찬양 TTS B", type: "tts", points: 25, icon: "🎧",
         rule: "TTS가 읽어주는 가사를 듣고 어떤 찬양인지 제목을 맞혀 보세요!",
@@ -2073,6 +2112,7 @@
       activeTileId: 1,
       activeQIdx: 0,
       answerRevealed: false,
+      photoExpanded: false,
       zoomLevel: 5,
       overlayOpacity: 48, // %
       displayFontScale: 100, // 80 ~ 140%
@@ -2131,7 +2171,47 @@
       });
     }
 
-    // 기존 저장 데이터에 성경 상식 초/중/고급 또는 성경 빈칸 채우기 A/B가 남아있으면
+    // 기존 저장 데이터에 찬양 번역 맞추기 A/B가 남아있으면
+    // 60초 광클 버튼 대결 A·B(2개) + 숨겨진 시간 맞추기 A·B(2개)로 자동 마이그레이션
+    function migratePraiseTranslationToPlayerGames(targetState) {
+      if (!targetState || !Array.isArray(targetState.tiles)) return false;
+      const t4 = targetState.tiles.find(t => t.id === 4);
+      const t7 = targetState.tiles.find(t => t.id === 7);
+      const t22 = targetState.tiles.find(t => t.id === 22);
+      const t24 = targetState.tiles.find(t => t.id === 24);
+
+      const needs =
+        (t7 && (t7.title || "").includes("찬양 번역")) ||
+        (t24 && (t24.title || "").includes("찬양 번역")) ||
+        (t4 && t4.title === "60초 광클 버튼 대결") ||
+        (t22 && t22.title === "숨겨진 시간 맞추기");
+
+      if (!needs) return false;
+
+      targetState.tiles.forEach((tile, idx) => {
+        if (tile.id === 4 && tile.title === "60초 광클 버튼 대결") {
+          targetState.tiles[idx].title = "60초 광클 버튼 대결 A";
+        }
+        if (tile.id === 22 && tile.title === "숨겨진 시간 맞추기") {
+          targetState.tiles[idx].title = "숨겨진 시간 맞추기 A";
+        }
+        if (tile.id === 7 && (tile.title || "").includes("찬양 번역")) {
+          targetState.tiles[idx] = JSON.parse(JSON.stringify(TAP_RACE_B_TILE));
+          if (targetState.tileStates && targetState.tileStates[7]) {
+            targetState.tileStates[7] = { opened: false, claimedBy: null };
+          }
+        }
+        if (tile.id === 24 && (tile.title || "").includes("찬양 번역")) {
+          targetState.tiles[idx] = JSON.parse(JSON.stringify(BLIND_TIMER_B_TILE));
+          if (targetState.tileStates && targetState.tileStates[24]) {
+            targetState.tileStates[24] = { opened: false, claimedBy: null };
+          }
+        }
+      });
+      return true;
+    }
+
+        // 기존 저장 데이터에 성경 상식 초/중/고급 또는 성경 빈칸 채우기 A/B가 남아있으면
     // 성경 상식 퀴즈 A·B(2개) + 신입생 퀴즈 A·B·C(3개)로 자동 마이그레이션 (업로드된 사진·커스텀 칸 유지)
     function migrateBibleAndFreshmenQuiz(targetState) {
       if (!targetState || !Array.isArray(targetState.tiles)) return false;
@@ -2256,7 +2336,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state);
+            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state);
           }
         }
       } catch (e) {}
@@ -2295,6 +2375,7 @@
       if (!remoteState) return;
       state = { ...state, ...remoteState };
       migrateBibleAndFreshmenQuiz(state);
+      migratePraiseTranslationToPlayerGames(state);
       initTileStates();
       renderAll();
       if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
@@ -2508,7 +2589,7 @@
           const parsed = JSON.parse(e.target.result);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state);
+            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state);
             initTileStates();
             saveAndBroadcast({
               kind: "TOAST",
@@ -2603,6 +2684,70 @@
       if (state.scene === "topic_intro") renderSceneTopicIntro();
       if (state.scene === "question") renderSceneQuestion();
       if (state.scene === "awards") renderSceneAwards();
+      renderStagePhotoLightbox();
+    }
+
+    function questionHasVisual(tile, qObj) {
+      if (!tile || !qObj) return false;
+      if (tile.type === "overlay" || tile.type === "zoom" || tile.type === "image") return true;
+      return Boolean(normalizeMediaSrc(qObj.image || qObj.problemImage || qObj.answerImage));
+    }
+
+    function renderStagePhotoLightbox() {
+      const box = document.getElementById("stage-photo-lightbox");
+      if (!box) return;
+      const tile = getTile(state.activeTileId);
+      const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
+      const qObj = tile.questions[qIdx] || {};
+      const shouldShow = state.scene === "question" && state.photoExpanded === true && questionHasVisual(tile, qObj);
+      if (!shouldShow) {
+        box.classList.add("hidden");
+        return;
+      }
+
+      const rev = state.answerRevealed;
+      let innerHtml = "";
+
+      if (tile.type === "overlay") {
+        const om = qObj.overlayMode || "direct";
+        const op = (state.overlayOpacity || 48) / 100;
+        if (om === "layers" && Array.isArray(qObj.layers) && qObj.layers.length > 0) {
+          innerHtml = rev
+            ? `<div class="overlay-reveal-grid" style="max-height:84cqh; width:98%;" onclick="togglePhotoExpand()">
+                 ${qObj.layers.map(src => `<div class="overlay-reveal-item" style="height:40cqh;"><img src="${escapeHtml(normalizeMediaSrc(src))}" /></div>`).join("")}
+               </div>`
+            : `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">
+                 ${qObj.layers.map(src => `<img src="${escapeHtml(normalizeMediaSrc(src))}" class="overlay-blend-layer" style="opacity:${op};" />`).join("")}
+               </div>`;
+        } else {
+          const imgSrc = rev ? (qObj.answerImage || qObj.problemImage) : qObj.problemImage;
+          innerHtml = imgSrc
+            ? `<div class="lightbox-media-frame" onclick="togglePhotoExpand()"><img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" /></div>`
+            : `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.overlay_animals_a}</div>`;
+        }
+      } else if (tile.type === "zoom") {
+        const z = rev ? 1 : (state.zoomLevel || 5);
+        const zoomSrc = normalizeMediaSrc(qObj.image);
+        const mediaHtml = zoomSrc
+          ? `<img src="${escapeHtml(zoomSrc)}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
+          : `<div style="width:100%; height:100%; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
+        innerHtml = `<div class="lightbox-media-frame" onclick="togglePhotoExpand()">${mediaHtml}</div>`;
+      } else {
+        const imgSrc = normalizeMediaSrc(qObj.image || qObj.problemImage || qObj.answerImage);
+        innerHtml = imgSrc
+          ? `<div class="lightbox-media-frame" onclick="togglePhotoExpand()"><img src="${escapeHtml(imgSrc)}" /></div>`
+          : `<div class="lightbox-media-frame" onclick="togglePhotoExpand()"><div style="font-size:3cqw; color:var(--muted); font-weight:800;">등록된 사진이 없습니다.</div></div>`;
+      }
+
+      const ansBar = rev && qObj.a
+        ? `<div class="q-answer-banner" style="width:100%; padding:1cqh 2cqw;">
+             <span style="padding:0.4cqh 1cqw; border-radius:0.7cqw; background:var(--gold); color:#090D24; font-weight:900; font-size:1.4cqw;">정답 공개</span>
+             <span style="font-size:calc(3.8cqw * var(--q-scale, 1)); font-weight:900; color:#FEF08A;">${escapeHtml(qObj.a)}</span>
+           </div>`
+        : "";
+
+      box.innerHTML = `${innerHtml}${ansBar}`;
+      box.classList.remove("hidden");
     }
 
     function renderSceneBoard() {
@@ -2833,32 +2978,34 @@
         const op = (state.overlayOpacity || 48) / 100;
         if (om === "layers" && Array.isArray(qObj.layers) && qObj.layers.length > 0) {
           canvas.innerHTML = rev
-            ? `<div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:var(--gold); margin-bottom:1.2cqh;">✅ 겹쳐있던 개별 이미지 공개!</div>
-               <div class="overlay-reveal-grid">
+            ? `<div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:var(--gold); margin-bottom:0.8cqh; flex-shrink:0;">✅ 겹쳐있던 개별 이미지 공개!</div>
+               <div class="overlay-reveal-grid" onclick="togglePhotoExpand()">
                  ${qObj.layers.map(src => `<div class="overlay-reveal-item"><img src="${escapeHtml(normalizeMediaSrc(src))}" /></div>`).join("")}
                </div>`
-            : `<div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1cqh;">${escapeHtml(qObj.q)}</div>
-               <div class="overlay-blend-box">
+            : `<div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:0.8cqh; flex-shrink:0;">${escapeHtml(qObj.q)}</div>
+               <div class="overlay-blend-box" onclick="togglePhotoExpand()">
                  ${qObj.layers.map(src => `<img src="${escapeHtml(normalizeMediaSrc(src))}" class="overlay-blend-layer" style="opacity:${op};" />`).join("")}
                </div>`;
         } else {
           const imgSrc = rev ? (qObj.answerImage || qObj.problemImage) : qObj.problemImage;
           if (imgSrc) {
             canvas.innerHTML = `
-              <div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:${rev ? "var(--gold)" : "#7DD3FC"}; margin-bottom:1cqh;">${escapeHtml(qObj.q)}</div>
-              <div class="overlay-blend-box">
-                <img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" style="max-width:100%; max-height:100%; object-fit:contain; padding:1cqw;" />
+              <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:${rev ? "var(--gold)" : "#7DD3FC"}; margin-bottom:0.8cqh; flex-shrink:0;">${escapeHtml(qObj.q)}</div>
+              <div class="overlay-blend-box" onclick="togglePhotoExpand()">
+                <img src="${escapeHtml(normalizeMediaSrc(imgSrc))}" style="width:100%; height:100%; object-fit:contain; padding:0.4cqw;" />
               </div>`;
           } else {
             const svg = BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.overlay_animals_a;
             canvas.innerHTML = `
-              <div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1cqh;">${escapeHtml(qObj.q)}</div>
-              <div class="overlay-blend-box">${svg}</div>`;
+              <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:0.8cqh; flex-shrink:0;">${escapeHtml(qObj.q)}</div>
+              <div class="overlay-blend-box" onclick="togglePhotoExpand()">${svg}</div>`;
           }
         }
       } else if (tile.type === "emoji") {
+        const emojiImg = normalizeMediaSrc(qObj.image);
         canvas.innerHTML = `
-          <div style="font-size:calc(8.5cqw * var(--q-scale,1)); line-height:1.25; text-align:center; filter:drop-shadow(0 10px 24px rgba(0,0,0,0.5)); word-break:keep-all;">
+          ${emojiImg ? `<div class="quiz-photo-box" style="margin-bottom:1.2cqh;" onclick="togglePhotoExpand()"><img src="${escapeHtml(emojiImg)}" /></div>` : ""}
+          <div style="font-size:calc(${emojiImg ? "5.2cqw" : "8.5cqw"} * var(--q-scale,1)); line-height:1.25; text-align:center; filter:drop-shadow(0 10px 24px rgba(0,0,0,0.5)); word-break:keep-all; flex-shrink:0;">
             ${escapeHtml(qObj.q)}
           </div>
         `;
@@ -2869,10 +3016,10 @@
           ? `<img src="${escapeHtml(zoomSrc)}" style="width:100%; height:100%; object-fit:contain; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);" />`
           : `<div style="width:100%; height:100%; transform:scale(${z}); transition:transform 0.45s cubic-bezier(0.22,1,0.36,1);">${BUILTIN_SVGS[qObj.svgKey] || BUILTIN_SVGS.hamburger}</div>`;
         canvas.innerHTML = `
-          <div style="font-size:calc(2.1cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:1cqh;">
+          <div style="font-size:calc(2cqw * var(--q-scale,1)); font-weight:900; color:#7DD3FC; margin-bottom:0.8cqh; flex-shrink:0;">
             🔍 ${escapeHtml(qObj.q)} <span style="color:var(--gold); margin-left:0.6cqw;">(${Math.round(z * 100)}%)</span>
           </div>
-          <div style="width:62cqh; height:62cqh; border-radius:2cqw; overflow:hidden; border:3px solid rgba(56,189,248,0.5); background:#0F172A; display:flex; align-items:center; justify-content:center;">
+          <div class="quiz-photo-box" onclick="togglePhotoExpand()">
             ${mediaHtml}
           </div>
         `;
@@ -2958,13 +3105,24 @@
           `;
         }
       } else {
-        // 일반 퀴즈 / 성경 상식 / 교회 상식 / 넌센스 / 찬양 번역 / 말씀 발음
-        const len = (qObj.q || "").length;
-        const baseSize = len > 65 ? "3.5cqw" : len > 35 ? "4.3cqw" : "5.0cqw";
-        canvas.innerHTML = `
-          ${qObj.image ? `<img src="${qObj.image}" style="max-height:42cqh; max-width:90%; border-radius:1.4cqw; margin-bottom:2cqh; object-fit:contain; border:2.5px solid rgba(56,189,248,0.45);" />` : ""}
-          <div style="font-size:calc(${baseSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.42; max-width:92%; white-space:pre-line; word-break:keep-all;">${qObj.q}</div>
-        `;
+        // 일반 퀴즈 / 신입생 퀴즈 / 성경 상식 / 교회 상식 / 넌센스 / 말씀 발음 / 사진 퀴즈
+        const imgSrc = normalizeMediaSrc(qObj.image);
+        const qText = String(qObj.q || "").trim();
+        const len = qText.length;
+        if (imgSrc) {
+          const txtSize = len > 45 ? "2.4cqw" : "3.0cqw";
+          canvas.innerHTML = `
+            <div class="quiz-photo-box" onclick="togglePhotoExpand()">
+              <img src="${escapeHtml(imgSrc)}" />
+            </div>
+            ${qText ? `<div style="font-size:calc(${txtSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.32; max-width:96%; margin-top:1cqh; white-space:pre-line; word-break:keep-all; flex-shrink:0;">${escapeHtml(qText)}</div>` : ""}
+          `;
+        } else {
+          const baseSize = len > 65 ? "3.5cqw" : len > 35 ? "4.3cqw" : "5.0cqw";
+          canvas.innerHTML = `
+            <div style="font-size:calc(${baseSize} * var(--q-scale,1)); font-weight:900; text-align:center; line-height:1.42; max-width:92%; white-space:pre-line; word-break:keep-all;">${escapeHtml(qText)}</div>
+          `;
+        }
       }
 
       const ansBanner = document.getElementById("sq-answer-banner");
@@ -3209,6 +3367,14 @@
         });
       }
 
+      const photoBtn = document.getElementById("ar-photo-expand-btn");
+      if (photoBtn) {
+        const hasPhoto = questionHasVisual(tile, qObj);
+        photoBtn.classList.toggle("hidden", !hasPhoto);
+        photoBtn.textContent = state.photoExpanded ? "📉 사진 원래 크기로 돌아가기" : "🖼️ 사진 전체 크게 보기";
+        photoBtn.className = (hasPhoto ? "" : "hidden ") + (state.photoExpanded ? "abtn abtn-rose w-full" : "abtn abtn-cyan w-full");
+      }
+
       const revBtn = document.getElementById("ar-reveal-btn");
       if (tile.type === "blind_timer") {
         revBtn.textContent = state.answerRevealed ? "🙈 기록/순위 숨기기" : "👁️ 팀별 기록 & 1등 공개";
@@ -3423,6 +3589,17 @@
        ========================================================================= */
     function setScene(sc) {
       state.scene = sc;
+      if (sc !== "question") state.photoExpanded = false;
+      saveAndBroadcast();
+    }
+
+    function togglePhotoExpand() {
+      const tile = getTile(state.activeTileId);
+      const qIdx = Math.min(state.activeQIdx, Math.max(0, tile.questions.length - 1));
+      const qObj = tile.questions[qIdx] || {};
+      if (!questionHasVisual(tile, qObj)) return;
+      if (state.scene !== "question") state.scene = "question";
+      state.photoExpanded = !state.photoExpanded;
       saveAndBroadcast();
     }
 
@@ -3437,20 +3614,39 @@
 
     // Clicking a tile in Admin Mini Grid -> Opens it & Shows Full-Screen TOPIC_INTRO first!
     function adminClickTile(tileId) {
+      const prevTileId = state.activeTileId;
+      const nextTile = getTile(tileId);
       state.activeTileId = tileId;
       state.activeQIdx = 0;
       state.answerRevealed = false;
+      state.photoExpanded = false;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
+
+      // 60초 광클 대결 / 숨겨진 시간 맞추기 A↔B 전환 시 이전 라운드 기록 자동 초기화
+      if (prevTileId !== tileId && nextTile.type === "tap_race") {
+        stopTapRaceTimer();
+        state.tapRace.running = false;
+        state.tapRace.remaining = state.tapRace.duration || 60;
+        state.tapRace.counts = {};
+        state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
+      }
+      if (prevTileId !== tileId && nextTile.type === "blind_timer") {
+        state.blindTimer.running = false;
+        state.blindTimer.startTimeMs = 0;
+        state.blindTimer.records = {};
+      }
+
       if (state.tileStates[tileId]) state.tileStates[tileId].opened = true;
       state.scene = "topic_intro";
-      document.getElementById("ar-pts-input").value = getTile(tileId).points;
+      document.getElementById("ar-pts-input").value = nextTile.points;
       saveAndBroadcast({ kind: "SFX", name: "intro" });
     }
 
     function startQuestionFromIntro() {
       state.scene = "question";
       state.answerRevealed = false;
+      state.photoExpanded = false;
       saveAndBroadcast({ kind: "SFX", name: "flip" });
     }
 
@@ -3458,6 +3654,7 @@
       const tile = getTile(state.activeTileId);
       state.activeQIdx = (state.activeQIdx - 1 + tile.questions.length) % tile.questions.length;
       state.answerRevealed = false;
+      state.photoExpanded = false;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
       state.scene = "question";
@@ -3468,6 +3665,7 @@
       const tile = getTile(state.activeTileId);
       state.activeQIdx = (state.activeQIdx + 1) % tile.questions.length;
       state.answerRevealed = false;
+      state.photoExpanded = false;
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
       state.scene = "question";
