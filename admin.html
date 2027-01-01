@@ -1083,6 +1083,7 @@
     };
 
     window.exportBackupJson = function () {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1094,6 +1095,7 @@
     };
 
     window.importBackupJson = function (e) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
@@ -1631,6 +1633,7 @@
 
     // --- 5. MEMBERS & APPROVALS ---
     window.loadMembersData = async function () {
+      if (!isSuperAdmin) return;
       try {
         const [memSnap, reqSnap, adminReqSnap] = await Promise.all([
           getDocs(collection(db, 'allowed_members')),
@@ -1720,6 +1723,7 @@
     };
 
     window.rejectAdminReq = async function (id) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (!confirm(`아이디 ${id}의 관리자 권한 요청을 거절할까요?`)) return;
       try {
         await deleteDoc(doc(db, 'admin_requests', id));
@@ -1737,6 +1741,7 @@
     };
 
     window.approvePending = async function (id, name, pin = '') {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       try {
         const payload = {
           name, role: '청년부 멤버', approved: true, isAdmin: false, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
@@ -1750,6 +1755,7 @@
     };
 
     window.rejectPending = async function (id) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (!confirm(`아이디 ${id}의 가입 신청을 삭제할까요?`)) return;
       try {
         await deleteDoc(doc(db, 'signup_requests', id));
@@ -1785,6 +1791,7 @@
     };
 
     window.syncPartyRosterToMissionApp = async function (showSuccessToast = false) {
+      if (!isSuperAdmin) return false;
       const btn = document.getElementById('btn-sync-party-roster');
       if (btn && showSuccessToast) {
         btn.disabled = true;
@@ -1968,6 +1975,7 @@
     }
 
     window.quickSetPartyRole = async function (id, name, val) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const parsed = parsePartyRoleSelect(val);
       try {
         await setDoc(doc(db, 'allowed_members', id), {
@@ -1995,6 +2003,7 @@
     };
 
     window.handleAddMember = async function (e) {
+      if (!isSuperAdmin) { e.preventDefault(); return toast('👑 총괄 관리자 전용 기능입니다.'); }
       e.preventDefault();
       const id = document.getElementById('new-mem-id').value.replace(/[^0-9]/g, '');
       const name = document.getElementById('new-mem-name').value.trim();
@@ -2123,6 +2132,7 @@
     };
 
     window.openMemberModal = function (id) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const m = membersCache.find(x => x.id === id);
       if (!m) return;
       document.getElementById('edit-mem-id').value = m.id;
@@ -2144,6 +2154,7 @@
     window.closeMemberModal = () => document.getElementById('member-edit-modal').classList.add('hidden');
 
     window.saveMemberEdit = async function (e) {
+      if (!isSuperAdmin) { e.preventDefault(); return toast('👑 총괄 관리자 전용 기능입니다.'); }
       e.preventDefault();
       const id = document.getElementById('edit-mem-id').value;
       const partySel = parsePartyRoleSelect(document.getElementById('edit-mem-partyRole').value);
@@ -2176,6 +2187,7 @@
     };
 
     window.deleteMember = async function (id, name) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (id === SUPER_ADMIN_ID) return alert('대표 관리자 계정은 삭제할 수 없습니다.');
       if (!confirm(`'${name}' (${id}) 회원을 명단에서 삭제할까요?`)) return;
       try {
@@ -2249,6 +2261,7 @@
     }
 
     window.setGameStatus = function (st) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       gmConfig.status = st;
       renderGameManager();
       toast('상태를 변경했습니다. [파티게임 저장]을 눌러 반영하세요.');
@@ -2341,6 +2354,7 @@
 
     window.updNpc = (i, k, v) => { gmNpcs[i][k] = v; };
     window.addGameNpc = () => {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const num = gmNpcs.length + 1;
       gmNpcs.push({
         id: 'npc_' + Date.now(), order: num, name: `새 NPC ${num}`, role: '미션', emoji: '✨',
@@ -2351,11 +2365,13 @@
       renderGameNpcsEditor();
     };
     window.removeGameNpc = (i) => {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (gmNpcs.length <= 1) return alert('최소 1명의 NPC는 유지해 주세요.');
       gmNpcs.splice(i, 1); renderGameNpcsEditor();
     };
 
     window.setNpcToMyGps = (i) => {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (!navigator.geolocation) return alert('이 브라우저는 GPS 위치 기능을 지원하지 않습니다.');
       toast('현재 GPS 위치를 읽는 중...');
       navigator.geolocation.getCurrentPosition((pos) => {
@@ -2367,6 +2383,7 @@
     };
 
     window.toggleLiveNpcBroadcast = (i) => {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const npc = gmNpcs[i];
       if (liveNpcActiveId === npc.id) { stopLiveNpcBroadcast(); return; }
       if (liveNpcWatchId !== null) stopLiveNpcBroadcast();

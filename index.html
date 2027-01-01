@@ -124,6 +124,27 @@
     html.dark textarea::placeholder {
       color: #6B7280 !important;
     }
+    html.dark .bg-red-50 {
+      background-color: rgba(239, 68, 68, 0.14) !important;
+    }
+    html.dark .border-red-100 {
+      border-color: rgba(239, 68, 68, 0.35) !important;
+    }
+    html.dark .text-red-500 {
+      color: #FCA5A5 !important;
+    }
+    html.dark .bg-amber-100 {
+      background-color: rgba(245, 196, 81, 0.2) !important;
+    }
+    html.dark .text-amber-900 {
+      color: #FDE68A !important;
+    }
+    html.dark .bg-sky-100 {
+      background-color: rgba(56, 189, 248, 0.18) !important;
+    }
+    html.dark .text-sky-900 {
+      color: #7DD3FC !important;
+    }
     html.dark .shadow-soft,
     html.dark .shadow-card,
     html.dark .shadow-nav {
@@ -564,7 +585,7 @@
                 <p class="text-[11.5px] text-ink-muted">주일 예배 및 주요 모임 리마인더</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" checked onchange="showToast(this.checked ? '예배 알림이 켜졌습니다.' : '예배 알림이 꺼졌습니다.')" class="sr-only peer">
+                <input id="noti-worship-toggle" type="checkbox" checked onchange="toggleNotiSetting('worship', this.checked)" class="sr-only peer">
                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-tov"></div>
               </label>
             </div>
@@ -574,7 +595,7 @@
                 <p class="text-[11.5px] text-ink-muted">새 광고 및 행사 오픈 소식 받기</p>
               </div>
               <label class="relative inline-flex items-center cursor-pointer">
-                <input type="checkbox" checked onchange="showToast(this.checked ? '공지 알림이 켜졌습니다.' : '공지 알림이 꺼졌습니다.')" class="sr-only peer">
+                <input id="noti-notice-toggle" type="checkbox" checked onchange="toggleNotiSetting('notice', this.checked)" class="sr-only peer">
                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-tov"></div>
               </label>
             </div>
@@ -869,7 +890,32 @@
       }, 2400);
     }
 
-    function enableNotification() { dismissBanner(); showToast('예배·모임 1시간 전 알림이 설정되었습니다!'); }
+    function loadNotiSettings() {
+      const wEl = document.getElementById('noti-worship-toggle');
+      const nEl = document.getElementById('noti-notice-toggle');
+      try {
+        const wSaved = localStorage.getItem('tov_noti_worship');
+        const nSaved = localStorage.getItem('tov_noti_notice');
+        if (wEl && wSaved !== null) wEl.checked = wSaved === '1';
+        if (nEl && nSaved !== null) nEl.checked = nSaved === '1';
+      } catch (e) {}
+    }
+
+    function toggleNotiSetting(kind, checked) {
+      try {
+        localStorage.setItem(kind === 'worship' ? 'tov_noti_worship' : 'tov_noti_notice', checked ? '1' : '0');
+      } catch (e) {}
+      if (kind === 'worship') showToast(checked ? '예배 알림이 켜졌습니다.' : '예배 알림이 꺼졌습니다.');
+      else showToast(checked ? '공지 알림이 켜졌습니다.' : '공지 알림이 꺼졌습니다.');
+    }
+
+    function enableNotification() {
+      dismissBanner();
+      const wEl = document.getElementById('noti-worship-toggle');
+      if (wEl) wEl.checked = true;
+      try { localStorage.setItem('tov_noti_worship', '1'); } catch (e) {}
+      showToast('예배·모임 1시간 전 알림이 설정되었습니다!');
+    }
     function dismissBanner() { const b = document.getElementById('noti-banner'); if (b) b.classList.add('hidden'); }
 
     function copyAccountNumber() {
@@ -1784,7 +1830,7 @@
       renderEvents();
     }
 
-    window.onload = function () { renderAllViews(); };
+    window.onload = function () { loadNotiSettings(); renderAllViews(); };
   </script>
 
   <script type="module">
@@ -1813,6 +1859,7 @@
 
     let isSigningUp = false;
     let unsubscribeContent = null;
+    let unsubscribeMember = null;
     let lastEnteredPin = '';
     let shortcutGuideCheckedThisSession = false;
 
@@ -1913,10 +1960,7 @@
         metaEl.textContent = parts.join(' · ');
         metaEl.classList.toggle('hidden', parts.length === 0);
       }
-      const ptsEl = document.getElementById('profile-points');
-      if (ptsEl) ptsEl.textContent = Number(data.points ?? 0).toLocaleString();
-      const itemsEl = document.getElementById('profile-items');
-      if (itemsEl) itemsEl.textContent = Number(data.itemsCount ?? 0).toLocaleString();
+
       const shortcutBtn = document.getElementById('admin-shortcut-btn');
       if (shortcutBtn) shortcutBtn.classList.toggle('hidden', !isAdmin);
       const shortcutLbl = document.getElementById('admin-shortcut-label');
@@ -1955,6 +1999,27 @@
       }, (err) => console.warn('Content sync fallback:', err.message));
     }
 
+    function startMemberProfileSync(memberId, fallbackName) {
+      if (unsubscribeMember) { unsubscribeMember(); unsubscribeMember = null; }
+      unsubscribeMember = onSnapshot(doc(db, 'allowed_members', memberId), (snap) => {
+        if (memberId === SUPER_ADMIN_ID) {
+          const superData = snap.exists()
+            ? { ...snap.data(), isAdmin: true, adminLevel: 'super' }
+            : { name: '안효근', role: '서기 · 총괄 관리자', isAdmin: true, adminLevel: 'super' };
+          applyUserProfile(superData, memberId, fallbackName);
+          return;
+        }
+        if (snap.exists() && snap.data().approved !== false) {
+          applyUserProfile(snap.data(), memberId, fallbackName);
+          checkAdminRequestStatus(memberId);
+        } else {
+          if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+          document.getElementById('denied-user-id').textContent = memberId;
+          showScreen('auth-denied-screen');
+        }
+      }, (err) => console.warn('Member sync fallback:', err.message));
+    }
+
     async function verifyWhitelist(user, fallbackName = null) {
       showScreen('auth-loading-screen');
       try {
@@ -1968,17 +2033,28 @@
           }
           applyUserProfile(mData, memberId, fallbackName || user.displayName);
           checkAdminRequestStatus(memberId);
+          startMemberProfileSync(memberId, fallbackName || user.displayName);
           startContentSync();
           showScreen('main-app-view');
           window.switchTab('home');
           maybeShowShortcutGuide();
         } else if (memberId === SUPER_ADMIN_ID) {
           const superData = snap.exists() ? { ...snap.data(), isAdmin: true, adminLevel: 'super' } : { name: '안효근', role: '서기 · 총괄 관리자', isAdmin: true, adminLevel: 'super' };
-          if (lastEnteredPin && superData.pin !== lastEnteredPin) {
-            setDoc(doc(db, 'allowed_members', memberId), { name: superData.name || '안효근', role: superData.role || '서기 · 관리자', approved: true, isAdmin: true, pin: lastEnteredPin, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
-            superData.pin = lastEnteredPin;
+          if ((lastEnteredPin && superData.pin !== lastEnteredPin) || !snap.exists() || snap.data().adminLevel !== 'super') {
+            const syncPayload = {
+              name: superData.name || '안효근',
+              role: superData.role || '서기 · 총괄 관리자',
+              approved: true,
+              isAdmin: true,
+              adminLevel: 'super',
+              updatedAt: serverTimestamp()
+            };
+            if (lastEnteredPin) syncPayload.pin = lastEnteredPin;
+            setDoc(doc(db, 'allowed_members', memberId), syncPayload, { merge: true }).catch(() => {});
+            if (lastEnteredPin) superData.pin = lastEnteredPin;
           }
           applyUserProfile(superData, memberId);
+          startMemberProfileSync(memberId, fallbackName || user.displayName);
           startContentSync();
           showScreen('main-app-view');
           window.switchTab('home');
@@ -2000,6 +2076,7 @@
       if (user) verifyWhitelist(user);
       else {
         if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+        if (unsubscribeMember) { unsubscribeMember(); unsubscribeMember = null; }
         showScreen('auth-login-screen');
       }
     });
@@ -2058,6 +2135,7 @@
     window.handleLogout = async function () {
       clearAuthErrors();
       if (unsubscribeContent) { unsubscribeContent(); unsubscribeContent = null; }
+      if (unsubscribeMember) { unsubscribeMember(); unsubscribeMember = null; }
       window.__tovCurrentUser = null;
       if (auth.currentUser) await signOut(auth);
       showScreen('auth-login-screen');
