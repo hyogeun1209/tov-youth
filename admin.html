@@ -620,6 +620,18 @@
           <div id="mgr-pending-list" class="space-y-2"></div>
         </div>
 
+        <!-- Admin Permission Requests -->
+        <div class="card space-y-3 border-2 border-indigo-200/80">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-base font-extrabold flex items-center gap-2"><span class="w-1.5 h-5 bg-indigo-500 rounded-full"></span>🛡️ 관리자 권한 요청 목록</h2>
+              <p class="text-xs text-ink-muted mt-0.5">회원이 내 정보 → 설정에서 관리자 권한을 요청하면 이곳에 표시됩니다.</p>
+            </div>
+            <button onclick="loadMembersData()" class="bg-cream hover:bg-cream-border/50 text-ink-primary text-xs font-bold px-3 py-1.5 rounded-lg">↻ 새로고침</button>
+          </div>
+          <div id="mgr-admin-req-list" class="space-y-2"></div>
+        </div>
+
         <!-- Add Member Form -->
         <div class="card space-y-3">
           <h3 class="text-sm font-extrabold flex items-center gap-2"><span class="w-1.5 h-4 bg-tov rounded-full"></span>신규 회원 개별 추가 (또는 정보 덮어쓰기)</h3>
@@ -685,17 +697,18 @@
               <p class="text-[11px] text-ink-muted mt-0.5">파티 미션 역할을 바꾸면 미션 앱(팀·NPC 명단)에도 자동 반영됩니다.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button type="button" id="btn-toggle-pin-mask" onclick="togglePinMask()" class="bg-cream hover:bg-cream-border/60 border border-cream-border text-ink-primary text-xs font-bold px-3 py-2 rounded-xl transition whitespace-nowrap">🙈 PIN 가리기</button>
               <button type="button" id="btn-sync-party-roster" onclick="syncPartyRosterToMissionApp(true)" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-extrabold px-3.5 py-2 rounded-xl shadow-sm active:scale-95 transition whitespace-nowrap">🔄 미션 앱에 조 명단 보내기</button>
-              <input id="mgr-member-search" type="text" placeholder="이름, 아이디, 역할 검색..." oninput="renderMembersTable()" class="inp !w-full sm:!w-52" />
+              <input id="mgr-member-search" type="text" placeholder="이름, 아이디, 연락처, 메모 검색..." oninput="renderMembersTable()" class="inp !w-full sm:!w-52" />
             </div>
           </div>
           <div class="overflow-x-auto border border-cream-border rounded-xl">
             <table class="w-full text-xs text-left">
               <thead class="bg-cream-light text-ink-secondary border-b border-cream-border">
                 <tr>
-                  <th class="py-2.5 px-3">이름</th>
-                  <th class="py-2.5 px-3">아이디</th>
-                  <th class="py-2.5 px-3">역할/소속</th>
+                  <th class="py-2.5 px-3">이름 / 소속</th>
+                  <th class="py-2.5 px-3">아이디 / PIN</th>
+                  <th class="py-2.5 px-3">개인정보 (연락처 · 생일 · 메모)</th>
                   <th class="py-2.5 px-3 text-center">파티 미션 역할 (즉시 변경)</th>
                   <th class="py-2.5 px-3 text-center">권한/상태</th>
                   <th class="py-2.5 px-3 text-right">관리</th>
@@ -755,8 +768,17 @@
           <div><label class="lbl">역할 / 목장</label><input id="edit-mem-role" type="text" class="inp" /></div>
         </div>
         <div class="grid grid-cols-2 gap-3">
+          <div><label class="lbl">전화번호</label><input id="edit-mem-phone" type="tel" placeholder="010-0000-0000" class="inp" /></div>
+          <div><label class="lbl">생년월일</label><input id="edit-mem-birth" type="text" placeholder="2002-12-09" class="inp" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-3">
+          <div><label class="lbl">연동 PIN (4자리)</label><input id="edit-mem-pin" type="text" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="미기록" class="inp font-mono font-bold text-tov-deep tracking-widest" /></div>
           <div><label class="lbl">보유 포인트 (P)</label><input id="edit-mem-points" type="number" class="inp" /></div>
           <div><label class="lbl">보유 아이템 (개)</label><input id="edit-mem-items" type="number" class="inp" /></div>
+        </div>
+        <div>
+          <label class="lbl">개인 메모 / 기도제목</label>
+          <input id="edit-mem-memo" type="text" placeholder="회원이 입력한 메모" class="inp" />
         </div>
         <div>
           <label class="lbl">파티 미션 앱 역할 (총괄 관리자 / 매니저·NPC)</label>
@@ -832,6 +854,8 @@
     let selectedBdayMonth = new Date().getMonth() + 1;
     let membersCache = [];
     let pendingCache = [];
+    let adminReqCache = [];
+    let showPinsInTable = true;
     let hasUnsaved = false;
     let currentAdminId = "";
 
@@ -1544,19 +1568,24 @@
     // --- 5. MEMBERS & APPROVALS ---
     window.loadMembersData = async function () {
       try {
-        const [memSnap, reqSnap] = await Promise.all([
+        const [memSnap, reqSnap, adminReqSnap] = await Promise.all([
           getDocs(collection(db, 'allowed_members')),
-          getDocs(collection(db, 'signup_requests'))
+          getDocs(collection(db, 'signup_requests')),
+          getDocs(collection(db, 'admin_requests')).catch(() => ({ docs: [] }))
         ]);
         membersCache = memSnap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.name || '').localeCompare(b.name || '', 'ko'));
         const existingIds = new Set(membersCache.map(m => m.id));
+        const existingAdminIds = new Set(membersCache.filter(m => m.isAdmin === true || m.id === SUPER_ADMIN_ID).map(m => m.id));
         pendingCache = reqSnap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => !existingIds.has(r.id));
+        adminReqCache = (adminReqSnap.docs || []).map(d => ({ id: d.id, ...d.data() })).filter(r => r.status !== 'approved' && !existingAdminIds.has(r.id));
 
+        const totalBadge = pendingCache.length + adminReqCache.length;
         const pill = document.getElementById('pending-count-pill');
-        pill.textContent = pendingCache.length;
-        pill.classList.toggle('hidden', pendingCache.length === 0);
+        pill.textContent = totalBadge;
+        pill.classList.toggle('hidden', totalBadge === 0);
 
         renderPendingList();
+        renderAdminReqList();
         renderMembersTable();
       } catch (err) {
         console.error(err);
@@ -1575,19 +1604,76 @@
           <div>
             <span class="text-sm font-extrabold text-ink-primary">${esc(req.name || '이름없음')}</span>
             <span class="ml-2 text-xs font-mono font-bold text-tov-deep">${esc(req.id)}</span>
+            ${req.pin ? `<span class="ml-2 text-[11px] font-mono font-bold bg-white border border-amber-200 px-2 py-0.5 rounded-md text-amber-800">PIN: ${esc(showPinsInTable ? req.pin : '••••')}</span>` : ''}
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="approvePending('${esc(req.id)}','${esc(req.name || '회원')}')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 승인</button>
+            <button onclick="approvePending('${esc(req.id)}','${esc(req.name || '회원')}','${esc(req.pin || '')}')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 승인</button>
             <button onclick="rejectPending('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
           </div>
         </div>`).join('');
     }
 
-    window.approvePending = async function (id, name) {
+    function renderAdminReqList() {
+      const el = document.getElementById('mgr-admin-req-list');
+      if (!el) return;
+      if (adminReqCache.length === 0) {
+        el.innerHTML = '<p class="text-xs text-ink-muted text-center py-3 bg-cream-light rounded-xl border border-cream-border">대기 중인 관리자 권한 요청이 없습니다.</p>';
+        return;
+      }
+      el.innerHTML = adminReqCache.map(req => `
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/70 border border-indigo-200 rounded-xl p-3">
+          <div class="space-y-0.5">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-extrabold text-ink-primary">${esc(req.name || '회원')}</span>
+              <span class="text-xs font-mono font-bold text-indigo-700">${esc(req.id)}</span>
+              ${req.role ? `<span class="text-[10.5px] font-bold bg-white border border-indigo-200 text-indigo-700 px-2 py-0.5 rounded-full">${esc(req.role)}</span>` : ''}
+            </div>
+            <p class="text-xs text-ink-secondary">사유: <strong>${esc(req.reason || '관리자 권한 요청')}</strong>${req.phone ? ` · 📞 ${esc(req.phone)}` : ''}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 관리자 승인</button>
+            <button onclick="rejectAdminReq('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
+          </div>
+        </div>`).join('');
+    }
+
+    window.approveAdminReq = async function (id, name) {
       try {
         await setDoc(doc(db, 'allowed_members', id), {
-          name, role: '청년부 멤버', approved: true, isAdmin: false, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
+          isAdmin: true,
+          approved: true,
+          updatedAt: serverTimestamp()
         }, { merge: true });
+        await deleteDoc(doc(db, 'admin_requests', id));
+        toast(`🛡️ '${name}' 회원에게 관리자 권한이 부여되었습니다!`);
+        await loadMembersData();
+      } catch (e) { alert('관리자 승인 실패: ' + e.message); }
+    };
+
+    window.rejectAdminReq = async function (id) {
+      if (!confirm(`아이디 ${id}의 관리자 권한 요청을 거절할까요?`)) return;
+      try {
+        await deleteDoc(doc(db, 'admin_requests', id));
+        toast('관리자 권한 요청이 거절되었습니다.');
+        await loadMembersData();
+      } catch (e) { alert('거절 실패: ' + e.message); }
+    };
+
+    window.togglePinMask = function () {
+      showPinsInTable = !showPinsInTable;
+      const btn = document.getElementById('btn-toggle-pin-mask');
+      if (btn) btn.textContent = showPinsInTable ? '🙈 PIN 가리기' : '👁️ PIN 보기';
+      renderPendingList();
+      renderMembersTable();
+    };
+
+    window.approvePending = async function (id, name, pin = '') {
+      try {
+        const payload = {
+          name, role: '청년부 멤버', approved: true, isAdmin: false, points: 0, itemsCount: 0, updatedAt: serverTimestamp()
+        };
+        if (pin) payload.pin = pin;
+        await setDoc(doc(db, 'allowed_members', id), payload, { merge: true });
         await deleteDoc(doc(db, 'signup_requests', id));
         toast(`'${name}' 회원이 승인되었습니다!`);
         await loadMembersData();
@@ -1876,7 +1962,11 @@
       const filtered = membersCache.filter(m =>
         (m.name || '').toLowerCase().includes(q) ||
         (m.id || '').includes(q) ||
-        (m.role || '').toLowerCase().includes(q)
+        (m.role || '').toLowerCase().includes(q) ||
+        (m.phone || '').toLowerCase().includes(q) ||
+        (m.birthDate || '').toLowerCase().includes(q) ||
+        (m.memo || '').toLowerCase().includes(q) ||
+        (m.pin || '').includes(q)
       );
       document.getElementById('mgr-members-count').textContent = membersCache.length;
       document.getElementById('mgr-members-tbody').innerHTML = filtered.length === 0
@@ -1892,11 +1982,32 @@
             : curVal.startsWith('team:')
             ? 'bg-sky-50 border-sky-300 text-sky-900'
             : 'bg-cream-light border-cream-border text-ink-secondary';
+          const pinBadge = m.pin
+            ? `<span class="inline-block mt-1 font-mono text-[10.5px] font-extrabold bg-amber-50 border border-amber-200 text-amber-900 px-1.5 py-0.5 rounded">PIN: ${esc(showPinsInTable ? m.pin : '••••')}</span>`
+            : `<span class="inline-block mt-1 text-[10px] text-ink-muted">PIN 미연동</span>`;
+          const infoLines = [];
+          if (m.phone) infoLines.push(`📞 ${esc(m.phone)}`);
+          if (m.birthDate) infoLines.push(`🎂 ${esc(m.birthDate)}`);
+          const infoHtml = infoLines.length > 0
+            ? `<div class="text-[11px] font-semibold text-ink-primary">${infoLines.join(' · ')}</div>`
+            : `<div class="text-[11px] text-ink-muted">연락처·생일 미입력</div>`;
+          const memoHtml = m.memo
+            ? `<div class="text-[10.5px] text-tov-deep mt-0.5 truncate max-w-[200px]" title="${esc(m.memo)}">💬 ${esc(m.memo)}</div>`
+            : '';
           return `
-          <tr class="hover:bg-cream-light/60">
-            <td class="py-2.5 px-3 font-bold text-ink-primary">${esc(m.name)}</td>
-            <td class="py-2.5 px-3 font-mono font-semibold text-tov-deep">${esc(m.id)}</td>
-            <td class="py-2.5 px-3 text-ink-secondary">${esc(m.role || '청년부 멤버')}</td>
+          <tr class="hover:bg-cream-light/60 align-top">
+            <td class="py-2.5 px-3">
+              <div class="font-bold text-ink-primary">${esc(m.name)}</div>
+              <div class="text-[11px] text-ink-secondary mt-0.5">${esc(m.role || '청년부 멤버')}</div>
+            </td>
+            <td class="py-2.5 px-3">
+              <div class="font-mono font-semibold text-tov-deep">${esc(m.id)}</div>
+              ${pinBadge}
+            </td>
+            <td class="py-2.5 px-3">
+              ${infoHtml}
+              ${memoHtml}
+            </td>
             <td class="py-2.5 px-3 text-center">
               <select onchange="quickSetPartyRole('${esc(m.id)}','${esc(m.name)}',this.value)" class="rounded-lg border px-2 py-1 text-[11px] font-extrabold cursor-pointer ${selTone}">
                 <option value="player" ${curVal==='player'?'selected':''}>미배정 (일반 참가자)</option>
@@ -1944,6 +2055,10 @@
       document.getElementById('edit-mem-id').value = m.id;
       document.getElementById('edit-mem-name').value = m.name || '';
       document.getElementById('edit-mem-role').value = m.role || '청년부 멤버';
+      document.getElementById('edit-mem-phone').value = m.phone || '';
+      document.getElementById('edit-mem-birth').value = m.birthDate || '';
+      document.getElementById('edit-mem-pin').value = m.pin || '';
+      document.getElementById('edit-mem-memo').value = m.memo || '';
       document.getElementById('edit-mem-points').value = Number(m.points ?? 0);
       document.getElementById('edit-mem-items').value = Number(m.itemsCount ?? 0);
       document.getElementById('edit-mem-partyRole').value = encodePartyRoleSelect(m);
@@ -1957,10 +2072,14 @@
       e.preventDefault();
       const id = document.getElementById('edit-mem-id').value;
       const partySel = parsePartyRoleSelect(document.getElementById('edit-mem-partyRole').value);
+      const pinVal = document.getElementById('edit-mem-pin').value.replace(/[^0-9]/g, '');
       try {
-        await setDoc(doc(db, 'allowed_members', id), {
+        const updatePayload = {
           name: document.getElementById('edit-mem-name').value.trim(),
           role: document.getElementById('edit-mem-role').value.trim(),
+          phone: document.getElementById('edit-mem-phone').value.trim(),
+          birthDate: document.getElementById('edit-mem-birth').value.trim(),
+          memo: document.getElementById('edit-mem-memo').value.trim(),
           points: Number(document.getElementById('edit-mem-points').value || 0),
           itemsCount: Number(document.getElementById('edit-mem-items').value || 0),
           partyRole: partySel.partyRole,
@@ -1970,7 +2089,9 @@
           approved: document.getElementById('edit-mem-approved').checked,
           isAdmin: document.getElementById('edit-mem-admin').checked,
           updatedAt: serverTimestamp()
-        }, { merge: true });
+        };
+        if (pinVal) updatePayload.pin = pinVal;
+        await setDoc(doc(db, 'allowed_members', id), updatePayload, { merge: true });
         closeMemberModal();
         await loadMembersData();
         await window.syncPartyRosterToMissionApp(false);

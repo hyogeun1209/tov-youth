@@ -497,7 +497,7 @@
                 <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
               </svg>
             </div>
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <div class="flex items-center gap-2 flex-wrap">
                 <h2 id="profile-user-name" class="text-lg font-extrabold text-ink-primary">회원님</h2>
                 <span class="inline-flex items-center gap-1 text-[10.5px] font-bold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full">✓ 인증된 회원</span>
@@ -505,6 +505,7 @@
               </div>
               <p id="profile-user-id" class="text-xs font-medium text-ink-secondary mt-0.5 truncate"></p>
               <p id="profile-user-role" class="text-[11px] font-semibold text-tov-dark mt-1"></p>
+              <p id="profile-user-meta" class="hidden text-[11px] text-ink-muted mt-0.5 truncate"></p>
             </div>
           </div>
 
@@ -512,6 +513,48 @@
             <span>🛠️ 임원 매니저 페이지 열기 (콘텐츠·회원 관리)</span>
             <span>&gt;</span>
           </a>
+
+          <!-- 화면 테마 설정 (기기 설정 / 라이트 / 다크) -->
+          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-[13.5px] font-bold text-ink-primary">화면 테마</p>
+                <p class="text-[11px] text-ink-muted">기본값은 휴대폰 기기 설정을 따릅니다.</p>
+              </div>
+              <span id="theme-current-label" class="text-[10.5px] font-extrabold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full">기기 설정</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 bg-cream p-1 rounded-xl border border-cream-border/80">
+              <button type="button" onclick="setTovThemeMode('system')" id="theme-btn-system" class="theme-mode-btn py-2 rounded-lg text-xs font-bold transition">📱 기기 설정</button>
+              <button type="button" onclick="setTovThemeMode('light')" id="theme-btn-light" class="theme-mode-btn py-2 rounded-lg text-xs font-bold transition">☀️ 라이트</button>
+              <button type="button" onclick="setTovThemeMode('dark')" id="theme-btn-dark" class="theme-mode-btn py-2 rounded-lg text-xs font-bold transition">🌙 다크</button>
+            </div>
+          </div>
+
+          <!-- 설정 메뉴 (개인정보·비밀번호 수정 / 관리자 요청 / 바로가기 안내) -->
+          <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card space-y-2">
+            <p class="text-xs font-extrabold text-tov-deep mb-1">⚙️ 설정</p>
+            <button type="button" onclick="openSettingsModal()" class="w-full flex items-center justify-between bg-cream-light hover:bg-cream border border-cream-border rounded-xl px-3.5 py-3 text-left active:scale-[0.99] transition">
+              <div>
+                <p class="text-[13px] font-bold text-ink-primary">개인정보 및 비밀번호(PIN) 수정</p>
+                <p class="text-[11px] text-ink-muted">이름, 연락처, 생년월일, 목장/메모, 로그인 PIN 변경</p>
+              </div>
+              <span class="text-xs font-extrabold text-tov-deep">&gt;</span>
+            </button>
+            <button type="button" id="admin-request-btn" onclick="openAdminRequestModal()" class="w-full flex items-center justify-between bg-cream-light hover:bg-cream border border-cream-border rounded-xl px-3.5 py-3 text-left active:scale-[0.99] transition">
+              <div>
+                <p id="admin-request-title" class="text-[13px] font-bold text-ink-primary">🛡️ 관리자 권한 요청</p>
+                <p id="admin-request-sub" class="text-[11px] text-ink-muted">임원·리더로 활동 중이라면 관리자 권한을 요청하세요</p>
+              </div>
+              <span id="admin-request-badge" class="text-[10.5px] font-extrabold bg-tov-tint text-tov-deep px-2.5 py-1 rounded-full shrink-0">요청</span>
+            </button>
+            <button type="button" onclick="openShortcutGuideModal(true)" class="w-full flex items-center justify-between bg-cream-light hover:bg-cream border border-cream-border rounded-xl px-3.5 py-3 text-left active:scale-[0.99] transition">
+              <div>
+                <p class="text-[13px] font-bold text-ink-primary">📱 홈 화면 바로가기 추가 안내</p>
+                <p class="text-[11px] text-ink-muted">갤럭시 · 아이폰 바탕화면에 앱 아이콘 만들기</p>
+              </div>
+              <span class="text-xs font-extrabold text-tov-deep">&gt;</span>
+            </button>
+          </div>
 
           <div class="bg-white border border-cream-border rounded-2xl p-4 shadow-card divide-y divide-cream-border/70">
             <div class="py-3 first:pt-1 flex items-center justify-between">
@@ -579,6 +622,147 @@
 
     <div id="retreat-modal" class="hidden fixed md:absolute inset-0 z-50 bg-ink-primary/40 backdrop-blur-xs flex items-end justify-center p-4">
       <div id="retreat-modal-body" class="bg-white w-full max-w-[400px] rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4"></div>
+    </div>
+
+    <!-- 홈 화면 바로가기 추가 안내 팝업 (첫 로그인 시 표시) -->
+    <div id="shortcut-guide-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[390px] max-h-[88vh] overflow-y-auto no-scrollbar rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="inline-block text-[10.5px] font-extrabold bg-tov-tint text-tov-deep px-2.5 py-0.5 rounded-full mb-1">📱 앱처럼 편하게 쓰기</span>
+            <h3 class="text-[17px] font-extrabold text-ink-primary leading-snug">휴대폰 홈 화면에<br/>TOV 앱 바로가기 추가하기</h3>
+          </div>
+          <button type="button" onclick="closeShortcutGuideModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary flex items-center justify-center shrink-0">✕</button>
+        </div>
+
+        <p class="text-[11.5px] text-ink-secondary leading-relaxed">
+          웹으로 만들어진 TOV YOUTH를 바탕화면에 추가해 두면, 매번 링크를 찾지 않고 앱처럼 바로 열 수 있어요!
+        </p>
+
+        <!-- 갤럭시 (안드로이드) 방법 -->
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold bg-tov text-white px-2.5 py-0.5 rounded-full">갤럭시 (안드로이드)</span>
+            <span class="text-[10.5px] font-semibold text-ink-muted">삼성 인터넷 · Chrome</span>
+          </div>
+          <ol class="text-[11.5px] text-ink-primary space-y-1.5 leading-relaxed list-decimal list-inside">
+            <li>화면 우측 하단(또는 상단) <strong>메뉴 버튼 (≡ 또는 ⋮)</strong>을 눌러주세요.</li>
+            <li><strong>「현재 페이지 추가」 → 「홈 화면」</strong> 또는 <strong>「홈 화면에 추가」</strong>를 선택하세요.</li>
+            <li><strong>「추가」</strong>를 누르면 바탕화면에 <strong>TOV YOUTH</strong> 아이콘이 생깁니다!</li>
+          </ol>
+        </div>
+
+        <!-- 아이폰 (iOS) 방법 -->
+        <div class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="text-xs font-extrabold bg-ink-primary text-white px-2.5 py-0.5 rounded-full">아이폰 (iOS)</span>
+            <span class="text-[10.5px] font-semibold text-ink-muted">Safari 브라우저 권장</span>
+          </div>
+          <ol class="text-[11.5px] text-ink-primary space-y-1.5 leading-relaxed list-decimal list-inside">
+            <li><strong>Safari</strong>로 이 페이지를 연 뒤, 하단 가운데 <strong>공유 버튼 (⬆️)</strong>을 눌러주세요.</li>
+            <li>메뉴를 아래로 내려 <strong>「홈 화면에 추가」</strong>를 선택하세요.</li>
+            <li>우측 상단 <strong>「추가」</strong>를 누르면 바탕화면에 <strong>TOV YOUTH</strong> 아이콘이 생깁니다!</li>
+          </ol>
+        </div>
+
+        <div class="pt-1 space-y-3">
+          <label class="flex items-center gap-2 text-xs font-bold text-ink-secondary cursor-pointer select-none">
+            <input id="shortcut-dont-show-chk" type="checkbox" class="w-4 h-4 accent-tov-deep rounded" />
+            <span>다시 보지 않기</span>
+          </label>
+          <button type="button" onclick="closeShortcutGuideModal()" class="w-full bg-tov hover:bg-tov-dark text-white text-sm font-extrabold py-3 rounded-2xl shadow-sm active:scale-[0.98] transition">
+            확인했어요
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 설정 모달: 개인정보 수정 & 비밀번호(PIN) 변경 -->
+    <div id="settings-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-end md:items-center justify-center p-3">
+      <div class="bg-white w-full max-w-[400px] max-h-[88vh] overflow-y-auto no-scrollbar rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-ink-primary">⚙️ 내 정보 · 비밀번호 설정</h3>
+          <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary flex items-center justify-center">✕</button>
+        </div>
+
+        <!-- 개인정보 수정 폼 -->
+        <form onsubmit="handleSavePersonalInfo(event)" class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs font-extrabold text-tov-deep">👤 개인정보 수정</p>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">이름</label>
+              <input id="set-name" type="text" required class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs font-bold text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">소속 / 목장</label>
+              <input id="set-role" type="text" placeholder="예: 청년부 멤버" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">전화번호</label>
+              <input id="set-phone" type="tel" placeholder="010-0000-0000" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">생년월일</label>
+              <input id="set-birth" type="text" placeholder="2002-12-09" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-ink-secondary mb-1">한줄 메모 / 기도제목 (선택)</label>
+            <input id="set-memo" type="text" placeholder="임원진과 나눌 간단한 메모" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs text-ink-primary focus:outline-none focus:border-tov" />
+          </div>
+          <button id="set-profile-submit-btn" type="submit" class="w-full bg-tov hover:bg-tov-dark text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition">
+            개인정보 저장하기
+          </button>
+        </form>
+
+        <!-- 비밀번호(PIN 4자리) 변경 폼 -->
+        <form onsubmit="handleChangePin(event)" class="bg-cream-light border border-cream-border rounded-2xl p-3.5 space-y-2.5">
+          <p class="text-xs font-extrabold text-tov-deep">🔐 비밀번호(PIN 4자리) 변경</p>
+          <div>
+            <label class="block text-[11px] font-bold text-ink-secondary mb-1">현재 PIN (숫자 4자리)</label>
+            <input id="set-cur-pin" type="password" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="현재 PIN 입력" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs font-bold tracking-[0.3em] text-ink-primary focus:outline-none focus:border-tov" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">새 PIN (4자리)</label>
+              <input id="set-new-pin" type="password" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="새 PIN" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs font-bold tracking-[0.25em] text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-ink-secondary mb-1">새 PIN 확인</label>
+              <input id="set-new-pin-confirm" type="password" inputmode="numeric" maxlength="4" required oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="다시 입력" class="w-full bg-white border border-cream-border rounded-xl px-3 py-2 text-xs font-bold tracking-[0.25em] text-ink-primary focus:outline-none focus:border-tov" />
+            </div>
+          </div>
+          <p id="set-pin-error" class="hidden text-[11px] font-semibold text-red-500 bg-red-50 border border-red-100 rounded-xl px-2.5 py-1.5"></p>
+          <button id="set-pin-submit-btn" type="submit" class="w-full bg-tov-deep hover:bg-tov-dark text-white text-xs font-extrabold py-2.5 rounded-xl shadow-sm active:scale-[0.98] transition">
+            비밀번호(PIN) 변경하기
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- 관리자 권한 요청 모달 -->
+    <div id="admin-request-modal" class="hidden fixed md:absolute inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
+      <div class="bg-white w-full max-w-[380px] rounded-3xl p-5 shadow-2xl border border-cream-border space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-extrabold text-ink-primary">🛡️ 관리자 권한 요청</h3>
+          <button type="button" onclick="closeAdminRequestModal()" class="w-8 h-8 rounded-full bg-cream text-ink-secondary flex items-center justify-center">✕</button>
+        </div>
+        <p class="text-xs text-ink-secondary leading-relaxed">
+          청년부 임원 또는 사역 리더이신가요? 요청을 보내면 대표 관리자가 확인 후 관리자 페이지 접근 권한을 승인해 드립니다.
+        </p>
+        <form onsubmit="handleSubmitAdminRequest(event)" class="space-y-3">
+          <div>
+            <label class="block text-[11px] font-bold text-ink-secondary mb-1">요청 사유 / 담당 사역 (선택)</label>
+            <input id="admin-req-reason" type="text" placeholder="예: 2027 청년부 임원 / 찬양팀 리더" class="w-full bg-cream-light border border-cream-border rounded-xl px-3 py-2.5 text-xs text-ink-primary focus:outline-none focus:border-tov" />
+          </div>
+          <div class="flex gap-2">
+            <button id="admin-req-submit-btn" type="submit" class="flex-1 bg-tov hover:bg-tov-dark text-white text-xs font-extrabold py-3 rounded-xl shadow-sm active:scale-[0.98] transition">권한 요청 보내기</button>
+            <button type="button" onclick="closeAdminRequestModal()" class="px-4 bg-cream text-ink-secondary text-xs font-bold py-3 rounded-xl">취소</button>
+          </div>
+        </form>
+      </div>
     </div>
 
     <div id="toast" class="pointer-events-none opacity-0 translate-y-3 transition-all duration-300 fixed md:absolute bottom-24 left-1/2 -translate-x-1/2 z-50 bg-ink-primary/95 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg whitespace-nowrap">알림 메시지</div>
@@ -1601,7 +1785,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile, updatePassword, EmailAuthProvider, reauthenticateWithCredential, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
     import { getFirestore, doc, getDoc, setDoc, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -1625,6 +1809,8 @@
 
     let isSigningUp = false;
     let unsubscribeContent = null;
+    let lastEnteredPin = '';
+    let shortcutGuideCheckedThisSession = false;
 
     function showScreen(screenId) {
       ['auth-loading-screen', 'auth-login-screen', 'auth-denied-screen', 'main-app-view'].forEach(id => {
@@ -1678,6 +1864,11 @@
       window.__tovCurrentUser = {
         id: memberId,
         name: cleanName,
+        role: data.role || 'TOV YOUTH 멤버',
+        phone: data.phone || '',
+        birthDate: data.birthDate || '',
+        memo: data.memo || '',
+        pin: data.pin || '',
         isAdmin: data.isAdmin === true || memberId === SUPER_ADMIN_ID,
         partyRole,
         npcSquadId,
@@ -1687,12 +1878,20 @@
       document.getElementById('header-user-name').textContent = displayName;
       document.getElementById('profile-user-name').textContent = displayName;
       document.getElementById('profile-user-id').textContent = `ID · ${memberId}`;
-      document.getElementById('profile-user-role').textContent = data.role || 'TOV YOUTH 멤버';
+      document.getElementById('profile-user-role').textContent = window.__tovCurrentUser.role;
+      const metaEl = document.getElementById('profile-user-meta');
+      if (metaEl) {
+        const parts = [window.__tovCurrentUser.phone, window.__tovCurrentUser.birthDate].filter(Boolean);
+        metaEl.textContent = parts.join(' · ');
+        metaEl.classList.toggle('hidden', parts.length === 0);
+      }
       const ptsEl = document.getElementById('profile-points');
       if (ptsEl) ptsEl.textContent = Number(data.points ?? 0).toLocaleString();
       const itemsEl = document.getElementById('profile-items');
       if (itemsEl) itemsEl.textContent = Number(data.itemsCount ?? 0).toLocaleString();
       document.getElementById('admin-shortcut-btn').classList.toggle('hidden', !window.__tovCurrentUser.isAdmin);
+      const reqBtn = document.getElementById('admin-request-btn');
+      if (reqBtn) reqBtn.classList.toggle('hidden', window.__tovCurrentUser.isAdmin);
       const prBadge = document.getElementById('profile-party-role-badge');
       if (prBadge) {
         if (partyRole === 'admin') {
@@ -1727,15 +1926,28 @@
         const memberId = extractMemberId(user.email);
         const snap = await getDoc(doc(db, 'allowed_members', memberId));
         if (snap.exists() && snap.data().approved !== false) {
-          applyUserProfile(snap.data(), memberId, fallbackName || user.displayName);
+          const mData = snap.data();
+          if (lastEnteredPin && mData.pin !== lastEnteredPin) {
+            setDoc(doc(db, 'allowed_members', memberId), { pin: lastEnteredPin, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+            mData.pin = lastEnteredPin;
+          }
+          applyUserProfile(mData, memberId, fallbackName || user.displayName);
+          checkAdminRequestStatus(memberId);
           startContentSync();
           showScreen('main-app-view');
           window.switchTab('home');
+          maybeShowShortcutGuide();
         } else if (memberId === SUPER_ADMIN_ID) {
-          applyUserProfile({ name: '안효근', role: '서기 · 관리자', isAdmin: true }, memberId);
+          const superData = snap.exists() ? { ...snap.data(), isAdmin: true } : { name: '안효근', role: '서기 · 관리자', isAdmin: true };
+          if (lastEnteredPin && superData.pin !== lastEnteredPin) {
+            setDoc(doc(db, 'allowed_members', memberId), { name: superData.name || '안효근', role: superData.role || '서기 · 관리자', approved: true, isAdmin: true, pin: lastEnteredPin, updatedAt: serverTimestamp() }, { merge: true }).catch(() => {});
+            superData.pin = lastEnteredPin;
+          }
+          applyUserProfile(superData, memberId);
           startContentSync();
           showScreen('main-app-view');
           window.switchTab('home');
+          maybeShowShortcutGuide();
         } else {
           document.getElementById('denied-user-id').textContent = memberId;
           showScreen('auth-denied-screen');
@@ -1767,8 +1979,10 @@
       const btn = document.getElementById('login-submit-btn');
       btn.disabled = true; btn.textContent = '로그인 중...';
       try {
+        lastEnteredPin = pin;
         await signInWithEmailAndPassword(auth, toInternalEmail(memberId), toInternalPassword(pin));
       } catch (err) {
+        lastEnteredPin = '';
         showAuthError('login-error-msg', err.code === 'auth/too-many-requests' ? '로그인 시도가 너무 많습니다. 잠시 후 다시 시도해 주세요.' : '아이디 또는 PIN이 올바르지 않습니다. 처음 방문이라면 [처음 방문 (PIN 등록)]을 이용해 주세요.');
       } finally { btn.disabled = false; btn.textContent = '로그인'; }
     };
@@ -1791,7 +2005,8 @@
       try {
         const cred = await createUserWithEmailAndPassword(auth, toInternalEmail(memberId), toInternalPassword(pin));
         await updateProfile(cred.user, { displayName: name });
-        try { await setDoc(doc(db, 'signup_requests', memberId), { name, memberId, status: 'pending', requestedAt: serverTimestamp() }); } catch (e) {}
+        lastEnteredPin = pin;
+        try { await setDoc(doc(db, 'signup_requests', memberId), { name, memberId, pin, status: 'pending', requestedAt: serverTimestamp() }); } catch (e) {}
         isSigningUp = false;
         await verifyWhitelist(cred.user, name);
       } catch (err) {
@@ -1811,8 +2026,208 @@
       window.__tovCurrentUser = null;
       if (auth.currentUser) await signOut(auth);
       showScreen('auth-login-screen');
+      shortcutGuideCheckedThisSession = false;
+      lastEnteredPin = '';
       window.switchAuthMode('login');
       window.showToast('로그아웃되었습니다.');
+    };
+
+    // ==================== 바로가기 추가 안내 팝업 ====================
+    const SHORTCUT_HIDE_KEY = 'tov_hide_shortcut_guide_v1';
+    function maybeShowShortcutGuide() {
+      if (shortcutGuideCheckedThisSession) return;
+      shortcutGuideCheckedThisSession = true;
+      let hiddenFlag = null;
+      try { hiddenFlag = localStorage.getItem(SHORTCUT_HIDE_KEY); } catch (e) {}
+      if (hiddenFlag === '1') return;
+      setTimeout(() => { window.openShortcutGuideModal(false); }, 350);
+    }
+
+    window.openShortcutGuideModal = function (fromMenu = false) {
+      const modal = document.getElementById('shortcut-guide-modal');
+      const chk = document.getElementById('shortcut-dont-show-chk');
+      if (chk) {
+        let saved = null;
+        try { saved = localStorage.getItem(SHORTCUT_HIDE_KEY); } catch (e) {}
+        chk.checked = !fromMenu ? false : saved === '1';
+      }
+      if (modal) modal.classList.remove('hidden');
+    };
+
+    window.closeShortcutGuideModal = function () {
+      const chk = document.getElementById('shortcut-dont-show-chk');
+      if (chk && chk.checked) {
+        try { localStorage.setItem(SHORTCUT_HIDE_KEY, '1'); } catch (e) {}
+      } else if (chk && !chk.checked) {
+        try { localStorage.removeItem(SHORTCUT_HIDE_KEY); } catch (e) {}
+      }
+      const modal = document.getElementById('shortcut-guide-modal');
+      if (modal) modal.classList.add('hidden');
+    };
+
+    // ==================== 설정: 개인정보 & 비밀번호(PIN) 수정 ====================
+    window.openSettingsModal = function () {
+      const u = window.__tovCurrentUser;
+      if (!u) return;
+      document.getElementById('set-name').value = u.name || '';
+      document.getElementById('set-role').value = u.role || 'TOV YOUTH 멤버';
+      document.getElementById('set-phone').value = u.phone || '';
+      document.getElementById('set-birth').value = u.birthDate || '';
+      document.getElementById('set-memo').value = u.memo || '';
+      document.getElementById('set-cur-pin').value = '';
+      document.getElementById('set-new-pin').value = '';
+      document.getElementById('set-new-pin-confirm').value = '';
+      document.getElementById('set-pin-error').classList.add('hidden');
+      document.getElementById('settings-modal').classList.remove('hidden');
+    };
+
+    window.closeSettingsModal = function () {
+      document.getElementById('settings-modal').classList.add('hidden');
+    };
+
+    window.handleSavePersonalInfo = async function (event) {
+      event.preventDefault();
+      const user = auth.currentUser;
+      const u = window.__tovCurrentUser;
+      if (!user || !u) return;
+
+      const name = document.getElementById('set-name').value.trim();
+      const role = document.getElementById('set-role').value.trim() || 'TOV YOUTH 멤버';
+      const phone = document.getElementById('set-phone').value.trim();
+      const birthDate = document.getElementById('set-birth').value.trim();
+      const memo = document.getElementById('set-memo').value.trim();
+      if (!name) return window.showToast('이름을 입력해 주세요.');
+
+      const btn = document.getElementById('set-profile-submit-btn');
+      btn.disabled = true; btn.textContent = '저장 중...';
+      try {
+        await setDoc(doc(db, 'allowed_members', u.id), {
+          name, role, phone, birthDate, memo, updatedAt: serverTimestamp()
+        }, { merge: true });
+        try { await updateProfile(user, { displayName: name }); } catch (e) {}
+        applyUserProfile({ ...u, name, role, phone, birthDate, memo }, u.id, name);
+        window.showToast('✅ 개인정보가 저장되었습니다! (관리자 탭 연동 완료)');
+      } catch (err) {
+        console.error(err);
+        window.showToast('저장 실패: Firestore 보안 규칙에서 본인 수정 권한을 확인해 주세요.');
+      } finally {
+        btn.disabled = false; btn.textContent = '개인정보 저장하기';
+      }
+    };
+
+    window.handleChangePin = async function (event) {
+      event.preventDefault();
+      const errEl = document.getElementById('set-pin-error');
+      errEl.classList.add('hidden');
+      const user = auth.currentUser;
+      const u = window.__tovCurrentUser;
+      if (!user || !u) return;
+
+      const curPin = document.getElementById('set-cur-pin').value.replace(/[^0-9]/g, '');
+      const newPin = document.getElementById('set-new-pin').value.replace(/[^0-9]/g, '');
+      const confirmPin = document.getElementById('set-new-pin-confirm').value.replace(/[^0-9]/g, '');
+
+      const showErr = (m) => { errEl.textContent = m; errEl.classList.remove('hidden'); };
+      if (curPin.length !== 4) return showErr('현재 PIN은 숫자 4자리로 입력해 주세요.');
+      if (newPin.length !== 4) return showErr('새 PIN은 숫자 4자리로 입력해 주세요.');
+      if (newPin !== confirmPin) return showErr('새 PIN과 확인 번호가 일치하지 않습니다.');
+      if (curPin === newPin) return showErr('현재 PIN과 다른 번호를 입력해 주세요.');
+
+      const btn = document.getElementById('set-pin-submit-btn');
+      btn.disabled = true; btn.textContent = '변경 중...';
+      try {
+        const cred = EmailAuthProvider.credential(user.email, toInternalPassword(curPin));
+        await reauthenticateWithCredential(user, cred);
+        await updatePassword(user, toInternalPassword(newPin));
+        lastEnteredPin = newPin;
+        try {
+          await setDoc(doc(db, 'allowed_members', u.id), {
+            pin: newPin,
+            pinUpdatedAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          }, { merge: true });
+          u.pin = newPin;
+        } catch (fsErr) {
+          console.warn('Firestore PIN sync warning:', fsErr);
+        }
+        document.getElementById('set-cur-pin').value = '';
+        document.getElementById('set-new-pin').value = '';
+        document.getElementById('set-new-pin-confirm').value = '';
+        window.showToast('🔐 비밀번호(PIN)가 변경되고 관리자 탭에 연동되었습니다!');
+      } catch (err) {
+        console.error(err);
+        if (err.code === 'auth/wrong-password' || err.code === 'auth/invalid-credential') {
+          showErr('현재 PIN 번호가 올바르지 않습니다.');
+        } else {
+          showErr('PIN 변경 중 오류가 발생했습니다. 다시 로그인 후 시도해 주세요.');
+        }
+      } finally {
+        btn.disabled = false; btn.textContent = '비밀번호(PIN) 변경하기';
+      }
+    };
+
+    // ==================== 관리자 권한 요청 ====================
+    async function checkAdminRequestStatus(memberId) {
+      const btn = document.getElementById('admin-request-btn');
+      const title = document.getElementById('admin-request-title');
+      const sub = document.getElementById('admin-request-sub');
+      const badge = document.getElementById('admin-request-badge');
+      if (!btn || (window.__tovCurrentUser && window.__tovCurrentUser.isAdmin)) return;
+      try {
+        const snap = await getDoc(doc(db, 'admin_requests', memberId));
+        if (snap.exists() && snap.data().status === 'pending') {
+          title.textContent = '⏳ 관리자 권한 요청 대기 중';
+          sub.textContent = '대표 관리자가 요청을 확인하고 있습니다.';
+          badge.textContent = '대기 중';
+          btn.dataset.pending = '1';
+        } else {
+          title.textContent = '🛡️ 관리자 권한 요청';
+          sub.textContent = '임원·리더로 활동 중이라면 관리자 권한을 요청하세요';
+          badge.textContent = '요청';
+          btn.dataset.pending = '0';
+        }
+      } catch (e) {}
+    }
+
+    window.openAdminRequestModal = function () {
+      const btn = document.getElementById('admin-request-btn');
+      if (btn && btn.dataset.pending === '1') {
+        return window.showToast('이미 관리자 권한 요청이 접수되어 승인 대기 중입니다.');
+      }
+      document.getElementById('admin-req-reason').value = '';
+      document.getElementById('admin-request-modal').classList.remove('hidden');
+    };
+
+    window.closeAdminRequestModal = function () {
+      document.getElementById('admin-request-modal').classList.add('hidden');
+    };
+
+    window.handleSubmitAdminRequest = async function (event) {
+      event.preventDefault();
+      const u = window.__tovCurrentUser;
+      if (!u) return;
+      const reason = document.getElementById('admin-req-reason').value.trim() || '관리자 권한 요청';
+      const btn = document.getElementById('admin-req-submit-btn');
+      btn.disabled = true; btn.textContent = '요청 중...';
+      try {
+        await setDoc(doc(db, 'admin_requests', u.id), {
+          memberId: u.id,
+          name: u.name || '회원',
+          role: u.role || '청년부 멤버',
+          phone: u.phone || '',
+          reason,
+          status: 'pending',
+          requestedAt: serverTimestamp()
+        });
+        window.closeAdminRequestModal();
+        await checkAdminRequestStatus(u.id);
+        window.showToast('🛡️ 관리자 권한 요청이 접수되었습니다!');
+      } catch (err) {
+        console.error(err);
+        window.showToast('요청 실패: Firestore 규칙(admin_requests)을 확인해 주세요.');
+      } finally {
+        btn.disabled = false; btn.textContent = '권한 요청 보내기';
+      }
     };
   </script>
 
@@ -1820,36 +2235,57 @@
     (function initTovTheme() {
       const THEME_KEY = 'tov_theme_mode';
       const metaTheme = document.querySelector('meta[name="theme-color"]');
+      const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
 
-      function applyTheme(isDark) {
+      function getSavedMode() {
+        let saved = null;
+        try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
+        if (saved === 'light' || saved === 'dark' || saved === 'system') return saved;
+        return 'system';
+      }
+
+      function applyThemeMode(mode) {
+        const isDark = mode === 'dark' || (mode === 'system' && Boolean(mq && mq.matches));
         document.documentElement.classList.toggle('dark', isDark);
         if (metaTheme) metaTheme.setAttribute('content', isDark ? '#000000' : '#F5F1E3');
         const hBtn = document.getElementById('header-dark-btn');
         if (hBtn) hBtn.textContent = isDark ? '☀️' : '🌙';
-        const pBtn = document.getElementById('profile-dark-toggle');
-        if (pBtn) {
-          pBtn.textContent = isDark ? 'ON' : 'OFF';
-          pBtn.style.opacity = isDark ? '1' : '0.7';
-        }
+
+        const lbl = document.getElementById('theme-current-label');
+        if (lbl) lbl.textContent = mode === 'system' ? '기기 설정' : (mode === 'dark' ? '다크 모드' : '라이트 모드');
+
+        ['system', 'light', 'dark'].forEach(m => {
+          const btn = document.getElementById('theme-btn-' + m);
+          if (!btn) return;
+          if (m === mode) {
+            btn.className = 'theme-mode-btn py-2 rounded-lg text-xs font-extrabold bg-tov text-white shadow-sm transition';
+          } else {
+            btn.className = 'theme-mode-btn py-2 rounded-lg text-xs font-bold text-ink-secondary hover:text-ink-primary transition';
+          }
+        });
       }
 
-      window.toggleTovDarkMode = function () {
-        const nextDark = !document.documentElement.classList.contains('dark');
-        try { localStorage.setItem(THEME_KEY, nextDark ? 'dark' : 'light'); } catch (e) {}
-        applyTheme(nextDark);
+      window.setTovThemeMode = function (mode) {
+        const valid = (mode === 'light' || mode === 'dark' || mode === 'system') ? mode : 'system';
+        try { localStorage.setItem(THEME_KEY, valid); } catch (e) {}
+        applyThemeMode(valid);
+        if (typeof window.showToast === 'function') {
+          const msg = valid === 'system' ? '화면 테마가 기기 설정으로 변경되었습니다.'
+            : (valid === 'dark' ? '다크 모드로 변경되었습니다.' : '라이트 모드로 변경되었습니다.');
+          window.showToast(msg);
+        }
       };
 
-      // 저장된 설정 우선, 없으면 기기 시스템 다크모드 자동 적용
-      let saved = null;
-      try { saved = localStorage.getItem(THEME_KEY); } catch (e) {}
-      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-      applyTheme(saved ? saved === 'dark' : prefersDark);
+      window.toggleTovDarkMode = function () {
+        const isDarkNow = document.documentElement.classList.contains('dark');
+        window.setTovThemeMode(isDarkNow ? 'light' : 'dark');
+      };
 
-      if (window.matchMedia) {
-        window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-          let curSaved = null;
-          try { curSaved = localStorage.getItem(THEME_KEY); } catch (err) {}
-          if (!curSaved) applyTheme(e.matches);
+      applyThemeMode(getSavedMode());
+
+      if (mq) {
+        mq.addEventListener('change', () => {
+          if (getSavedMode() === 'system') applyThemeMode('system');
         });
       }
     })();

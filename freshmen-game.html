@@ -1783,6 +1783,65 @@
       ]
     };
 
+    const BIBLE_QUIZ_A_TILE = {
+      id: 3, title: "성경 상식 퀴즈 A", type: "text", points: 20, icon: "📖",
+      rule: "초급·중급·고급이 섞인 성경 상식 퀴즈 A! 정답을 빠르게 외쳐 보세요!",
+      questions: [
+        { q: "[하] 예수님은 어디에서 태어나셨을까요?", a: "베들레헴" },
+        { q: "[하] 다윗이 물리친 거인의 이름은 무엇일까요?", a: "골리앗" },
+        { q: "[하] 성경의 가장 마지막 책은 무엇인가요?", a: "요한계시록" },
+        { q: "[중] 모세가 하나님으로부터 십계명을 받은 산의 이름은?", a: "시내산" },
+        { q: "[중] 바울의 원래 이름은 무엇이었을까요?", a: "사울" },
+        { q: "[중] 초대 교회에서 일곱 집사 중 첫 순교자는 누구인가요?", a: "스데반" },
+        { q: "[상] 므두셀라는 몇 세까지 살았을까요?", a: "969세" },
+        { q: "[상] 에스더 왕비의 사촌이자 보호자는 누구였을까요?", a: "모르드개" }
+      ]
+    };
+
+    const BIBLE_QUIZ_B_TILE = {
+      id: 10, title: "성경 상식 퀴즈 B", type: "text", points: 20, icon: "📘",
+      rule: "초급·중급·고급이 섞인 성경 상식 퀴즈 B! 정답을 빠르게 외쳐 보세요!",
+      questions: [
+        { q: "[하] 하나님께서 모세를 통해 가르쳐주신 10가지 계명은?", a: "십계명" },
+        { q: "[하] 예수님이 십자가에 달리신 후 며칠 만에 부활하셨나요?", a: "3일" },
+        { q: "[중] 예수님이 변화산에서 함께 나타난 두 구약 인물은?", a: "모세와 엘리야" },
+        { q: "[중] 여리고 성이 무너질 때 이스라엘 백성은 며칠 동안 돌았나요?", a: "7일" },
+        { q: "[상] 엘리야가 하늘로 올라갈 때 타고 간 것은 무엇일까요?", a: "불병거" },
+        { q: "[상] 바울이 회심하던 길에 가고 있던 도시는 어디일까요?", a: "다메섹" },
+        { q: "[상] 바울이 기록한 목회서신 3권은 무엇인가요?", a: "디모데전서, 디모데후서, 디도서" }
+      ]
+    };
+
+    const FRESHMEN_QUIZ_1_TILE = {
+      id: 8, title: "신입생 퀴즈 A", type: "text", points: 20, icon: "🐣",
+      rule: "2027 신입생 친구들에 대해 알아보는 첫 번째 퀴즈 타임!",
+      questions: [
+        { q: "신입생 퀴즈 A — 1번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 A — 2번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 A — 3번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" }
+      ]
+    };
+
+    const FRESHMEN_QUIZ_2_TILE = {
+      id: 16, title: "신입생 퀴즈 B", type: "text", points: 20, icon: "🌱",
+      rule: "2027 신입생 친구들의 TMI와 취향을 맞혀 보는 두 번째 퀴즈 타임!",
+      questions: [
+        { q: "신입생 퀴즈 B — 1번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 B — 2번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 B — 3번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" }
+      ]
+    };
+
+    const FRESHMEN_QUIZ_3_TILE = {
+      id: 23, title: "신입생 퀴즈 C", type: "text", points: 20, icon: "🎉",
+      rule: "신입생과 더 가까워지는 세 번째 특별 퀴즈 타임!",
+      questions: [
+        { q: "신입생 퀴즈 C — 1번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 C — 2번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" },
+        { q: "신입생 퀴즈 C — 3번 문제를 [🖼️ 문제/사진] 탭에서 입력해 주세요.", a: "정답 입력" }
+      ]
+    };
+
     const DEFAULT_TILES = [
       {
         id: 1, title: "눈썰미 퀴즈 A", type: "overlay", points: 15, icon: "👀",
@@ -1810,17 +1869,7 @@
           { q: "⚔️ 🔥 ✝️", a: "영적 전쟁" }
         ]
       },
-      {
-        id: 3, title: "성경 상식 [초급]", type: "text", points: 15, icon: "📖",
-        rule: "내가 가진 성경 지식을 활용해 초급 퀴즈의 정답을 맞혀 보세요!",
-        questions: [
-          { q: "예수님은 어디에서 태어나셨을까요?", a: "베들레헴" },
-          { q: "하나님께서 모세를 통해 가르쳐주신 10가지 계명은?", a: "십계명" },
-          { q: "다윗이 물리친 거인의 이름은 무엇일까요?", a: "골리앗" },
-          { q: "예수님이 십자가에 달리신 후 며칠 만에 부활하셨나요?", a: "3일" },
-          { q: "성경의 가장 마지막 책은 무엇인가요?", a: "요한계시록" }
-        ]
-      },
+      JSON.parse(JSON.stringify(BIBLE_QUIZ_A_TILE)),
       JSON.parse(JSON.stringify(TAP_RACE_TILE)),
       {
         id: 5, title: "확대 축소 게임", type: "zoom", points: 15, icon: "🔍",
@@ -1859,16 +1908,7 @@
           { q: "Why do You leave me all alone\nin the depths of the darkness?\nWhy was the long, dark night so drawn out?\nYou left me in solitude, brought me low,\nand took away every place in this world where I might lean—\nnow I stand in the wilderness, the wilderness.", a: "광야를 지나며 (히즈윌)" }
         ]
       },
-      {
-        id: 8, title: "성경 빈칸 채우기 A", type: "blank", points: 15, icon: "✍️",
-        rule: "유명한 성경 말씀의 빈칸에 들어갈 단어를 정확히 채워 보세요!",
-        questions: [
-          { q: "시몬 베드로가 대답하여 이르되 [?] 그리스도시요 살아 계신 하나님의 [?]이시니이다 (마 16:16)", blanks: ["주는", "아들"], a: "주는 / 아들" },
-          { q: "그런즉 너희는 먼저 그의 [?]와 그의 의를 구하라 그리하면 이 모든 것을 [?]에게 더하시리라 (마 6:33)", blanks: ["나라", "너희"], a: "나라 / 너희" },
-          { q: "하나님이 [?]을 이처럼 사랑하사 독생자를 주셨으니 멸망하지 않고 [?]을 얻게 하려 하심이라 (요 3:16)", blanks: ["세상", "영생"], a: "세상 / 영생" },
-          { q: "내게 [?] 주시는 자 안에서 [?] 모든 것을 할 수 있느니라 (빌 4:13)", blanks: ["능력", "내가"], a: "능력 / 내가" }
-        ]
-      },
+      JSON.parse(JSON.stringify(FRESHMEN_QUIZ_1_TILE)),
       {
         id: 9, title: "넌센스 퀴즈 A", type: "text", points: 10, icon: "🤣",
         rule: "유쾌한 기독교 넌센스 퀴즈! 센스 있게 정답을 외쳐 보세요!",
@@ -1880,17 +1920,7 @@
           { q: "성경 속 가장 어린 왕은?", a: "느부갓네살 왕 (네 살)" }
         ]
       },
-      {
-        id: 10, title: "성경 상식 [중급]", type: "text", points: 20, icon: "📘",
-        rule: "조금 더 깊은 성경 지식! 중급 성경 상식 퀴즈에 도전하세요!",
-        questions: [
-          { q: "모세가 하나님으로부터 십계명을 받은 산의 이름은?", a: "시내산" },
-          { q: "예수님이 변화산에서 함께 나타난 두 구약 인물은?", a: "모세와 엘리야" },
-          { q: "바울의 원래 이름은 무엇이었을까요?", a: "사울" },
-          { q: "여리고 성이 무너질 때 이스라엘 백성은 며칠 동안 돌았나요?", a: "7일" },
-          { q: "초대 교회에서 일곱 집사 중 첫 순교자는 누구인가요?", a: "스데반" }
-        ]
-      },
+      JSON.parse(JSON.stringify(BIBLE_QUIZ_B_TILE)),
       {
         id: 11, title: "이모지 [찬양]", type: "emoji", points: 15, icon: "🎵",
         rule: "이모지를 보고 연상되는 찬양 제목을 맞혀 보세요!",
@@ -1958,17 +1988,7 @@
           { q: "이젠 아무 걱정 하지 마 내가 널 붙들어주리\n내가 너와 항상 함께 하리라 내가 너를 지키리라\n실망치 말고 나를 보아라 나는 너의 하나님이라", a: "왜 슬퍼하느냐" }
         ]
       },
-      {
-        id: 16, title: "성경 상식 [고급]", type: "text", points: 30, icon: "🎓",
-        rule: "최고 난이도 성경 상식 퀴즈! 맞히면 무려 30점!",
-        questions: [
-          { q: "므두셀라는 몇 세까지 살았을까요?", a: "969세" },
-          { q: "엘리야가 하늘로 올라갈 때 타고 간 것은 무엇일까요?", a: "불병거" },
-          { q: "에스더 왕비의 사촌이자 보호자는 누구였을까요?", a: "모르드개" },
-          { q: "바울이 회심하던 길에 가고 있던 도시는 어디일까요?", a: "다메섹" },
-          { q: "바울이 기록한 목회서신 3권은 무엇인가요?", a: "디모데전서, 디모데후서, 디도서" }
-        ]
-      },
+      JSON.parse(JSON.stringify(FRESHMEN_QUIZ_2_TILE)),
       JSON.parse(JSON.stringify(CHURCH_QUIZ_TILE)),
       createOptionNumTile(18, "A"),
       createOptionNumTile(19, "B"),
@@ -1994,15 +2014,7 @@
         ]
       },
       JSON.parse(JSON.stringify(BLIND_TIMER_TILE)),
-      {
-        id: 23, title: "성경 빈칸 채우기 B", type: "blank", points: 15, icon: "✍️",
-        rule: "유명한 성경 말씀의 빈칸에 들어갈 단어를 정확히 채워 보세요!",
-        questions: [
-          { q: "너는 내게 부르짖으라 내가 네게 [?]하겠고 네가 알지 못하는 크고 [?]한 일을 네게 보이리라 (렘 33:3)", blanks: ["응답", "은밀"], a: "응답 / 은밀" },
-          { q: "오직 성령이 너희에게 임하시면 너희가 [?]을 받고 땅 끝까지 이르러 내 [?]이 되리라 (행 1:8)", blanks: ["권능", "증인"], a: "권능 / 증인" },
-          { q: "영접하는 자 곧 그 이름을 [?] 자들에게는 하나님의 [?]가 되는 권세를 주셨으니 (요 1:12)", blanks: ["믿는", "자녀"], a: "믿는 / 자녀" }
-        ]
-      },
+      JSON.parse(JSON.stringify(FRESHMEN_QUIZ_3_TILE)),
       {
         id: 24, title: "찬양 번역 맞추기 B", type: "text", points: 20, icon: "🌐",
         rule: "직역된 영어 가사를 보고 어떤 찬양인지 제목을 맞혀 보세요!",
@@ -2119,7 +2131,44 @@
       });
     }
 
-    // 기존 저장 데이터에 '이단 분별 게임 A/B'가 남아있으면 60초 광클 대결 & 숨겨진 시간 맞추기로 자동 교체
+    // 기존 저장 데이터에 성경 상식 초/중/고급 또는 성경 빈칸 채우기 A/B가 남아있으면
+    // 성경 상식 퀴즈 A·B(2개) + 신입생 퀴즈 A·B·C(3개)로 자동 마이그레이션 (업로드된 사진·커스텀 칸 유지)
+    function migrateBibleAndFreshmenQuiz(targetState) {
+      if (!targetState || !Array.isArray(targetState.tiles)) return false;
+      const t3 = targetState.tiles.find(t => t.id === 3);
+      const t8 = targetState.tiles.find(t => t.id === 8);
+      const t10 = targetState.tiles.find(t => t.id === 10);
+      const t16 = targetState.tiles.find(t => t.id === 16);
+      const t23 = targetState.tiles.find(t => t.id === 23);
+
+      const needs =
+        (t8 && (t8.type === "blank" || (t8.title || "").includes("빈칸"))) ||
+        (t23 && (t23.type === "blank" || (t23.title || "").includes("빈칸"))) ||
+        (t16 && (t16.title || "").includes("성경 상식")) ||
+        (t3 && (t3.title || "").includes("[초급]")) ||
+        (t10 && (t10.title || "").includes("[중급]"));
+
+      if (!needs) return false;
+
+      const replaceMap = {
+        3: BIBLE_QUIZ_A_TILE,
+        10: BIBLE_QUIZ_B_TILE,
+        8: FRESHMEN_QUIZ_1_TILE,
+        16: FRESHMEN_QUIZ_2_TILE,
+        23: FRESHMEN_QUIZ_3_TILE
+      };
+      targetState.tiles.forEach((tile, idx) => {
+        if (replaceMap[tile.id]) {
+          targetState.tiles[idx] = JSON.parse(JSON.stringify(replaceMap[tile.id]));
+          if (targetState.tileStates && targetState.tileStates[tile.id]) {
+            targetState.tileStates[tile.id] = { opened: false, claimedBy: null };
+          }
+        }
+      });
+      return true;
+    }
+
+        // 기존 저장 데이터에 '이단 분별 게임 A/B'가 남아있으면 60초 광클 대결 & 숨겨진 시간 맞추기로 자동 교체
     function migrateHeresyToPlayerGames(targetState) {
       if (!targetState || !Array.isArray(targetState.tiles)) return false;
       let changed = false;
@@ -2207,7 +2256,7 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state);
+            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state);
           }
         }
       } catch (e) {}
@@ -2245,6 +2294,7 @@
     window.__onRemoteState = (remoteState, ephemeralEvent) => {
       if (!remoteState) return;
       state = { ...state, ...remoteState };
+      migrateBibleAndFreshmenQuiz(state);
       initTileStates();
       renderAll();
       if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
@@ -2458,7 +2508,7 @@
           const parsed = JSON.parse(e.target.result);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state);
+            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state);
             initTileStates();
             saveAndBroadcast({
               kind: "TOAST",
