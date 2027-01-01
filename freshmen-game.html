@@ -1346,33 +1346,42 @@
           </div>
         </div>
 
-        <!-- ==================== SCENE D: 시상식 (순차 순위 공개 & 신입생 MVP 우승) ==================== -->
+        <!-- ==================== SCENE D: 시상식 (4→3→2→1 순차 공개 & 신입생 MVP 발표) ==================== -->
         <div id="scene-awards" class="scene hidden" style="padding:2.2cqh 2.6cqw;">
-          <!-- Step 1: Sequential Podium Reveal -->
+          <!-- Step 1: Sequential Podium Reveal (4등 → 3등 → 2등 → 1등) -->
           <div id="awards-step-1" class="flex-col justify-between items-center" style="flex:1; min-height:0;">
             <div style="text-align:center;">
               <div style="font-size:1.3cqw; font-weight:900; letter-spacing:0.25em; color:var(--gold);">TOV YOUTH WELCOME PARTY • AWARDS</div>
-              <h2 style="font-size:3.2cqw; font-weight:900; margin-top:0.4cqh;">🥁 두근두근 순차적 순위 공개</h2>
+              <h2 style="font-size:3.2cqw; font-weight:900; margin-top:0.4cqh;">🥁 두근두근 최종 순위 공개</h2>
             </div>
             <div id="awards-podium-grid" class="flex justify-center" style="align-items:flex-end; gap:1.6cqw; width:100%; max-width:96%; flex:1; padding-bottom:1.8cqh;"></div>
           </div>
 
-          <!-- Step 2: Freshmen 3 Grand Winner & MVP Finale -->
-          <div id="awards-step-2" class="hidden flex-col items-center justify-center" style="flex:1; min-height:0; text-align:center; gap:1.1cqh;">
-            <div style="font-size:6.8cqw; line-height:1; animation:floatY 2.2s ease-in-out infinite;">🏆</div>
+          <!-- Step 2: Recreation MVP Announcement & Freshmen 3 Reveal -->
+          <div id="awards-step-2" class="hidden flex-col items-center justify-center" style="flex:1; min-height:0; text-align:center; gap:1.3cqh;">
+            <div style="font-size:6.5cqw; line-height:1; animation:floatY 2.2s ease-in-out infinite;">🏆</div>
             <div style="padding:0.45cqh 1.8cqw; border-radius:99px; background:rgba(245,196,81,0.2); border:1.5px solid var(--gold); color:#FFE082; font-size:1.45cqw; font-weight:900; letter-spacing:0.2em;">
-              GRAND WINNER • SPECIAL MVP
+              TOV RECREATION • SPECIAL MVP
             </div>
-            <h1 style="font-size:3.6cqw; font-weight:900; color:#FFFFFF; letter-spacing:-0.02em; word-break:keep-all;">
-              오늘의 진짜 우승자 · <span style="color:var(--gold);">신입생 MVP</span>를 소개합니다!
+            <h1 id="awards-mvp-headline" style="font-size:3.7cqw; font-weight:900; color:#FFFFFF; letter-spacing:-0.02em; word-break:keep-all; line-height:1.25;">
+              마지막으로 오늘 레크레이션의 <span style="color:var(--gold);">MVP</span>를 공개하겠습니다!
             </h1>
-            <div id="awards-mvp-grid" class="mvp-cards-grid"></div>
-            <div class="mvp-welcome-banner">
-              <div style="font-size:2.7cqw; font-weight:900; color:#FEF08A; word-break:keep-all;">
-                🎉 청년부에 온 걸 진심으로 환영합니다! 🎉
-              </div>
-              <div style="font-size:1.5cqw; font-weight:800; color:#E2E8F0;">
-                TOV 청년부와 함께할 여러분의 모든 날을 축복하고 응원합니다 ❤️
+
+            <!-- 예고 대기 상태 (이름 공개 전) -->
+            <div id="awards-mvp-teaser" style="padding:2.6cqh 4.2cqw; border-radius:2cqw; background:rgba(15,23,42,0.86); border:2px dashed rgba(245,196,81,0.65); color:#CBD5E1; font-size:2.3cqw; font-weight:800; margin-top:1cqh;">
+              🥁 두구두구... 오늘의 진짜 주인공은 누구일까요?
+            </div>
+
+            <!-- 신입생 3명 이름 공개 상태 -->
+            <div id="awards-mvp-revealed-wrap" class="hidden flex-col items-center w-full" style="gap:1.2cqh;">
+              <div id="awards-mvp-grid" class="mvp-cards-grid"></div>
+              <div class="mvp-welcome-banner">
+                <div style="font-size:2.7cqw; font-weight:900; color:#FEF08A; word-break:keep-all;">
+                  🎉 청년부에 온 걸 진심으로 환영합니다! 🎉
+                </div>
+                <div style="font-size:1.5cqw; font-weight:800; color:#E2E8F0;">
+                  TOV 청년부와 함께할 여러분의 모든 날을 축복하고 응원합니다 ❤️
+                </div>
               </div>
             </div>
           </div>
@@ -1884,19 +1893,24 @@
       <!-- TAB 4: 🏆 시상식 컨트롤 -->
       <div id="apane-awards" class="apane scroll-y hidden">
         <div class="acard acard-gold">
-          <span class="alabel" style="color:var(--gold);">🎬 시상식 단계별 송출 리모컨</span>
-          <button onclick="setAwardsStep(1)" class="abtn w-full" style="text-align:left; padding:10px 12px;">1단계: 🥁 순차적 순위 공개 화면 송출</button>
+          <span class="alabel" style="color:var(--gold);">🎬 1단계 · 순차적 순위 공개 (4등 → 3등 → 2등 → 1등)</span>
+          <button onclick="setAwardsStep(1)" class="abtn w-full" style="text-align:left; padding:9px 12px;">🥁 순위 공개 화면 송출</button>
           <div style="display:grid; grid-template-columns:2fr 1fr; gap:5px;">
-            <button onclick="revealNextAwardRank()" id="btn-reveal-next-rank" class="abtn abtn-cyan" style="padding:8px 10px; font-size:12px;">▶ 다음 순위 공개</button>
-            <button onclick="resetAwardReveals()" class="abtn" style="padding:8px 8px; font-size:11px;">↺ 숨기기</button>
+            <button onclick="revealNextAwardRank()" id="btn-reveal-next-rank" class="abtn abtn-cyan" style="padding:8px 10px; font-size:12px;">▶ 4등부터 순서대로 공개</button>
+            <button onclick="resetAwardReveals()" class="abtn" style="padding:8px 8px; font-size:11px;">↺ 초기화</button>
           </div>
           <div id="awards-reveal-buttons" class="flex-col gap-1" style="padding-left:10px; border-left:2px solid rgba(245,196,81,0.4);"></div>
-          <button onclick="setAwardsStep(2)" class="abtn abtn-gold w-full" style="padding:12px; font-size:13px; margin-top:4px;">2단계: 🏆 최종 우승 · 신입생 MVP 소개 & 축포</button>
         </div>
 
-        <div class="acard" style="border-color:rgba(245,196,81,0.35); background:rgba(245,196,81,0.06);">
-          <span class="alabel" style="color:#FFE082;">🌟 신입생 MVP 우승자 명단 (3명)</span>
-          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;">
+        <div class="acard" style="border-color:rgba(245,196,81,0.55); background:rgba(245,196,81,0.08);">
+          <span class="alabel" style="color:#FFE082;">🌟 2단계 · 레크레이션 MVP 발표 (신입생 3명)</span>
+          <button onclick="showMvpAnnouncement()" class="abtn w-full" style="text-align:left; padding:9px 12px; color:#FEF08A;">
+            🎤 ① "오늘 레크레이션의 MVP를 공개하겠습니다!" 띄우기
+          </button>
+          <button onclick="revealFreshmenMvp()" id="btn-reveal-mvp" class="abtn abtn-gold w-full" style="padding:11px; font-size:13px;">
+            🏆 ② 신입생 3명 이름 공개 & 축포!
+          </button>
+          <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-top:2px;">
             <input id="mvp-name-0" type="text" value="허다원" onchange="updateFreshmenMvp(0, this.value)" class="ainput" style="text-align:center; font-weight:900; color:#FEF08A;" placeholder="신입생 1" />
             <input id="mvp-name-1" type="text" value="서지혜" onchange="updateFreshmenMvp(1, this.value)" class="ainput" style="text-align:center; font-weight:900; color:#FEF08A;" placeholder="신입생 2" />
             <input id="mvp-name-2" type="text" value="강동우" onchange="updateFreshmenMvp(2, this.value)" class="ainput" style="text-align:center; font-weight:900; color:#FEF08A;" placeholder="신입생 3" />
@@ -2499,6 +2513,7 @@
       bingoBonus: 50,
       awardsStep: 1,
       awardsRevealedRankIds: [],
+      awardsMvpRevealed: false,
       freshmenMvps: ["허다원", "서지혜", "강동우"],
       teams: [
         { id: "t1", name: "1팀 루비", color: "#FB7185", score: 0, basePts: 0, bingoPts: 0, bonusPts: 0 },
@@ -2523,6 +2538,7 @@
       if (!state.buzzer) state.buzzer = { locked: false, winner: null };
       if (!state.tapRace) state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
       if (!state.blindTimer) state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
+      if (typeof state.awardsMvpRevealed !== "boolean") state.awardsMvpRevealed = false;
       if (!Array.isArray(state.freshmenMvps) || state.freshmenMvps.length === 0) {
         state.freshmenMvps = ["허다원", "서지혜", "강동우"];
       }
@@ -4548,6 +4564,17 @@
       }
 
       if (step === 2) {
+        const isRev = Boolean(state.awardsMvpRevealed);
+        const teaser = document.getElementById("awards-mvp-teaser");
+        const revWrap = document.getElementById("awards-mvp-revealed-wrap");
+        const headline = document.getElementById("awards-mvp-headline");
+        if (teaser) teaser.classList.toggle("hidden", isRev);
+        if (revWrap) revWrap.classList.toggle("hidden", !isRev);
+        if (headline) {
+          headline.innerHTML = isRev
+            ? '오늘 레크레이션의 <span style="color:var(--gold);">우승 · MVP</span>를 소개합니다!'
+            : '마지막으로 오늘 레크레이션의 <span style="color:var(--gold);">MVP</span>를 공개하겠습니다!';
+        }
         const mvps = (Array.isArray(state.freshmenMvps) && state.freshmenMvps.length > 0)
           ? state.freshmenMvps
           : ["허다원", "서지혜", "강동우"];
@@ -6085,13 +6112,29 @@
       getAudio();
       state.scene = "awards";
       state.awardsStep = step === 2 ? 2 : 1;
-      if (state.awardsStep === 2) {
-        saveAndBroadcast({ kind: "SFX", name: "fanfare" });
-        saveAndBroadcast({ kind: "CONFETTI" });
-        setTimeout(() => saveAndBroadcast({ kind: "CONFETTI" }), 900);
-      } else {
+      if (state.awardsStep === 1) {
         saveAndBroadcast();
+      } else {
+        showMvpAnnouncement();
       }
+    }
+
+    function showMvpAnnouncement() {
+      getAudio();
+      state.scene = "awards";
+      state.awardsStep = 2;
+      state.awardsMvpRevealed = false;
+      saveAndBroadcast({ kind: "SFX", name: "intro" });
+    }
+
+    function revealFreshmenMvp() {
+      getAudio();
+      state.scene = "awards";
+      state.awardsStep = 2;
+      state.awardsMvpRevealed = true;
+      saveAndBroadcast({ kind: "SFX", name: "fanfare" });
+      saveAndBroadcast({ kind: "CONFETTI" });
+      setTimeout(() => saveAndBroadcast({ kind: "CONFETTI" }), 900);
     }
 
     function revealAwardRank(teamId, rank) {
@@ -6169,7 +6212,7 @@
       stopTapRaceTimer();
       state.scene = "blackout"; state.activeQIdx = 0; state.answerRevealed = false;
       state.photoExpanded = false; state.photoScale = 100; state.photoFit = "contain"; state.photoPosX = 50; state.photoPosY = 50;
-      state.awardsStep = 1; state.awardsRevealedRankIds = []; state.completedBingoKeys = []; state.logs = [];
+      state.awardsStep = 1; state.awardsRevealedRankIds = []; state.awardsMvpRevealed = false; state.completedBingoKeys = []; state.logs = [];
       state.optionNumBoards = {};
       state.bgmMode = "off";
       stopBgmEngine(0.2);
