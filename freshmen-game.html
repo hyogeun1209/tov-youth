@@ -1622,14 +1622,27 @@
             <div id="ar-option-num-grid" style="display:grid; grid-template-columns:1fr 1fr; gap:5px;"></div>
           </div>
 
-          <!-- Tap Race Controls (60초 광클 버튼 대결 전용) -->
+          <!-- Rep Selector & Buzzer Test Controls (광클 · 시간맞추기 전용) -->
+          <div id="ar-rep-controls" class="hidden flex-col gap-2" style="background:rgba(245,196,81,0.1); border:1.5px solid rgba(245,196,81,0.5); border-radius:10px; padding:9px;">
+            <div class="flex items-center justify-between gap-2">
+              <span style="font-size:11px; font-weight:900; color:var(--gold);">🎯 팀별 대표 부저 지정 & 테스트</span>
+              <span id="ar-rep-test-badge" style="font-size:10px; font-weight:900; padding:2px 7px; border-radius:99px; background:rgba(148,163,184,0.2); color:#CBD5E1;">테스트 OFF</span>
+            </div>
+            <div id="ar-rep-select-list" class="flex-col gap-1"></div>
+            <div style="display:grid; grid-template-columns:2fr 1fr; gap:5px;">
+              <button type="button" onclick="toggleRepTest()" id="ar-rep-test-btn" class="abtn abtn-cyan" style="padding:6px 8px; font-size:11px;">🧪 대표 부저 테스트 시작</button>
+              <button type="button" onclick="resetRepTestResults()" class="abtn" style="padding:6px 8px; font-size:11px;">↺ 결과 비우기</button>
+            </div>
+          </div>
+
+          <!-- Tap Race Controls (30초 광클 버튼 대결 전용) -->
           <div id="ar-tap-race-controls" class="hidden flex-col gap-2" style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.45); border-radius:10px; padding:9px;">
             <div class="flex items-center justify-between">
-              <span style="font-size:11px; font-weight:900; color:#FCA5A5;">⚡ 60초 광클 대결 컨트롤</span>
-              <span id="ar-tap-status" style="font-size:11px; font-weight:900; color:var(--gold);">대기 (60초)</span>
+              <span style="font-size:11px; font-weight:900; color:#FCA5A5;">⚡ 30초 광클 대결 컨트롤</span>
+              <span id="ar-tap-status" style="font-size:11px; font-weight:900; color:var(--gold);">대기 (30초)</span>
             </div>
             <div style="display:grid; grid-template-columns:2fr 1fr 1fr; gap:5px;">
-              <button onclick="toggleTapRace()" id="ar-tap-start-btn" class="abtn abtn-emerald" style="padding:7px; font-size:12px;">▶ 60초 시작</button>
+              <button onclick="toggleTapRace()" id="ar-tap-start-btn" class="abtn abtn-emerald" style="padding:7px; font-size:12px;">▶ 30초 시작</button>
               <button onclick="resetTapRace()" class="abtn abtn-rose" style="padding:7px; font-size:11px;">↺ 초기화</button>
               <button onclick="selectTapRaceWinner()" class="abtn abtn-gold" style="padding:7px; font-size:11px;">🏆 1등선택</button>
             </div>
@@ -1830,7 +1843,7 @@
               <option value="overlay">overlay (눈썰미 퀴즈 — 문제/정답 컷 & 다중 겹치기)</option>
               <option value="emoji">emoji (초대형 이모지)</option>
               <option value="zoom">zoom (500%→100% 확대 축소)</option>
-              <option value="tap_race">tap_race (60초 광클 버튼 대결 — 플레이어 연동)</option>
+              <option value="tap_race">tap_race (30초 광클 버튼 대결 — 대표 전용)</option>
               <option value="blind_timer">blind_timer (숨겨진 시간 맞추기 — 플레이어 연동)</option>
               <option value="image">image (사진/이미지 전체)</option>
               <option value="text">text (일반 텍스트/상식/넌센스)</option>
@@ -1869,6 +1882,22 @@
               <input id="admin-bingo-bonus" type="number" step="10" onchange="updateBingoBonus(this.value)" class="ainput" style="width:74px; text-align:right; color:var(--gold); font-weight:900;" />
               <span style="font-size:12px; color:var(--muted);">점</span>
             </div>
+          </div>
+        </div>
+
+        <div class="acard" style="border-color:rgba(56,189,248,0.4);">
+          <div class="flex items-center justify-between gap-2">
+            <span class="alabel">📋 팀원 명단 & 아이디 (자동 팀 배정)</span>
+            <select id="roster-team-select" onchange="renderAdminRoster()" class="aselect" style="width:auto; padding:4px 8px; font-size:11px;"></select>
+          </div>
+          <div style="font-size:10.5px; color:var(--muted); line-height:1.4;">
+            아이디(10자리) 또는 이름이 일치하면 플레이어 입장 시 자동으로 해당 팀에 배정됩니다.
+          </div>
+          <div id="admin-roster-list" class="flex-col gap-1"></div>
+          <div class="flex gap-1" style="margin-top:2px;">
+            <input id="roster-add-name" type="text" placeholder="이름" class="ainput" style="flex:1; padding:5px 8px;" />
+            <input id="roster-add-id" type="text" inputmode="numeric" maxlength="10" placeholder="아이디(선택)" class="ainput" style="flex:1.2; padding:5px 8px;" />
+            <button type="button" onclick="addRosterMember()" class="abtn abtn-cyan" style="padding:5px 10px; font-size:11px; flex-shrink:0;">+ 추가</button>
           </div>
         </div>
 
@@ -2173,13 +2202,13 @@
     function createTapRaceTile(id, suffix) {
       return {
         id,
-        title: `60초 광클 버튼 대결 ${suffix}`,
+        title: `30초 광클 버튼 대결 ${suffix}`,
         type: "tap_race",
         points: 25,
         icon: "⚡",
-        rule: "제한 시간 1분(60초) 안에 빨간 버튼을 가장 많이 누른 팀이 승리합니다!",
+        rule: "제한 시간 30초 안에 각 팀 대표가 빨간 버튼을 가장 많이 누르면 승리! (진행 중 횟수 비공개)",
         questions: [
-          { q: "1분(60초) 동안 빨간 버튼을 가장 많이 연타하는 팀이 승리!", a: "최다 클릭 수 기록 팀 승리!" }
+          { q: "30초 동안 각 팀 대표가 빨간 버튼을 가장 많이 연타하면 승리!", a: "최다 클릭 수 기록 팀 승리!" }
         ]
       };
     }
@@ -2462,11 +2491,54 @@
     const WELCOME_QUIZ_PASS = "110131192";
     const WELCOME_QUIZ_STORAGE_KEY = "tov_freshmen_wq_unlocked_v1";
     let welcomeQuizUnlocked = false;
+    let tovLinkedId = "";
     let tovLinkedName = "";
     let playerSession = {
       joined: false,
       teamId: "t1",
+      id: "",
       name: ""
+    };
+
+    const DEFAULT_TEAM_ROSTER = {
+      t1: [
+        { name: "강동우", id: "0809196378" },
+        { name: "김예빈", id: "" },
+        { name: "김미현", id: "" },
+        { name: "박다융", id: "" },
+        { name: "이원빈", id: "" },
+        { name: "장건희", id: "" }
+      ],
+      t2: [
+        { name: "허다원", id: "0703125272" },
+        { name: "이유경", id: "" },
+        { name: "김규희", id: "" },
+        { name: "김종웅", id: "" },
+        { name: "송다운", id: "" },
+        { name: "명수호", id: "" }
+      ],
+      t3: [
+        { name: "서지혜", id: "0811195397" },
+        { name: "라윤진", id: "" },
+        { name: "박주늬", id: "" },
+        { name: "최준호", id: "" },
+        { name: "한민준", id: "" }
+      ],
+      t4: [
+        { name: "최승주", id: "" },
+        { name: "송예지", id: "" },
+        { name: "서은지", id: "" },
+        { name: "김동호", id: "" },
+        { name: "김동석", id: "" },
+        { name: "고동현", id: "" }
+      ]
+    };
+
+    const DEFAULT_TEAM_REPS = {
+      t1: { name: "강동우", id: "0809196378" },
+      t2: { name: "허다원", id: "0703125272" },
+      t3: { name: "서지혜", id: "0811195397" },
+      t4: { name: "최승주", id: "" }
     };
 
     let state = {
@@ -2492,9 +2564,15 @@
       },
       tapRace: {
         running: false,
-        duration: 60,
-        remaining: 60,
+        duration: 30,
+        remaining: 30,
         counts: {} // teamId -> number
+      },
+      teamRoster: JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER)),
+      teamReps: JSON.parse(JSON.stringify(DEFAULT_TEAM_REPS)),
+      repTest: {
+        active: false,
+        results: {} // teamId -> { ok, playerName, time }
       },
       blindTimer: {
         running: false,
@@ -2536,7 +2614,29 @@
       }
       if (typeof state.welcomeQuizEnabled !== "boolean") state.welcomeQuizEnabled = true;
       if (!state.buzzer) state.buzzer = { locked: false, winner: null };
-      if (!state.tapRace) state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
+      if (!state.tapRace) state.tapRace = { running: false, duration: 30, remaining: 30, counts: {} };
+      if (state.tapRace.duration === 60) {
+        state.tapRace.duration = 30;
+        if (!state.tapRace.running && state.tapRace.remaining > 30) state.tapRace.remaining = 30;
+      }
+      if (!state.teamRoster || typeof state.teamRoster !== "object") {
+        state.teamRoster = JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER));
+      } else {
+        Object.keys(DEFAULT_TEAM_ROSTER).forEach(tid => {
+          if (!Array.isArray(state.teamRoster[tid])) {
+            state.teamRoster[tid] = JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER[tid]));
+          }
+        });
+      }
+      if (!state.teamReps || typeof state.teamReps !== "object") {
+        state.teamReps = JSON.parse(JSON.stringify(DEFAULT_TEAM_REPS));
+      }
+      if (!state.repTest || typeof state.repTest !== "object") {
+        state.repTest = { active: false, results: {} };
+      }
+      if (!state.repTest.results || typeof state.repTest.results !== "object") {
+        state.repTest.results = {};
+      }
       if (!state.blindTimer) state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
       if (typeof state.awardsMvpRevealed !== "boolean") state.awardsMvpRevealed = false;
       if (!Array.isArray(state.freshmenMvps) || state.freshmenMvps.length === 0) {
@@ -2588,6 +2688,37 @@
         }
       });
       return true;
+    }
+
+    function migrateTapRaceTo30Sec(targetState) {
+      if (!targetState || !Array.isArray(targetState.tiles)) return false;
+      let changed = false;
+      targetState.tiles.forEach(tile => {
+        if (tile.type === "tap_race") {
+          if (tile.title && tile.title.includes("60초")) {
+            tile.title = tile.title.replace(/60초/g, "30초");
+            changed = true;
+          }
+          if (tile.rule && (tile.rule.includes("60초") || tile.rule.includes("1분"))) {
+            tile.rule = "제한 시간 30초 안에 각 팀 대표가 빨간 버튼을 가장 많이 누르면 승리! (진행 중 횟수 비공개)";
+            changed = true;
+          }
+          if (Array.isArray(tile.questions)) {
+            tile.questions.forEach(q => {
+              if (q.q && (q.q.includes("60초") || q.q.includes("1분"))) {
+                q.q = "30초 동안 각 팀 대표가 빨간 버튼을 가장 많이 연타하면 승리!";
+                changed = true;
+              }
+            });
+          }
+        }
+      });
+      if (targetState.tapRace && targetState.tapRace.duration === 60) {
+        targetState.tapRace.duration = 30;
+        if (!targetState.tapRace.running) targetState.tapRace.remaining = 30;
+        changed = true;
+      }
+      return changed;
     }
 
         // 기존 저장 데이터에 성경 상식 초/중/고급 또는 성경 빈칸 채우기 A/B가 남아있으면
@@ -2715,7 +2846,8 @@
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state);
+            migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state) || migrateTapRaceTo30Sec(state);
+      migrateTapRaceTo30Sec(state);
           }
         }
       } catch (e) {}
@@ -2756,8 +2888,10 @@
       state = { ...state, ...remoteState };
       migrateBibleAndFreshmenQuiz(state);
       migratePraiseTranslationToPlayerGames(state);
+      migrateTapRaceTo30Sec(state);
       normalizeAudioState(state);
       initTileStates();
+      if (!playerSession.joined) tryAutoAssignPlayerTeam();
       renderAll();
       syncBgmPlayback();
       if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
@@ -2799,8 +2933,21 @@
       const pName = msg.playerName || team.name;
       const tile = getTile(state.activeTileId);
 
+      if (msg.action === "REP_TEST") {
+        if (state.repTest && state.repTest.active && isPlayerDesignatedRep(team.id, msg.playerId, pName)) {
+          state.repTest.results[team.id] = {
+            ok: true,
+            playerName: pName,
+            time: new Date().toLocaleTimeString("ko-KR", { hour12: false })
+          };
+          saveAndBroadcast({ kind: "SFX", name: "ding" });
+        }
+        return;
+      }
+
       if (msg.action === "TAP") {
         if (state.scene === "question" && tile.type === "tap_race" && state.tapRace.running && state.tapRace.remaining > 0) {
+          if (!isPlayerDesignatedRep(team.id, msg.playerId, pName)) return;
           const delta = Math.max(1, Math.min(50, parseInt(msg.count, 10) || 1));
           state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + delta;
           renderAll();
@@ -2811,6 +2958,7 @@
 
       if (msg.action === "STOP_TIMER") {
         if (state.scene === "question" && tile.type === "blind_timer" && state.blindTimer.running) {
+          if (!isPlayerDesignatedRep(team.id, msg.playerId, pName)) return;
           if (state.blindTimer.records[team.id]) return; // 이미 멈춘 팀
           const elapsed = Math.max(0, (Date.now() - state.blindTimer.startTimeMs) / 1000);
           const diff = Math.abs(elapsed - state.blindTimer.targetSec);
@@ -3882,7 +4030,8 @@
           const parsed = JSON.parse(e.target.result);
           if (parsed && Array.isArray(parsed.tiles) && parsed.tiles.length === 25) {
             state = { ...state, ...parsed };
-            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state);
+            const migrated = migrateEmojiAndNewGames(state) || migrateHeresyToPlayerGames(state) || migrateBibleAndFreshmenQuiz(state) || migratePraiseTranslationToPlayerGames(state) || migrateTapRaceTo30Sec(state);
+      migrateTapRaceTo30Sec(state);
             initTileStates();
             saveAndBroadcast({
               kind: "TOAST",
@@ -4251,34 +4400,37 @@
 
       if (tile.type === "tap_race") {
         const counts = state.tapRace.counts || {};
+        const showCounts = (!state.tapRace.running && state.tapRace.remaining === 0) || state.answerRevealed;
         const maxCnt = Math.max(10, ...state.teams.map(t => counts[t.id] || 0));
         const topCnt = Math.max(0, ...state.teams.map(t => counts[t.id] || 0));
         canvas.innerHTML = `
           <div class="flex items-center justify-between" style="width:94%; margin-bottom:2cqh;">
             <div style="font-size:calc(2.6cqw * var(--q-scale,1)); font-weight:900; color:#FCA5A5;">
-              ⚡ 60초 광클 버튼 대결 — ${state.tapRace.running ? "🔥 지금 연타하세요!!" : (state.tapRace.remaining === 0 ? "🏁 경기 종료!" : "대기 중 (빨간 버튼 준비)")}
+              ⚡ 30초 광클 버튼 대결 — ${state.tapRace.running ? "🔥 지금 연타하세요!! (횟수 비공개)" : (state.tapRace.remaining === 0 ? "🏁 경기 종료! 결과 공개!" : "대기 중 (각 팀 대표 준비)")}
             </div>
-            <div style="font-size:calc(3.4cqw * var(--q-scale,1)); font-weight:900; color:${state.tapRace.remaining <= 10 ? "#FB7185" : "#FFE082"}; font-variant-numeric:tabular-nums;">
+            <div style="font-size:calc(3.4cqw * var(--q-scale,1)); font-weight:900; color:${state.tapRace.remaining <= 5 ? "#FB7185" : "#FFE082"}; font-variant-numeric:tabular-nums;">
               ${state.tapRace.remaining}초
             </div>
           </div>
           <div class="tap-race-list">
             ${state.teams.map(t => {
               const cnt = counts[t.id] || 0;
-              const barPct = Math.max(4, Math.round((cnt / maxCnt) * 100));
-              const isLead = topCnt > 0 && cnt === topCnt;
+              const rep = getTeamRep(t.id);
+              const repLabel = rep && rep.name ? ` · 대표 ${escapeHtml(rep.name)}` : "";
+              const barPct = showCounts ? Math.max(4, Math.round((cnt / maxCnt) * 100)) : (state.tapRace.running ? 55 : 4);
+              const isLead = showCounts && topCnt > 0 && cnt === topCnt;
               return `
                 <div class="tap-race-row" style="border-color:${isLead ? "var(--gold)" : t.color + "55"}; ${isLead ? "box-shadow:0 0 24px rgba(245,196,81,0.35);" : ""}">
                   <div class="flex items-center justify-between">
                     <span style="font-size:calc(2.4cqw * var(--q-scale,1)); font-weight:900; color:${t.color};">
-                      ${isLead ? "👑 " : ""}${escapeHtml(t.name)}
+                      ${isLead ? "👑 " : ""}${escapeHtml(t.name)}<span style="font-size:1.5cqw; color:#CBD5E1; font-weight:700;">${repLabel}</span>
                     </span>
-                    <span style="font-size:calc(3cqw * var(--q-scale,1)); font-weight:900; color:#F8FAFC; font-variant-numeric:tabular-nums;">
-                      ${cnt.toLocaleString()} <span style="font-size:1.5cqw; color:var(--muted);">회</span>
+                    <span style="font-size:calc(3cqw * var(--q-scale,1)); font-weight:900; color:${showCounts ? "#F8FAFC" : "#94A3B8"}; font-variant-numeric:tabular-nums;">
+                      ${showCounts ? `${cnt.toLocaleString()} <span style="font-size:1.5cqw; color:var(--muted);">회</span>` : (state.tapRace.running ? "🔒 ??? 회" : "대기 중")}
                     </span>
                   </div>
                   <div style="width:100%; height:3.4cqh; background:#090E20; border-radius:99px; overflow:hidden; border:1px solid rgba(148,163,184,0.2);">
-                    <div style="height:100%; width:${barPct}%; background:linear-gradient(90deg, ${t.color}, #FFE082); border-radius:99px; transition:width 0.12s linear;"></div>
+                    <div style="height:100%; width:${barPct}%; background:${showCounts ? `linear-gradient(90deg, ${t.color}, #FFE082)` : `repeating-linear-gradient(45deg, ${t.color}88, ${t.color}88 12px, #1E293B 12px, #1E293B 24px)`}; border-radius:99px; transition:width 0.2s linear;"></div>
                   </div>
                 </div>
               `;
@@ -4698,6 +4850,12 @@
       // Contextual controls
       document.getElementById("ar-scramble-controls").classList.toggle("hidden", tile.type !== "scramble");
       document.getElementById("ar-option-num-controls").classList.toggle("hidden", tile.type !== "option_num");
+      const isRepGame = tile.type === "tap_race" || tile.type === "blind_timer";
+      const repCtrl = document.getElementById("ar-rep-controls");
+      if (repCtrl) {
+        repCtrl.classList.toggle("hidden", !isRepGame);
+        if (isRepGame) renderAdminRepControls();
+      }
       document.getElementById("ar-tap-race-controls").classList.toggle("hidden", tile.type !== "tap_race");
       document.getElementById("ar-blind-timer-controls").classList.toggle("hidden", tile.type !== "blind_timer");
       document.getElementById("ar-overlay-controls").classList.toggle("hidden", tile.type !== "overlay");
@@ -4708,7 +4866,7 @@
         document.getElementById("ar-tap-status").textContent = state.tapRace.running
           ? `🔥 진행 중 (${state.tapRace.remaining}초)`
           : (state.tapRace.remaining === 0 ? "🏁 종료됨" : `대기 (${state.tapRace.remaining}초)`);
-        document.getElementById("ar-tap-start-btn").textContent = state.tapRace.running ? "⏸ 일시정지" : "▶ 60초 시작";
+        document.getElementById("ar-tap-start-btn").textContent = state.tapRace.running ? "⏸ 일시정지" : "▶ 30초 시작";
       }
 
       if (tile.type === "blind_timer") {
@@ -5067,6 +5225,7 @@
       `).join("");
 
       document.getElementById("manual-bonus-team").innerHTML = state.teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join("");
+      renderAdminRosterSelect();
 
       document.getElementById("admin-logs-list").innerHTML = state.logs.length === 0
         ? `<div style="font-size:11px; color:var(--muted); text-align:center; padding:14px;">기록된 점수가 없습니다.</div>`
@@ -5203,7 +5362,7 @@
       if (prevTileId !== tileId && nextTile.type === "tap_race") {
         stopTapRaceTimer();
         state.tapRace.running = false;
-        state.tapRace.remaining = state.tapRace.duration || 60;
+        state.tapRace.remaining = state.tapRace.duration || 30;
         state.tapRace.counts = {};
         state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
       }
@@ -5404,15 +5563,45 @@
 
       btn.classList.remove("is-disabled");
 
-      if (state.scene === "question" && tile.type === "tap_race") {
+      const isMyRep = isPlayerDesignatedRep(myTeam.id, playerSession.id, playerSession.name);
+      const teamRep = getTeamRep(myTeam.id);
+      const repNameDisp = (teamRep && teamRep.name) ? teamRep.name : "대표";
+
+      if (state.repTest && state.repTest.active) {
+        const testRes = state.repTest.results && state.repTest.results[myTeam.id];
+        badge.textContent = "🧪 대표 부저 연결 테스트";
+        if (!isMyRep) {
+          mainTxt.textContent = `🔒 대표 전용 테스트 (대표: ${repNameDisp})`;
+          subTxt.textContent = "지정된 팀 대표만 부저를 테스트할 수 있습니다.";
+          btnLbl.textContent = "대표 전용";
+          btnSub.textContent = repNameDisp;
+          btn.classList.add("is-disabled");
+        } else if (testRes && testRes.ok) {
+          mainTxt.textContent = "✅ 부저 연결 확인 완료!";
+          subTxt.textContent = `${testRes.time} 테스트 성공 · 다시 눌러 재확인 가능`;
+          btnLbl.textContent = "OK!";
+          btnSub.textContent = "정상 작동 중";
+        } else {
+          mainTxt.textContent = "🧪 대표님! 버튼을 한 번 눌러주세요!";
+          subTxt.textContent = "관리자 화면에 연결 확인이 표시됩니다.";
+          btnLbl.textContent = "TEST";
+          btnSub.textContent = "눌러서 확인";
+        }
+      } else if (state.scene === "question" && tile.type === "tap_race") {
         if (!state.tapRace.running && pendingTapCount > 0) flushPendingTaps();
         const myCnt = ((state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0) + (state.tapRace.running ? pendingTapCount : 0);
-        badge.textContent = "⚡ 60초 광클 버튼 대결";
-        if (state.tapRace.running) {
+        badge.textContent = "⚡ 30초 광클 버튼 대결";
+        if (!isMyRep) {
+          mainTxt.textContent = `🔒 대표 전용 게임 (우리 팀 대표: ${repNameDisp})`;
+          subTxt.textContent = state.tapRace.running ? `남은 시간 ${state.tapRace.remaining}초 · 대표를 응원해 주세요!` : "지정된 팀 대표만 버튼을 누를 수 있습니다.";
+          btnLbl.textContent = "대표 전용";
+          btnSub.textContent = repNameDisp;
+          btn.classList.add("is-disabled");
+        } else if (state.tapRace.running) {
           mainTxt.textContent = `남은 시간 ${state.tapRace.remaining}초!`;
-          subTxt.textContent = `우리 팀 누적 클릭: ${myCnt.toLocaleString()}회`;
+          subTxt.textContent = "🔥 지금 미친 듯이 연타하세요! (횟수 비공개)";
           btnLbl.textContent = "연타!!";
-          btnSub.textContent = `${myCnt}회`;
+          btnSub.textContent = "🔥 광클 중!";
         } else if (state.tapRace.remaining === 0) {
           mainTxt.textContent = `🏁 경기 종료! (최종 ${myCnt.toLocaleString()}회)`;
           subTxt.textContent = "큰 화면에서 순위를 확인하세요!";
@@ -5421,7 +5610,7 @@
           btn.classList.add("is-disabled");
         } else {
           mainTxt.textContent = "진행자 시작 신호 대기 중...";
-          subTxt.textContent = "시작되면 1분간 미친 듯이 눌러주세요!";
+          subTxt.textContent = "시작되면 30초간 미친 듯이 눌러주세요!";
           btnLbl.textContent = "준비";
           btnSub.textContent = "대기 중";
           btn.classList.add("is-disabled");
@@ -5430,7 +5619,13 @@
         const bt = state.blindTimer;
         const myRec = bt.records && bt.records[myTeam.id];
         badge.textContent = `⏱️ 숨겨진 시간 맞추기 (목표 ${bt.targetSec.toFixed(2)}초)`;
-        if (myRec) {
+        if (!isMyRep) {
+          mainTxt.textContent = `🔒 대표 전용 게임 (우리 팀 대표: ${repNameDisp})`;
+          subTxt.textContent = "지정된 팀 대표만 타이머를 멈출 수 있습니다.";
+          btnLbl.textContent = "대표 전용";
+          btnSub.textContent = repNameDisp;
+          btn.classList.add("is-disabled");
+        } else if (myRec) {
           mainTxt.textContent = state.answerRevealed
             ? `내 기록: ${myRec.elapsedSec.toFixed(2)}초 (오차 ${myRec.diffSec.toFixed(2)}초)`
             : "🔒 멈춤 완료! 기록이 저장되었습니다.";
@@ -5518,6 +5713,7 @@
         action: "TAP",
         count: batchCount,
         teamId: playerSession.teamId,
+        playerId: playerSession.id || "",
         playerName: playerSession.name,
         clientTime: Date.now()
       };
@@ -5537,19 +5733,12 @@
 
       const tile = getTile(state.activeTileId);
       let action = "BUZZ";
-      if (state.scene === "question" && tile.type === "tap_race") action = "TAP";
+      if (state.repTest && state.repTest.active) action = "REP_TEST";
+      else if (state.scene === "question" && tile.type === "tap_race") action = "TAP";
       else if (state.scene === "question" && tile.type === "blind_timer") action = "STOP_TIMER";
 
       if (action === "TAP") {
         pendingTapCount++;
-        // 즉각적인 체감 반응(낙관적 UI 갱신)
-        const myTeam = getTeam(playerSession.teamId) || state.teams[0];
-        const optimisticCnt = ((state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0) + pendingTapCount;
-        const subTxt = document.getElementById("pl-status-sub");
-        const btnSub = document.getElementById("pl-btn-sub");
-        if (subTxt) subTxt.textContent = `우리 팀 누적 클릭: ${optimisticCnt.toLocaleString()}회`;
-        if (btnSub) btnSub.textContent = `${optimisticCnt}회`;
-
         if (pendingTapCount >= 15) {
           flushPendingTaps();
         } else if (!tapBatchTimer) {
@@ -5563,6 +5752,7 @@
         actionId: "act_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
         action,
         teamId: playerSession.teamId,
+        playerId: playerSession.id || "",
         playerName: playerSession.name,
         clientTime: Date.now()
       };
@@ -5620,10 +5810,10 @@
     function resetTapRace() {
       stopTapRaceTimer();
       state.tapRace.running = false;
-      state.tapRace.remaining = state.tapRace.duration || 60;
+      state.tapRace.remaining = state.tapRace.duration || 30;
       state.tapRace.counts = {};
       state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
-      saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "60초 광클 카운트가 초기화되었습니다!" });
+      saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "30초 광클 카운트가 초기화되었습니다!" });
     }
     function selectTapRaceWinner() {
       let bestId = state.teams[0]?.id;
@@ -6120,6 +6310,193 @@
       });
     }
 
+    // Roster, Auto-Team Assign & Designated Rep Helpers
+    function getTeamRoster(teamId) {
+      if (!state.teamRoster || typeof state.teamRoster !== "object") {
+        state.teamRoster = JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER));
+      }
+      if (!Array.isArray(state.teamRoster[teamId])) state.teamRoster[teamId] = [];
+      return state.teamRoster[teamId];
+    }
+
+    function getTeamRep(teamId) {
+      if (!state.teamReps || typeof state.teamReps !== "object") return null;
+      return state.teamReps[teamId] || null;
+    }
+
+    function isPlayerDesignatedRep(teamId, playerId, playerName) {
+      const rep = getTeamRep(teamId);
+      if (!rep || (!String(rep.id || "").trim() && !String(rep.name || "").trim())) return true;
+      const pid = String(playerId || "").trim();
+      const pname = String(playerName || "").trim();
+      const rid = String(rep.id || "").trim();
+      const rname = String(rep.name || "").trim();
+      if (rid && pid && rid === pid) return true;
+      if (rname && pname && rname === pname) return true;
+      return false;
+    }
+
+    function findRosterMatch(memberId, memberName) {
+      const idClean = String(memberId || "").trim();
+      const nameClean = String(memberName || "").trim();
+      if (!idClean && !nameClean) return null;
+      const rosterObj = state.teamRoster || DEFAULT_TEAM_ROSTER;
+      // 1순위: 아이디(10자리) 정확 일치
+      if (idClean) {
+        for (const t of state.teams) {
+          const list = rosterObj[t.id] || [];
+          const found = list.find(m => m && String(m.id || "").trim() === idClean);
+          if (found) return { teamId: t.id, member: found };
+        }
+      }
+      // 2순위: 이름 정확 일치
+      if (nameClean) {
+        for (const t of state.teams) {
+          const list = rosterObj[t.id] || [];
+          const found = list.find(m => m && String(m.name || "").trim() === nameClean);
+          if (found) return { teamId: t.id, member: found };
+        }
+      }
+      return null;
+    }
+
+    function tryAutoAssignPlayerTeam() {
+      if (viewMode !== "player") return;
+      const match = findRosterMatch(tovLinkedId || playerSession.id, tovLinkedName || playerSession.name);
+      if (!match) return;
+      playerSession.teamId = match.teamId;
+      playerSession.name = tovLinkedName || match.member.name || playerSession.name;
+      playerSession.id = tovLinkedId || match.member.id || playerSession.id;
+      playerSession.joined = true;
+    }
+
+    function renderAdminRepControls() {
+      const listEl = document.getElementById("ar-rep-select-list");
+      const badgeEl = document.getElementById("ar-rep-test-badge");
+      const btnEl = document.getElementById("ar-rep-test-btn");
+      if (!listEl) return;
+      const testActive = Boolean(state.repTest && state.repTest.active);
+      const testResults = (state.repTest && state.repTest.results) || {};
+      if (badgeEl) {
+        badgeEl.textContent = testActive ? "🧪 테스트 진행 중" : "테스트 OFF";
+        badgeEl.style.background = testActive ? "rgba(56,189,248,0.22)" : "rgba(148,163,184,0.2)";
+        badgeEl.style.color = testActive ? "#7DD3FC" : "#CBD5E1";
+      }
+      if (btnEl) {
+        btnEl.textContent = testActive ? "⏹ 대표 부저 테스트 종료" : "🧪 대표 부저 테스트 시작";
+        btnEl.className = testActive ? "abtn abtn-rose" : "abtn abtn-cyan";
+      }
+
+      listEl.innerHTML = state.teams.map(t => {
+        const roster = getTeamRoster(t.id);
+        const rep = getTeamRep(t.id);
+        const curVal = rep && (rep.name || rep.id) ? `${rep.name || ""}||${rep.id || ""}` : "__ALL__";
+        const res = testResults[t.id];
+        const statusHtml = res && res.ok
+          ? `<span style="font-size:10px; font-weight:900; color:#6EE7B7; flex-shrink:0;">✅ ${escapeHtml(res.playerName)}</span>`
+          : `<span style="font-size:10px; font-weight:700; color:#94A3B8; flex-shrink:0;">${testActive ? "⏳ 대기" : "-"}</span>`;
+        return `
+          <div class="flex items-center gap-1" style="background:#080C1A; border:1px solid ${res && res.ok ? "rgba(52,211,153,0.55)" : "var(--border)"}; border-radius:8px; padding:4px 7px;">
+            <span style="width:9px; height:9px; border-radius:99px; background:${t.color}; flex-shrink:0;"></span>
+            <span class="truncate" style="font-size:11px; font-weight:900; width:64px; flex-shrink:0;">${escapeHtml(t.name)}</span>
+            <select onchange="setTeamRep('${t.id}', this.value)" class="aselect" style="flex:1; padding:3px 6px; font-size:11px;">
+              <option value="__ALL__" ${curVal === "__ALL__" ? "selected" : ""}>전체 허용 (제한 없음)</option>
+              ${roster.map(m => {
+                const v = `${m.name || ""}||${m.id || ""}`;
+                const sel = (rep && ((rep.id && m.id && rep.id === m.id) || (rep.name && m.name && rep.name === m.name))) ? "selected" : "";
+                return `<option value="${escapeHtml(v)}" ${sel}>${escapeHtml(m.name)}${m.id ? ` (${m.id})` : ""}</option>`;
+              }).join("")}
+            </select>
+            ${statusHtml}
+          </div>
+        `;
+      }).join("");
+    }
+
+    function setTeamRep(teamId, encodedVal) {
+      if (!state.teamReps || typeof state.teamReps !== "object") state.teamReps = {};
+      if (encodedVal === "__ALL__") {
+        state.teamReps[teamId] = { name: "", id: "" };
+      } else {
+        const [name, id] = String(encodedVal || "").split("||");
+        state.teamReps[teamId] = { name: name || "", id: id || "" };
+      }
+      if (state.repTest && state.repTest.results) delete state.repTest.results[teamId];
+      saveAndBroadcast();
+    }
+
+    function toggleRepTest() {
+      if (!state.repTest) state.repTest = { active: false, results: {} };
+      state.repTest.active = !state.repTest.active;
+      if (state.repTest.active) {
+        state.repTest.results = {};
+      }
+      saveAndBroadcast();
+    }
+
+    function resetRepTestResults() {
+      if (!state.repTest) state.repTest = { active: false, results: {} };
+      state.repTest.results = {};
+      saveAndBroadcast();
+    }
+
+    function renderAdminRosterSelect() {
+      const sel = document.getElementById("roster-team-select");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = state.teams.map(t => `<option value="${t.id}">${escapeHtml(t.name)}</option>`).join("");
+      if (state.teams.some(t => t.id === prev)) sel.value = prev;
+      else if (state.teams[0]) sel.value = state.teams[0].id;
+      renderAdminRoster();
+    }
+
+    function renderAdminRoster() {
+      const sel = document.getElementById("roster-team-select");
+      const wrap = document.getElementById("admin-roster-list");
+      if (!sel || !wrap) return;
+      const tid = sel.value || (state.teams[0] && state.teams[0].id);
+      const list = getTeamRoster(tid);
+      wrap.innerHTML = list.length === 0
+        ? `<div style="font-size:11px; color:var(--muted); text-align:center; padding:8px;">등록된 팀원이 없습니다.</div>`
+        : list.map((m, idx) => `
+          <div class="flex items-center gap-1" style="background:#080C1A; border:1px solid var(--border); border-radius:8px; padding:4px 6px;">
+            <input type="text" value="${escapeHtml(m.name)}" onchange="editRosterMember('${tid}', ${idx}, 'name', this.value)" class="ainput" style="width:78px; padding:4px 6px; font-size:11px; font-weight:800;" placeholder="이름" />
+            <input type="text" inputmode="numeric" maxlength="10" value="${escapeHtml(m.id || "")}" onchange="editRosterMember('${tid}', ${idx}, 'id', this.value)" class="ainput" style="flex:1; padding:4px 6px; font-size:11px; font-family:monospace;" placeholder="아이디 10자리 입력" />
+            <button type="button" onclick="removeRosterMember('${tid}', ${idx})" class="abtn abtn-rose" style="padding:3px 6px; font-size:10px;">삭제</button>
+          </div>
+        `).join("");
+    }
+
+    function editRosterMember(teamId, idx, field, val) {
+      const list = getTeamRoster(teamId);
+      if (!list[idx]) return;
+      list[idx][field] = field === "id" ? String(val || "").replace(/[^0-9]/g, "") : String(val || "").trim();
+      saveAndBroadcast();
+    }
+
+    function addRosterMember() {
+      const sel = document.getElementById("roster-team-select");
+      const nameIn = document.getElementById("roster-add-name");
+      const idIn = document.getElementById("roster-add-id");
+      if (!sel || !nameIn) return;
+      const name = nameIn.value.trim();
+      const id = (idIn ? idIn.value : "").replace(/[^0-9]/g, "");
+      if (!name) return;
+      const list = getTeamRoster(sel.value);
+      list.push({ name, id });
+      nameIn.value = "";
+      if (idIn) idIn.value = "";
+      saveAndBroadcast();
+      renderAdminRoster();
+    }
+
+    function removeRosterMember(teamId, idx) {
+      const list = getTeamRoster(teamId);
+      list.splice(idx, 1);
+      saveAndBroadcast();
+      renderAdminRoster();
+    }
+
     // Teams & Logs
     function editTeam(id, field, val) { const t = getTeam(id); if (t) { t[field] = val; saveAndBroadcast(); } }
     function addTeam() {
@@ -6268,7 +6645,7 @@
       stopBgmEngine(0.2);
       stopLongSfx();
       state.buzzer = { locked: false, winner: null };
-      state.tapRace = { running: false, duration: 60, remaining: 60, counts: {} };
+      state.tapRace = { running: false, duration: 30, remaining: 30, counts: {} };
       state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
       state.teams.forEach(t => {
         t.score = 0; t.basePts = 0; t.bingoPts = 0; t.bonusPts = 0;
@@ -6408,7 +6785,12 @@
       loadState();
       welcomeQuizUnlocked = false;
       const params = new URLSearchParams(window.location.search);
+      const tovId = (params.get("tovId") || "").replace(/[^0-9]/g, "");
       const tovName = (params.get("tovName") || "").trim();
+      if (tovId) {
+        tovLinkedId = tovId;
+        playerSession.id = tovId;
+      }
       const m = params.get("mode");
       pendingRequestedMode = (m === "display" || m === "admin" || m === "player" || m === "split") ? m : "player";
 
@@ -6439,6 +6821,8 @@
       }
 
       const initialMode = isLocalFile ? (m || "split") : "player";
+      viewMode = initialMode;
+      tryAutoAssignPlayerTeam();
       switchViewMode(initialMode);
       setAdminTab("live");
       syncFullscreenUI();
@@ -6579,6 +6963,7 @@
           action: payload.action,
           count: typeof payload.count === "number" ? payload.count : 1,
           teamId: payload.teamId,
+          playerId: payload.playerId || "",
           playerName: payload.playerName,
           clientTime: payload.clientTime,
           createdAt: serverTimestamp()
