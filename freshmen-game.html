@@ -6774,13 +6774,7 @@
       pendingAwardRevealId = null;
     }
 
-    function getDrumrollDurationMs() {
-      const buf = customSfxBuffers && customSfxBuffers.drumroll;
-      if (buf && typeof buf.duration === "number" && buf.duration > 0.5) {
-        return Math.round(buf.duration * 1000);
-      }
-      return 6560; // 두구두구.mp3 실제 길이 (6.56초)
-    }
+    const AWARD_DRUMROLL_REVEAL_MS = 4000; // 시상식 두구두구 시작 후 4초 뒤 순위 공개
 
     function setAwardsStep(step) {
       getAudio();
@@ -6827,15 +6821,14 @@
       if (pendingAwardRevealId === teamId) return;
       cancelPendingAwardReveal();
       pendingAwardRevealId = teamId;
-      const durMs = getDrumrollDurationMs();
       saveAndBroadcast({ kind: "SFX", name: "drumroll" });
       awardRevealTimer = setTimeout(() => {
         awardRevealTimer = null;
         pendingAwardRevealId = null;
         if (!state.awardsRevealedRankIds.includes(teamId)) state.awardsRevealedRankIds.push(teamId);
-        // 두구두구.mp3가 끝남과 동시에 다른 효과음 없이 순위 공개 (1위는 축포 효과만 함께 발사)
+        // 두구두구 재생 후 4초 뒤 다른 효과음 없이 순위 공개 (음원은 끊지 않고 자연 종료, 1위는 축포 발사)
         saveAndBroadcast(rank === 1 ? [{ kind: "CONFETTI" }] : null);
-      }, durMs);
+      }, AWARD_DRUMROLL_REVEAL_MS);
     }
 
     function revealNextAwardRank() {
