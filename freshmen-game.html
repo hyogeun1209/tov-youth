@@ -845,6 +845,10 @@
       box-shadow: 0 0 14px rgba(244,63,94,0.45);
       animation: bgmPulse 1.4s ease-in-out infinite;
     }
+    .bgm-btn.active-awards {
+      background: linear-gradient(135deg, #F5C451, #FDE047, #F59E0B); color: #090D24; border-color: transparent;
+      box-shadow: 0 0 16px rgba(245,196,81,0.55);
+    }
     @keyframes bgmPulse {
       0%, 100% { filter: brightness(1); }
       50% { filter: brightness(1.14); }
@@ -1506,10 +1510,11 @@
           </div>
 
           <!-- 배경음악 ON/OFF (켜진 버튼 재클릭 시 OFF) -->
-          <div style="display:grid; grid-template-columns:1fr 1.25fr 1.25fr; gap:5px;">
+          <div style="display:grid; grid-template-columns:0.85fr 1fr 1fr 1.1fr; gap:5px;">
             <button type="button" onclick="setBgmMode('off')" id="btn-bgm-off" class="bgm-btn active-off">🔇 끄기</button>
-            <button type="button" onclick="toggleBgmMode('welcome')" id="btn-bgm-welcome" class="bgm-btn">🎉 입장 배경음</button>
-            <button type="button" onclick="toggleBgmMode('tension')" id="btn-bgm-tension" class="bgm-btn">💓 긴장 BGM</button>
+            <button type="button" onclick="toggleBgmMode('welcome')" id="btn-bgm-welcome" class="bgm-btn">🎉 입장</button>
+            <button type="button" onclick="toggleBgmMode('tension')" id="btn-bgm-tension" class="bgm-btn">💓 긴장</button>
+            <button type="button" onclick="toggleBgmMode('awards')" id="btn-bgm-awards" class="bgm-btn">🏆 시상식</button>
           </div>
 
           <!-- 볼륨 조절 -->
@@ -2697,7 +2702,7 @@
       timerRemaining: 30,
       timerRunning: false,
       soundMuted: false,
-      bgmMode: "off", // 'off' | 'welcome' | 'tension'
+      bgmMode: "off", // 'off' | 'welcome' | 'tension' | 'awards'
       bgmVolume: 45,
       sfxVolume: 85,
       bingoBonus: 50,
@@ -3190,7 +3195,7 @@
 
     function normalizeAudioState(s) {
       if (!s) return;
-      if (!["off", "welcome", "tension"].includes(s.bgmMode)) s.bgmMode = "off";
+      if (!["off", "welcome", "tension", "awards"].includes(s.bgmMode)) s.bgmMode = "off";
       if (typeof s.bgmVolume !== "number" || Number.isNaN(s.bgmVolume)) s.bgmVolume = 45;
       if (typeof s.sfxVolume !== "number" || Number.isNaN(s.sfxVolume)) s.sfxVolume = 85;
       s.bgmVolume = Math.max(0, Math.min(100, Math.round(s.bgmVolume)));
@@ -3259,6 +3264,7 @@
       bgmBus.gain.cancelScheduledValues(now);
       bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), now);
       bgmBus.gain.linearRampToValueAtTime(bgmTarget, now + smoothSec);
+      if (typeof applyBgmElementVolume === "function") applyBgmElementVolume();
     }
 
     function getNoiseBuffer() {
@@ -3618,264 +3624,192 @@
       }
     };
 
-    // -------------------- BGM SEQUENCER ENGINE --------------------
-    function playBgmNote(freq, startTime, dur, type, vol, attack = 0.012, lpFreq = 2600) {
-      if (!audioCtx || !bgmBus || state.soundMuted) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(freq, startTime);
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(vol, startTime + attack);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-      if (lpFreq > 0) {
-        const flt = audioCtx.createBiquadFilter();
-        flt.type = "lowpass";
-        flt.frequency.setValueAtTime(lpFreq, startTime);
-        osc.connect(flt);
-        flt.connect(gain);
-      } else {
-        osc.connect(gain);
+    // -------------------- MP3 BGM PLAYER ENGINE (입장 / 긴장 / 시상식) --------------------
+    const BGM_TRACK_META = {
+      welcome: {
+        label: "🎉 입장 BGM 재생",
+        file: "입장.mp3",
+        paths: ["./입장.mp3", "./bgm/입장.mp3", "./assets/입장.mp3"]
+      },
+      tension: {
+        label: "💓 긴장 BGM 재생",
+        file: "긴장.mp3",
+        paths: ["./긴장.mp3", "./bgm/긴장.mp3", "./assets/긴장.mp3"]
+      },
+      awards: {
+        label: "🏆 시상식 BGM 재생",
+        file: "시상식.mp3",
+        paths: ["./시상식.mp3", "./bgm/시상식.mp3", "./assets/시상식.mp3"]
       }
-      gain.connect(bgmBus);
-      osc.start(startTime);
-      osc.stop(startTime + dur + 0.03);
+    };
+
+    const bgmAudioCache = {};
+    const bgmResolvedSrc = {};
+    let currentBgmAudio = null;
+    let bgmNeedsUserUnlock = false;
+    let bgmMissingTrack = "";
+
+    function getBgmElementVolume() {
+      if (state.soundMuted) return 0;
+      const v = (typeof state.bgmVolume === "number" ? state.bgmVolume : 45) / 100;
+      return Math.max(0, Math.min(1, v));
     }
 
-    function playBgmKick(startTime, vol = 0.44, pitchStart = 148, pitchEnd = 42, dur = 0.17) {
-      if (!audioCtx || !bgmBus || state.soundMuted) return;
-      const osc = audioCtx.createOscillator();
-      const gain = audioCtx.createGain();
-      osc.type = "sine";
-      osc.frequency.setValueAtTime(pitchStart, startTime);
-      osc.frequency.exponentialRampToValueAtTime(pitchEnd, startTime + dur * 0.72);
-      gain.gain.setValueAtTime(0.0001, startTime);
-      gain.gain.linearRampToValueAtTime(vol, startTime + 0.004);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startTime + dur);
-      osc.connect(gain);
-      gain.connect(bgmBus);
-      osc.start(startTime);
-      osc.stop(startTime + dur + 0.02);
-    }
-
-    // "짝!!" — 경쾌한 스네어 + 멀티 핸드클랩 레이어
-    function playBgmClapSnare(startTime, vol = 0.28) {
-      if (!audioCtx || !bgmBus || state.soundMuted) return;
-      // 스네어 펀치 바디
-      const osc = audioCtx.createOscillator();
-      const g = audioCtx.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(220, startTime);
-      osc.frequency.exponentialRampToValueAtTime(125, startTime + 0.07);
-      g.gain.setValueAtTime(0.0001, startTime);
-      g.gain.linearRampToValueAtTime(vol * 0.65, startTime + 0.003);
-      g.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.09);
-      osc.connect(g);
-      g.connect(bgmBus);
-      osc.start(startTime);
-      osc.stop(startTime + 0.11);
-
-      // 다중 손뼉(핸드클랩) + 스네어 와이어 소리
-      noiseHitToBus(bgmBus, startTime, 0.032, "bandpass", 1450, 1.3, vol * 0.78);
-      noiseHitToBus(bgmBus, startTime + 0.011, 0.038, "bandpass", 1850, 1.4, vol * 0.72);
-      noiseHitToBus(bgmBus, startTime + 0.020, 0.11, "bandpass", 1600, 1.1, vol * 0.85);
-    }
-
-    // =========================================================================
-    // Track 1: 🎉 신나는 입장 배경음 (128 BPM, C Major, "쿵-쿵-짝!" 파티 비트)
-    // 16분음표 16스텝 × 8마디 = 128스텝 루프
-    // 드럼 패턴: [0:쿵, 2:쿵, 4:짝!, 8:쿵, 10:쿵, 12:짝!]
-    // =========================================================================
-    const WELCOME_BARS = [
-      // C -> G -> Am -> F -> C -> G -> F -> G (신나는 페스티벌 팝 코드 진행)
-      { bass: 130.81, stab: [261.63, 329.63, 392.00], mel: [523.25,0,659.25,0, 783.99,0,659.25,0, 1046.50,0,783.99,659.25, 783.99,0,0,0] },
-      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [783.99,0,659.25,0, 587.33,0,783.99,0, 880.00,0,783.99,587.33, 659.25,0,0,0] },
-      { bass: 110.00, stab: [220.00, 261.63, 329.63], mel: [523.25,0,659.25,0, 880.00,0,783.99,0, 659.25,0,523.25,659.25, 783.99,0,0,0] },
-      { bass: 87.31,  stab: [220.00, 261.63, 349.23], mel: [698.46,0,659.25,0, 587.33,0,523.25,0, 587.33,0,659.25,0, 783.99,0,0,0] },
-      { bass: 130.81, stab: [261.63, 329.63, 392.00], mel: [1046.50,0,880.00,0, 783.99,0,659.25,0, 783.99,0,1046.50,0, 1174.66,0,1046.50,0] },
-      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [987.77,0,880.00,0, 783.99,0,587.33,0, 783.99,0,880.00,0, 987.77,0,0,0] },
-      { bass: 87.31,  stab: [220.00, 261.63, 349.23], mel: [880.00,0,783.99,0, 698.46,0,659.25,0, 587.33,0,659.25,698.46, 880.00,0,0,0] },
-      { bass: 98.00,  stab: [246.94, 293.66, 392.00], mel: [783.99,0,880.00,0, 987.77,0,1046.50,0, 1174.66,0,1046.50,987.77, 783.99,0,0,0] }
-    ];
-
-    function scheduleWelcomeStep(stepIdx, t, stepDur) {
-      const bar = Math.floor(stepIdx / 16) % WELCOME_BARS.length;
-      const pos = stepIdx % 16;
-      const ch = WELCOME_BARS[bar];
-
-      // 1. 핵심 "쿵-쿵-짝! 쿵-쿵-짝!" 파티 드럼 비트
-      if (pos === 0 || pos === 8) {
-        playBgmKick(t, 0.50, 152, 44, 0.17); // 첫 번째 "쿵!"
-      } else if (pos === 2 || pos === 10) {
-        playBgmKick(t, 0.43, 140, 44, 0.15); // 두 번째 "쿵!"
-      } else if (pos === 4 || pos === 12) {
-        playBgmClapSnare(t, 0.30);           // 시원한 "짝!!"
-      }
-
-      // 4마디·8마디 끝 신나는 필인 (두둥-짝!)
-      if ((bar === 3 || bar === 7) && (pos === 14 || pos === 15)) {
-        if (pos === 14) playBgmKick(t, 0.36, 165, 58, 0.11);
-        if (pos === 15) playBgmClapSnare(t, 0.28);
-      }
-
-      // 경쾌한 8분 하이햇 / 셰이커
-      if (pos % 2 === 0) {
-        const isOpen = (pos === 6 || pos === 14);
-        noiseHitToBus(bgmBus, t, isOpen ? 0.085 : 0.032, "highpass", 6800, 0.9, isOpen ? 0.075 : 0.042);
-      }
-
-      // 2. 통통 튀는 옥타브 펑크 베이스 ("쿵-쿵-짝" 리듬에 딱 맞게)
-      if (pos === 0 || pos === 2 || pos === 6 || pos === 8 || pos === 10 || pos === 14) {
-        const isOct = (pos === 6 || pos === 14);
-        playBgmNote(isOct ? ch.bass * 2 : ch.bass, t, stepDur * 1.65, "triangle", 0.26, 0.008, 650);
-        playBgmNote(isOct ? ch.bass * 2 : ch.bass, t, stepDur * 1.3, "sawtooth", 0.075, 0.008, 520);
-      }
-
-      // 3. 신나는 브라스/신스 코드 촙 ("짝!"과 엇박에서 팡팡 터지게)
-      if (pos === 4 || pos === 7 || pos === 12 || pos === 15) {
-        const stabDur = (pos === 4 || pos === 12) ? stepDur * 1.8 : stepDur * 0.95;
-        ch.stab.forEach(f => {
-          playBgmNote(f, t, stabDur, "sawtooth", 0.046, 0.008, 2200);
-          playBgmNote(f * 2, t, stabDur * 0.8, "triangle", 0.035, 0.008, 3000);
-        });
-      }
-
-      // 4. 밝고 신나는 리드 멜로디 (경쾌한 팝 신스 + 마림바 느낌)
-      const mf = ch.mel[pos];
-      if (mf > 0) {
-        playBgmNote(mf, t, stepDur * 2.1, "triangle", 0.145, 0.006, 3600);
-        playBgmNote(mf, t, stepDur * 1.6, "sine", 0.10, 0.006, 4000);
-        playBgmNote(mf * 2, t, stepDur * 0.65, "sine", 0.036, 0.005, 4800);
+    function clearAudioFade(audioEl) {
+      if (audioEl && audioEl.__fadeTmr) {
+        clearInterval(audioEl.__fadeTmr);
+        audioEl.__fadeTmr = null;
       }
     }
 
-    // =========================================================================
-    // Track 2: 💓 초긴장 고속 BGM (148 BPM, E Minor / Phrygian 긴장 진행)
-    // 16분음표 16스텝 × 4마디 = 64스텝 루프
-    // =========================================================================
-    const TENSION_BARS = [
-      // Em -> C -> Am -> B7(b9 긴장감 절정!)
-      { bass: 82.41, pad: [164.81, 196.00, 246.94], arp: [329.63, 392.00, 493.88, 659.25, 493.88, 392.00, 329.63, 349.23] },
-      { bass: 65.41, pad: [130.81, 164.81, 196.00], arp: [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 261.63, 329.63] },
-      { bass: 55.00, pad: [110.00, 130.81, 164.81], arp: [220.00, 261.63, 329.63, 440.00, 329.63, 261.63, 220.00, 246.94] },
-      { bass: 61.74, pad: [123.47, 155.56, 185.00, 261.63], arp: [246.94, 311.13, 369.99, 493.88, 523.25, 493.88, 466.16, 493.88] }
-    ];
-
-    function scheduleTensionStep(stepIdx, t, stepDur) {
-      const bar = Math.floor(stepIdx / 16) % TENSION_BARS.length;
-      const pos = stepIdx % 16;
-      const ch = TENSION_BARS[bar];
-      const barTension = 1 + bar * 0.14; // 마디가 갈수록 점점 더 날카롭고 긴박하게
-
-      // 1. 어둡고 압박감 있는 스트링/신스 드론 패드
-      if (pos === 0) {
-        ch.pad.forEach(f => playBgmNote(f, t, stepDur * 16.1, "sawtooth", 0.046, 0.12, 460 + bar * 120));
+    function fadeBgmAudio(audioEl, toVol, durMs, onDone = null) {
+      if (!audioEl) {
+        if (onDone) onDone();
+        return;
       }
+      clearAudioFade(audioEl);
+      const fromVol = Number.isFinite(audioEl.volume) ? audioEl.volume : 0;
+      const targetVol = Math.max(0, Math.min(1, toVol));
+      if (durMs <= 20 || Math.abs(targetVol - fromVol) < 0.005) {
+        audioEl.volume = targetVol;
+        if (onDone) onDone();
+        return;
+      }
+      const steps = Math.max(4, Math.round(durMs / 25));
+      let step = 0;
+      audioEl.__fadeTmr = setInterval(() => {
+        step++;
+        const ratio = Math.min(1, step / steps);
+        audioEl.volume = Math.max(0, Math.min(1, fromVol + (targetVol - fromVol) * ratio));
+        if (step >= steps) {
+          clearAudioFade(audioEl);
+          if (onDone) onDone();
+        }
+      }, 25);
+    }
 
-      // 2. 빠른 심장박동 + 추격전 킥 드럼 (148 BPM)
-      if (pos === 0 || pos === 4 || pos === 8 || pos === 12) {
-        playBgmKick(t, 0.44, 128, 36, 0.14);
-      }
-      if (pos === 10 || (bar === 3 && (pos === 6 || pos === 14))) {
-        playBgmKick(t, 0.30, 112, 34, 0.11);
-      }
-
-      // 3. 숨 가쁘게 몰아치는 16분음표 펄스 베이스 오스티나토
-      const bassAccent = (pos % 4 === 0) ? 0.18 : (pos % 2 === 0 ? 0.13 : 0.085);
-      const bassFreq = (pos % 4 === 3) ? ch.bass * 2 : ch.bass * 2;
-      const cutoff = 420 + (pos * 34) + (bar * 140);
-      playBgmNote(bassFreq, t, stepDur * 0.88, "sawtooth", bassAccent, 0.004, cutoff);
-
-      // 4. 날카롭게 조여오는 스타카토 아르페지오 신스
-      if (pos % 2 === 0) {
-        const af = ch.arp[(pos / 2) % ch.arp.length];
-        playBgmNote(af, t, stepDur * 1.15, "triangle", 0.095 * barTension, 0.004, 2600);
-        playBgmNote(af * 2, t, stepDur * 0.55, "square", 0.028 * barTension, 0.004, 3400);
-      }
-
-      // 5. 초조함을 유발하는 빠른 시계 틱톡 + 16분 하이햇
-      if (pos % 2 === 0) {
-        const isStrong = (pos % 4 === 0);
-        noiseHitToBus(bgmBus, t, 0.028, "bandpass", isStrong ? 2800 : 1900, 4.2, isStrong ? 0.13 : 0.075);
-      } else {
-        noiseHitToBus(bgmBus, t, 0.022, "highpass", 6200, 1.0, 0.048);
-      }
-
-      // 6. 매 마디 4박자 스네어 림 + 마지막 마디 긴박한 스네어 빌드업!
-      if (pos === 4 || pos === 12) {
-        noiseHitToBus(bgmBus, t, 0.055, "bandpass", 1350, 1.8, 0.16);
-      }
-      if (bar === 3 && pos >= 12) {
-        noiseHitToBus(bgmBus, t, 0.045, "bandpass", 1600 + (pos - 12) * 350, 1.5, 0.15 + (pos - 12) * 0.04);
-      }
+    function applyBgmElementVolume() {
+      if (!currentBgmAudio || activeBgmTrack === "off") return;
+      clearAudioFade(currentBgmAudio);
+      const target = (!state.soundMuted && canPlayLocalAudio()) ? getBgmElementVolume() : 0;
+      currentBgmAudio.volume = target;
     }
 
     function stopBgmEngine(fadeSec = 0.22) {
       bgmGen++;
-      if (bgmTimerId) {
-        clearInterval(bgmTimerId);
-        bgmTimerId = null;
-      }
+      bgmNeedsUserUnlock = false;
+      const prevAudio = currentBgmAudio;
+      currentBgmAudio = null;
       activeBgmTrack = "off";
-      if (audioCtx && bgmBus) {
-        const now = audioCtx.currentTime;
-        bgmBus.gain.cancelScheduledValues(now);
-        bgmBus.gain.setValueAtTime(Math.max(0.0001, bgmBus.gain.value), now);
-        bgmBus.gain.linearRampToValueAtTime(0.0001, now + fadeSec);
+      if (prevAudio) {
+        clearAudioFade(prevAudio);
+        const ms = Math.max(0, Math.round((fadeSec || 0) * 1000));
+        if (ms > 30 && !prevAudio.paused) {
+          fadeBgmAudio(prevAudio, 0, ms, () => {
+            try { prevAudio.pause(); prevAudio.currentTime = 0; } catch (e) {}
+          });
+        } else {
+          try { prevAudio.pause(); prevAudio.currentTime = 0; } catch (e) {}
+        }
       }
       updateAudioUnlockPill();
     }
 
-    function startBgmEngine(track) {
-      if (track !== "welcome" && track !== "tension") {
-        stopBgmEngine();
+    function getOrCreateBgmAudio(track) {
+      if (bgmAudioCache[track]) return bgmAudioCache[track];
+      const a = new Audio();
+      a.loop = true;
+      a.preload = "auto";
+      bgmAudioCache[track] = a;
+      return a;
+    }
+
+    function playBgmCandidate(track, pathIdx, myGen) {
+      if (myGen !== bgmGen || activeBgmTrack !== track) return;
+      const meta = BGM_TRACK_META[track];
+      if (!meta) return;
+      const candidates = bgmResolvedSrc[track] ? [bgmResolvedSrc[track]] : meta.paths;
+      if (pathIdx >= candidates.length) {
+        bgmMissingTrack = track;
+        bgmNeedsUserUnlock = false;
+        renderSoundboardUI();
+        updateAudioUnlockPill();
+        if (typeof showStageToast === "function" && (viewMode === "display" || viewMode === "split")) {
+          showStageToast("⚠️", `${meta.file} 파일을 freshmen-game.html과 같은 폴더에 넣어주세요!`, 3600);
+        }
         return;
       }
-      const ctx = ensureAudioGraph();
-      if (!ctx) return;
-      if (ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
+
+      const audioEl = getOrCreateBgmAudio(track);
+      clearAudioFade(audioEl);
+      const srcUrl = encodeURI(candidates[pathIdx]);
+      const needsLoad = !audioEl.src || !audioEl.src.endsWith(srcUrl.replace(/^\.\//, ""));
+
+      audioEl.onerror = () => {
+        if (myGen !== bgmGen || activeBgmTrack !== track) return;
+        delete bgmResolvedSrc[track];
+        playBgmCandidate(track, pathIdx + 1, myGen);
+      };
+
+      if (needsLoad) {
+        audioEl.src = srcUrl;
+        audioEl.currentTime = 0;
+      } else if (audioEl.paused) {
+        audioEl.currentTime = 0;
       }
-      if (activeBgmTrack === track && bgmTimerId) {
-        applyBusVolumes(0.15);
+
+      audioEl.volume = 0;
+      currentBgmAudio = audioEl;
+
+      const p = audioEl.play();
+      if (p && typeof p.then === "function") {
+        p.then(() => {
+          if (myGen !== bgmGen || activeBgmTrack !== track) {
+            try { audioEl.pause(); } catch (e) {}
+            return;
+          }
+          bgmResolvedSrc[track] = candidates[pathIdx];
+          bgmMissingTrack = "";
+          bgmNeedsUserUnlock = false;
+          fadeBgmAudio(audioEl, getBgmElementVolume(), 260);
+          renderSoundboardUI();
+          updateAudioUnlockPill();
+        }).catch((err) => {
+          if (myGen !== bgmGen || activeBgmTrack !== track) return;
+          if (err && (err.name === "NotAllowedError" || err.name === "AbortError")) {
+            bgmNeedsUserUnlock = true;
+            updateAudioUnlockPill();
+          } else {
+            delete bgmResolvedSrc[track];
+            playBgmCandidate(track, pathIdx + 1, myGen);
+          }
+        });
+      } else {
+        bgmResolvedSrc[track] = candidates[pathIdx];
+        bgmMissingTrack = "";
+        bgmNeedsUserUnlock = false;
+        fadeBgmAudio(audioEl, getBgmElementVolume(), 260);
+        renderSoundboardUI();
+        updateAudioUnlockPill();
+      }
+    }
+
+    function startBgmEngine(track) {
+      if (!BGM_TRACK_META[track]) {
+        stopBgmEngine(0.2);
+        return;
+      }
+      if (activeBgmTrack === track && currentBgmAudio && !currentBgmAudio.paused) {
+        applyBgmElementVolume();
         updateAudioUnlockPill();
         return;
       }
 
-      stopBgmEngine(0.08);
+      stopBgmEngine(0.14);
       activeBgmTrack = track;
+      bgmMissingTrack = "";
       const myGen = bgmGen;
-      bgmStep = 0;
-      bgmNextTime = ctx.currentTime + 0.06;
-
-      const now = ctx.currentTime;
-      bgmBus.gain.cancelScheduledValues(now);
-      bgmBus.gain.setValueAtTime(0.0001, now);
-      bgmBus.gain.linearRampToValueAtTime(getBgmBusTargetGain(), now + 0.25);
-
-      const stepDur = track === "welcome"
-        ? (60 / 128) / 4   // 128 BPM 16분음표 (~0.117s)
-        : (60 / 148) / 4;  // 148 BPM 16분음표 (~0.101s)
-      const loopSteps = track === "welcome" ? 128 : 64;
-
-      const tick = () => {
-        if (myGen !== bgmGen || !audioCtx || activeBgmTrack !== track) return;
-        if (audioCtx.state !== "running") return;
-        const scheduleAhead = 0.22;
-        if (bgmNextTime < audioCtx.currentTime - 0.1) {
-          bgmNextTime = audioCtx.currentTime + 0.05;
-        }
-        while (bgmNextTime < audioCtx.currentTime + scheduleAhead) {
-          if (track === "welcome") scheduleWelcomeStep(bgmStep, bgmNextTime, stepDur);
-          else scheduleTensionStep(bgmStep, bgmNextTime, stepDur);
-          bgmNextTime += stepDur;
-          bgmStep = (bgmStep + 1) % loopSteps;
-        }
-      };
-
-      tick();
-      bgmTimerId = setInterval(tick, 55);
-      updateAudioUnlockPill();
+      playBgmCandidate(track, 0, myGen);
     }
 
     function syncBgmPlayback() {
@@ -3883,7 +3817,7 @@
       if (state.soundMuted) stopLongSfx();
       const desired = (!state.soundMuted && canPlayLocalAudio()) ? (state.bgmMode || "off") : "off";
       if (desired === "off") {
-        if (activeBgmTrack !== "off" || bgmTimerId) stopBgmEngine(0.2);
+        if (activeBgmTrack !== "off" || currentBgmAudio) stopBgmEngine(0.2);
       } else {
         startBgmEngine(desired);
       }
@@ -3894,27 +3828,29 @@
       const pill = document.getElementById("stage-audio-unlock");
       if (!pill) return;
       const needsBgm = !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off";
-      const suspended = !audioCtx || audioCtx.state !== "running";
-      pill.classList.toggle("hidden", !(needsBgm && suspended && (viewMode === "display" || viewMode === "split")));
+      const blocked = bgmNeedsUserUnlock || (needsBgm && (!currentBgmAudio || currentBgmAudio.paused) && !bgmMissingTrack);
+      pill.classList.toggle("hidden", !(needsBgm && blocked && (viewMode === "display" || viewMode === "split")));
     }
 
     function unlockStageAudio() {
       const ctx = ensureAudioGraph();
-      if (!ctx) return;
       preloadCustomSfx();
-      ctx.resume().then(() => {
-        syncBgmPlayback();
-        updateAudioUnlockPill();
-      }).catch(() => {});
+      if (ctx && ctx.state === "suspended") {
+        ctx.resume().catch(() => {});
+      }
+      bgmNeedsUserUnlock = false;
+      syncBgmPlayback();
+      updateAudioUnlockPill();
     }
 
     ["pointerdown", "keydown"].forEach(evtName => {
       document.addEventListener(evtName, () => {
         if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().then(() => {
-            syncBgmPlayback();
-            updateAudioUnlockPill();
-          }).catch(() => {});
+          audioCtx.resume().catch(() => {});
+        }
+        if (bgmNeedsUserUnlock && !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off") {
+          bgmNeedsUserUnlock = false;
+          syncBgmPlayback();
         }
       }, { passive: true });
     });
@@ -3938,8 +3874,9 @@
 
     function setBgmMode(mode) {
       getAudio();
-      if (!["off", "welcome", "tension"].includes(mode)) mode = "off";
+      if (!["off", "welcome", "tension", "awards"].includes(mode)) mode = "off";
       state.bgmMode = mode;
+      bgmMissingTrack = "";
       if (mode !== "off" && state.soundMuted) state.soundMuted = false;
       syncBgmPlayback();
       saveAndBroadcast();
@@ -3956,6 +3893,7 @@
         state.bgmVolume = num;
         const lbl = document.getElementById("ar-bgm-vol-val");
         if (lbl) lbl.textContent = `${num}%`;
+        applyBgmElementVolume();
       } else {
         state.sfxVolume = num;
         const lbl = document.getElementById("ar-sfx-vol-val");
@@ -3984,6 +3922,10 @@
           statusEl.textContent = "음소거 중";
           statusEl.style.background = "rgba(251,113,133,0.2)";
           statusEl.style.color = "#FDA4AF";
+        } else if (bgmMissingTrack && bgmMissingTrack === mode && BGM_TRACK_META[mode]) {
+          statusEl.textContent = `⚠️ ${BGM_TRACK_META[mode].file} 없음`;
+          statusEl.style.background = "rgba(251,113,133,0.22)";
+          statusEl.style.color = "#FDA4AF";
         } else if (mode === "welcome") {
           statusEl.textContent = "🎉 입장 BGM 재생";
           statusEl.style.background = "rgba(56,189,248,0.22)";
@@ -3992,6 +3934,10 @@
           statusEl.textContent = "💓 긴장 BGM 재생";
           statusEl.style.background = "rgba(244,63,94,0.24)";
           statusEl.style.color = "#FDA4AF";
+        } else if (mode === "awards") {
+          statusEl.textContent = "🏆 시상식 BGM 재생";
+          statusEl.style.background = "rgba(245,196,81,0.25)";
+          statusEl.style.color = "#FEF08A";
         } else {
           statusEl.textContent = "BGM OFF";
           statusEl.style.background = "rgba(148,163,184,0.18)";
@@ -4002,9 +3948,11 @@
       const bOff = document.getElementById("btn-bgm-off");
       const bWel = document.getElementById("btn-bgm-welcome");
       const bTen = document.getElementById("btn-bgm-tension");
+      const bAwd = document.getElementById("btn-bgm-awards");
       if (bOff) bOff.className = `bgm-btn ${mode === "off" ? "active-off" : ""}`;
       if (bWel) bWel.className = `bgm-btn ${mode === "welcome" ? "active-welcome" : ""}`;
       if (bTen) bTen.className = `bgm-btn ${mode === "tension" ? "active-tension" : ""}`;
+      if (bAwd) bAwd.className = `bgm-btn ${mode === "awards" ? "active-awards" : ""}`;
 
       const bv = document.getElementById("ar-bgm-vol");
       const bvv = document.getElementById("ar-bgm-vol-val");
