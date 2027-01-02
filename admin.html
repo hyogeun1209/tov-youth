@@ -238,10 +238,11 @@
               </button>
             </div>
           </div>
-          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
-            <div><label class="lbl">주보 주차 제목</label><input id="f-bul-weekTitle" type="text" class="inp font-bold" oninput="onBulletinMetaChange()" /></div>
+          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
+            <div class="md:col-span-2"><label class="lbl">주보 주차 제목</label><input id="f-bul-weekTitle" type="text" class="inp font-bold" placeholder="예: 제5호 · 2027.01.03 (1월 첫째 주)" oninput="onBulletinMetaChange()" /></div>
+            <div><label class="lbl">버튼용 짧은 라벨</label><input id="f-bul-shortLabel" type="text" class="inp" placeholder="예: 제5호 (01.03)" oninput="onBulletinMetaChange()" /></div>
             <div><label class="lbl">예배순서 상단 안내 문구</label><input id="f-bul-startNote" type="text" class="inp" oninput="onBulletinMetaChange()" /></div>
-            <div><label class="lbl">홈 화면 예배안내 부가 문구</label><input id="f-bul-homeSub" type="text" class="inp" oninput="onBulletinMetaChange()" /></div>
+            <div class="md:col-span-4"><label class="lbl">홈 화면 예배안내 부가 문구</label><input id="f-bul-homeSub" type="text" class="inp" oninput="onBulletinMetaChange()" /></div>
           </div>
           <div id="archive-list-wrap" class="pt-3 border-t border-cream-border space-y-2"></div>
         </div>
@@ -836,9 +837,14 @@
               <p class="text-[11px] text-tov-deep/80 mt-0.5">현재 설정된 모든 주보/광고/일정 데이터를 파일로 보관합니다.</p>
             </button>
             <label class="bg-white hover:bg-cream-light border border-cream-border text-ink-primary text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition cursor-pointer block">
-              <p class="font-extrabold">⬆️ 백업 파일 불러오기 (.json)</p>
-              <p class="text-[11px] text-ink-muted mt-0.5">이전에 저장해둔 JSON 백업 파일로 복원합니다.</p>
+              <p class="font-extrabold">⬆️ 전체 백업 파일 불러오기 (.json)</p>
+              <p class="text-[11px] text-ink-muted mt-0.5">이전에 저장해둔 JSON 백업 파일로 전체 데이터를 복원합니다.</p>
               <input type="file" accept=".json" onchange="importBackupJson(event)" class="hidden" />
+            </label>
+            <label class="sm:col-span-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-bold py-3.5 px-4 rounded-2xl text-left transition cursor-pointer block">
+              <p class="font-extrabold">📰 주보·광고만 불러오기 (.json · 기존 설정 유지)</p>
+              <p class="text-[11px] text-emerald-800/90 mt-0.5">홈·게임·커뮤니티 설정과 지난 보관함은 그대로 두고, 현재 주보·광고는 자동 보관한 뒤 새 주보·광고(및 행사 목록)만 반영합니다.</p>
+              <input type="file" accept=".json" onchange="importBulletinOnlyJson(event)" class="hidden" />
             </label>
           </div>
         </div>
@@ -865,7 +871,7 @@
           <div><label class="lbl">생년월일</label><input id="edit-mem-birth" type="text" placeholder="2002-12-09" class="inp" /></div>
         </div>
         <div class="grid grid-cols-3 gap-3">
-          <div><label class="lbl">연동 PIN (4자리)</label><input id="edit-mem-pin" type="text" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="미기록" class="inp font-mono font-bold text-tov-deep tracking-widest" /></div>
+          <div><label class="lbl">PIN 메모 (표시용)</label><input id="edit-mem-pin" type="text" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" placeholder="미기록" class="inp font-mono font-bold text-tov-deep tracking-widest" /><p class="text-[9.5px] text-ink-muted mt-0.5 leading-tight">※ 실제 로그인 PIN 변경은 회원 본인 설정에서 가능</p></div>
           <div><label class="lbl">보유 포인트 (P)</label><input id="edit-mem-points" type="number" class="inp" /></div>
           <div><label class="lbl">보유 아이템 (개)</label><input id="edit-mem-items" type="number" class="inp" /></div>
         </div>
@@ -1033,6 +1039,12 @@
       if (toastTimer) clearTimeout(toastTimer);
       toastTimer = setTimeout(() => { el.classList.remove('opacity-100', 'translate-y-0'); el.classList.add('opacity-0', 'translate-y-3'); }, 2600);
     }
+
+    window.addEventListener('beforeunload', (e) => {
+      if (!hasUnsaved) return;
+      e.preventDefault();
+      e.returnValue = '';
+    });
 
     function markDirty(dirty = true) {
       hasUnsaved = dirty;
@@ -1226,6 +1238,87 @@
       e.target.value = '';
     };
 
+    window.importBulletinOnlyJson = function (e) {
+      if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          const nextBul = parsed.bulletin || (parsed.weekTitle && Array.isArray(parsed.order) ? parsed : null);
+          const nextNotices = Array.isArray(parsed.notices) ? parsed.notices : null;
+          if (!nextBul && !nextNotices) {
+            return alert('주보(bulletin) 또는 광고(notices) 데이터가 포함된 JSON 파일이 아닙니다.');
+          }
+          const curBulTitle = (state.bulletin && state.bulletin.weekTitle || '').trim();
+          const nextBulTitle = nextBul ? String(nextBul.weekTitle || '').trim() : '';
+          const archivedParts = [];
+
+          // 1. 기존 주보 자동 보관 (새 주보와 주차 제목이 다르고, 아직 보관함에 없는 경우)
+          if (nextBul) {
+            if (curBulTitle && curBulTitle !== nextBulTitle) {
+              state.bulletinArchives = Array.isArray(state.bulletinArchives) ? state.bulletinArchives : [];
+              const existingIdx = state.bulletinArchives.findIndex(a => (a.weekTitle || '').trim() === curBulTitle);
+              const bulCopy = JSON.parse(JSON.stringify(state.bulletin));
+              if (!bulCopy.shortLabel) bulCopy.shortLabel = curBulTitle.split('(')[0].trim();
+              if (Array.isArray(state.notices)) {
+                bulCopy.archiveNotices = state.notices.map(n => ({ title: n.title || '', sub: n.sub || '' }));
+              }
+              if (existingIdx === -1) {
+                state.bulletinArchives.push(bulCopy);
+                archivedParts.push(`주보(${bulCopy.shortLabel || curBulTitle})`);
+              }
+            }
+            const mergedBul = deepMerge(DEFAULT_APP_DATA.bulletin, nextBul);
+            if (!mergedBul.shortLabel && mergedBul.weekTitle) {
+              mergedBul.shortLabel = mergedBul.weekTitle.split('(')[0].trim();
+            }
+            state.bulletin = mergedBul;
+          }
+
+          // 2. 기존 광고 자동 보관
+          if (nextNotices) {
+            const curNotTitle = (state.noticeWeekTitle || curBulTitle || '').trim();
+            const nextNotTitle = String(parsed.noticeWeekTitle || nextBulTitle || '').trim();
+            if (curNotTitle && curNotTitle !== nextNotTitle && Array.isArray(state.notices) && state.notices.length > 0) {
+              state.noticeArchives = Array.isArray(state.noticeArchives) ? state.noticeArchives : [];
+              const existingNIdx = state.noticeArchives.findIndex(a => (a.weekTitle || '').trim() === curNotTitle);
+              if (existingNIdx === -1) {
+                state.noticeArchives.push({
+                  weekTitle: curNotTitle,
+                  shortLabel: state.noticeShortLabel || curNotTitle.split('(')[0].trim(),
+                  notices: JSON.parse(JSON.stringify(state.notices))
+                });
+                archivedParts.push(`광고(${state.noticeShortLabel || curNotTitle})`);
+              }
+            }
+            state.notices = JSON.parse(JSON.stringify(nextNotices));
+            if (parsed.noticeWeekTitle) state.noticeWeekTitle = parsed.noticeWeekTitle;
+            else if (nextBul && nextBul.weekTitle) state.noticeWeekTitle = nextBul.weekTitle;
+            if (parsed.noticeShortLabel) state.noticeShortLabel = parsed.noticeShortLabel;
+            else if (nextBul && nextBul.shortLabel) state.noticeShortLabel = nextBul.shortLabel;
+          }
+
+          // 3. 행사 목록도 포함돼 있으면 선택적으로 반영
+          if (Array.isArray(parsed.events) && parsed.events.length > 0) {
+            if (confirm('JSON 파일에 행사 일정(events)도 포함되어 있습니다. 행사 탭 목록도 함께 교체할까요? (취소 시 기존 행사 유지)')) {
+              state.events = JSON.parse(JSON.stringify(parsed.events));
+            }
+          }
+
+          renderAllEditors();
+          markDirty(true);
+          const arcMsg = archivedParts.length > 0 ? ` (기존 ${archivedParts.join(', ')} 자동 보관됨)` : '';
+          toast(`✅ 주보·광고 반영 완료!${arcMsg} 상단 [저장]을 눌러 서버에 반영하세요.`);
+        } catch (err) {
+          alert('올바른 JSON 파일이 아닙니다: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    };
+
     // ---------- RENDER ALL EDITORS ----------
     function renderAllEditors() {
       renderHomeEditor();
@@ -1354,6 +1447,8 @@
     function renderBulletinEditor() {
       const b = state.bulletin;
       document.getElementById('f-bul-weekTitle').value = b.weekTitle || '';
+      const slEl = document.getElementById('f-bul-shortLabel');
+      if (slEl) slEl.value = b.shortLabel || '';
       document.getElementById('f-bul-startNote').value = b.worshipStartNote || '';
       document.getElementById('f-bul-homeSub').value = b.homeWorshipSub || '';
       document.getElementById('f-bul-newcomerMsg').value = b.newcomerMessage || '';
@@ -1380,6 +1475,8 @@
 
     window.onBulletinMetaChange = function () {
       state.bulletin.weekTitle = document.getElementById('f-bul-weekTitle').value;
+      const slEl = document.getElementById('f-bul-shortLabel');
+      if (slEl) state.bulletin.shortLabel = slEl.value.trim();
       state.bulletin.worshipStartNote = document.getElementById('f-bul-startNote').value;
       state.bulletin.homeWorshipSub = document.getElementById('f-bul-homeSub').value;
       state.bulletin.newcomerMessage = document.getElementById('f-bul-newcomerMsg').value;
@@ -1418,10 +1515,19 @@
     window.archiveCurrentBulletin = function () {
       state.bulletinArchives = state.bulletinArchives || [];
       const copy = JSON.parse(JSON.stringify(state.bulletin));
-      state.bulletinArchives.push(copy);
+      const key = (copy.weekTitle || '').trim();
+      if (!copy.shortLabel && key) copy.shortLabel = key.split('(')[0].trim();
+      const dupIdx = state.bulletinArchives.findIndex(a => (a.weekTitle || '').trim() === key);
+      if (dupIdx !== -1) {
+        if (!confirm(`이미 같은 주차('${key}')가 지난 주보 보관함에 있습니다.\n기존 보관본을 현재 내용으로 덮어쓸까요?`)) return;
+        state.bulletinArchives[dupIdx] = copy;
+        toast(`'${key}' 보관본을 현재 내용으로 덮어썼습니다.`);
+      } else {
+        state.bulletinArchives.push(copy);
+        toast(`'${copy.weekTitle}'을(를) 지난 주보 보관함에 추가했습니다.`);
+      }
       renderArchivesList();
       markDirty(true);
-      toast(`'${copy.weekTitle}'을(를) 지난 주보 보관함에 추가했습니다.`);
     };
     window.restoreArchive = function (i) {
       if (!confirm('선택한 지난 주보 내용을 현재 편집창으로 불러올까요?')) return;
@@ -1620,14 +1726,22 @@
       state.noticeArchives = state.noticeArchives || [];
       const wk = (state.noticeWeekTitle || (state.bulletin && state.bulletin.weekTitle) || '지난 광고').trim();
       const shortLbl = (state.noticeShortLabel || wk.split('(')[0].trim());
-      state.noticeArchives.push({
+      const item = {
         weekTitle: wk,
         shortLabel: shortLbl,
         notices: JSON.parse(JSON.stringify(state.notices || []))
-      });
+      };
+      const dupIdx = state.noticeArchives.findIndex(a => (a.weekTitle || '').trim() === wk);
+      if (dupIdx !== -1) {
+        if (!confirm(`이미 같은 주차('${wk}')가 지난 광고 보관함에 있습니다.\n기존 보관본을 현재 광고로 덮어쓸까요?`)) return;
+        state.noticeArchives[dupIdx] = item;
+        toast(`'${wk}' 광고 보관본을 덮어썼습니다.`);
+      } else {
+        state.noticeArchives.push(item);
+        toast(`'${wk}' 광고를 지난 광고 보관함에 추가했습니다.`);
+      }
       renderNoticeArchivesList();
       markDirty(true);
-      toast(`'${wk}' 광고를 지난 광고 보관함에 추가했습니다.`);
     };
 
     window.restoreNoticeArchive = function (i) {
@@ -1789,8 +1903,8 @@
             ${req.pin ? `<span class="ml-2 text-[11px] font-mono font-bold bg-white border border-amber-200 px-2 py-0.5 rounded-md text-amber-800">PIN: ${esc(showPinsInTable ? req.pin : '••••')}</span>` : ''}
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="approvePending('${esc(req.id)}','${esc(req.name || '회원')}','${esc(req.pin || '')}')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 승인</button>
-            <button onclick="rejectPending('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
+            <button data-id="${esc(req.id)}" onclick="approvePendingById(this.dataset.id)" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3.5 py-1.5 rounded-lg">✓ 승인</button>
+            <button data-id="${esc(req.id)}" onclick="rejectPending(this.dataset.id)" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
           </div>
         </div>`).join('');
     }
@@ -1813,12 +1927,17 @@
             <p class="text-xs text-ink-secondary">사유: <strong>${esc(req.reason || '관리자 권한 요청')}</strong>${req.phone ? ` · 📞 ${esc(req.phone)}` : ''}</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}','admin')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">🛡️ 관리자 승인</button>
-            <button onclick="approveAdminReq('${esc(req.id)}','${esc(req.name || '회원')}','super')" class="bg-amber-400 hover:bg-amber-500 text-ink-primary text-xs font-extrabold px-3 py-1.5 rounded-lg">👑 총괄 승인</button>
-            <button onclick="rejectAdminReq('${esc(req.id)}')" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
+            <button data-id="${esc(req.id)}" onclick="approveAdminReqById(this.dataset.id,'admin')" class="bg-tov-deep hover:bg-tov-dark text-white text-xs font-bold px-3 py-1.5 rounded-lg">🛡️ 관리자 승인</button>
+            <button data-id="${esc(req.id)}" onclick="approveAdminReqById(this.dataset.id,'super')" class="bg-amber-400 hover:bg-amber-500 text-ink-primary text-xs font-extrabold px-3 py-1.5 rounded-lg">👑 총괄 승인</button>
+            <button data-id="${esc(req.id)}" onclick="rejectAdminReq(this.dataset.id)" class="bg-white border border-red-200 text-red-500 text-xs font-bold px-3 py-1.5 rounded-lg">거절</button>
           </div>
         </div>`).join('');
     }
+
+    window.approveAdminReqById = function (id, level = 'admin') {
+      const req = adminReqCache.find(x => x.id === id);
+      return window.approveAdminReq(id, (req && req.name) || '회원', level);
+    };
 
     window.approveAdminReq = async function (id, name, level = 'admin') {
       if (!isSuperAdmin) return toast('👑 총괄 관리자만 승인할 수 있습니다.');
@@ -1876,6 +1995,11 @@
       if (btn) btn.textContent = showPinsInTable ? '🙈 PIN 가리기' : '👁️ PIN 보기';
       renderPendingList();
       renderMembersTable();
+    };
+
+    window.approvePendingById = function (id) {
+      const req = pendingCache.find(x => x.id === id);
+      return window.approvePending(id, (req && req.name) || '회원', (req && req.pin) || '');
     };
 
     window.approvePending = async function (id, name, pin = '') {
@@ -2112,6 +2236,11 @@
       return '미배정 (일반 참가자)';
     }
 
+    window.quickSetPartyRoleById = function (id, val) {
+      const target = membersCache.find(x => x.id === id);
+      return window.quickSetPartyRole(id, (target && target.name) || id, val);
+    };
+
     window.quickSetPartyRole = async function (id, name, val) {
       if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       const parsed = parsePartyRoleSelect(val);
@@ -2227,7 +2356,7 @@
               ${memoHtml}
             </td>
             <td class="py-2.5 px-3 text-center">
-              <select onchange="quickSetPartyRole('${esc(m.id)}','${esc(m.name)}',this.value)" class="rounded-lg border px-2 py-1 text-[11px] font-extrabold cursor-pointer ${selTone}">
+              <select data-id="${esc(m.id)}" onchange="quickSetPartyRoleById(this.dataset.id, this.value)" class="rounded-lg border px-2 py-1 text-[11px] font-extrabold cursor-pointer ${selTone}">
                 <option value="player" ${curVal==='player'?'selected':''}>미배정 (일반 참가자)</option>
                 <optgroup label="👥 플레이어 팀원">
                   <option value="team:team_1:player" ${curVal==='team:team_1:player'?'selected':''}>1팀 · 다윗조 (팀원)</option>
@@ -2262,8 +2391,8 @@
                 ? '<span class="bg-tov-tint text-tov-deep px-2 py-0.5 rounded-full text-[10.5px] font-extrabold">🛡️ 관리자</span>' : ''}
             </td>
             <td class="py-2.5 px-3 text-right space-x-1 whitespace-nowrap">
-              <button onclick="openMemberModal('${esc(m.id)}')" class="bg-cream hover:bg-cream-border/60 text-ink-primary font-bold px-2.5 py-1 rounded-lg">수정</button>
-              <button onclick="deleteMember('${esc(m.id)}','${esc(m.name)}')" class="bg-red-50 hover:bg-red-100 text-red-500 font-bold px-2.5 py-1 rounded-lg">삭제</button>
+              <button data-id="${esc(m.id)}" onclick="openMemberModal(this.dataset.id)" class="bg-cream hover:bg-cream-border/60 text-ink-primary font-bold px-2.5 py-1 rounded-lg">수정</button>
+              <button data-id="${esc(m.id)}" onclick="deleteMemberById(this.dataset.id)" class="bg-red-50 hover:bg-red-100 text-red-500 font-bold px-2.5 py-1 rounded-lg">삭제</button>
             </td>
           </tr>`;
         }).join('');
@@ -2324,6 +2453,11 @@
       } catch (err) { alert('수정 실패: ' + err.message); }
     };
 
+    window.deleteMemberById = function (id) {
+      const target = membersCache.find(x => x.id === id);
+      return window.deleteMember(id, (target && target.name) || id);
+    };
+
     window.deleteMember = async function (id, name) {
       if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (id === SUPER_ADMIN_ID) return alert('대표 관리자 계정은 삭제할 수 없습니다.');
@@ -2344,6 +2478,7 @@
     let gmConfig = JSON.parse(JSON.stringify(DEFAULT_GAME_CONFIG));
     let gmNpcs = JSON.parse(JSON.stringify(DEFAULT_NPCS));
     let gmPlayers = [];
+    let deletedNpcIds = new Set();
     let liveNpcWatchId = null;
     let liveNpcActiveId = null;
 
@@ -2364,6 +2499,7 @@
         } else {
           gmNpcs = JSON.parse(JSON.stringify(DEFAULT_NPCS));
         }
+        deletedNpcIds.clear();
         gmPlayers = plSnap.docs.map(d => ({ id: d.id, ...d.data() }));
         renderGameManager();
       } catch (err) {
@@ -2428,6 +2564,10 @@
         await Promise.all(gmNpcs.map((npc, idx) =>
           setDoc(doc(db, 'game_npcs', npc.id), Object.assign({}, npc, { order: idx + 1, updatedAt: serverTimestamp() }))
         ));
+        if (deletedNpcIds.size > 0) {
+          await Promise.all([...deletedNpcIds].map(id => deleteDoc(doc(db, 'game_npcs', id)).catch(() => {})));
+          deletedNpcIds.clear();
+        }
         toast('✅ 파티게임 설정과 NPC가 즉시 반영되었습니다!');
       } catch (err) {
         alert('파티게임 저장 실패: ' + err.message + '\nFirestore 보안 규칙에 game_config / game_npcs 쓰기 권한이 있는지 확인하세요.');
@@ -2505,7 +2645,14 @@
     window.removeGameNpc = (i) => {
       if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       if (gmNpcs.length <= 1) return alert('최소 1명의 NPC는 유지해 주세요.');
-      gmNpcs.splice(i, 1); renderGameNpcsEditor();
+      const target = gmNpcs[i];
+      if (target && target.id) {
+        if (liveNpcActiveId === target.id) stopLiveNpcBroadcast();
+        deletedNpcIds.add(target.id);
+      }
+      gmNpcs.splice(i, 1);
+      renderGameNpcsEditor();
+      toast('NPC가 목록에서 제거되었습니다. [파티게임 저장]을 눌러야 서버에서 완전히 삭제됩니다.');
     };
 
     window.setNpcToMyGps = (i) => {
@@ -2614,12 +2761,16 @@
       if (!isSuperAdmin) return toast("👑 총괄 관리자 전용 기능입니다.");
       readGameFormIntoState();
       const roundId = Number(gmConfig.roundId ?? 1);
+      const rewardedRounds = Array.isArray(gmConfig.rewardedRounds) ? gmConfig.rewardedRounds : [];
+      if (rewardedRounds.includes(roundId)) {
+        if (!confirm(`⚠️ 라운드 #${roundId} 보상은 이미 지급 완료로 기록되어 있습니다.\n정말로 다시 중복 지급할까요?`)) return;
+      }
       const sorted = gmPlayers
         .filter(p => Number(p.roundId ?? 1) === roundId && Number(p.totalScore || 0) > 0)
         .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
       if (sorted.length === 0) return alert('지급할 참가자 기록이 없습니다.');
       const rw = gmConfig.rewardPoints;
-      if (!confirm(`상위 참가자 및 완주자 ${sorted.length}명의 계정에 포인트를 지급할까요?\n1위 +${rw.first}P / 2위 +${rw.second}P / 3위 +${rw.third}P / 완주 +${rw.clear}P`)) return;
+      if (!confirm(`라운드 #${roundId} 상위 참가자 및 완주자 ${sorted.length}명의 계정에 포인트를 지급할까요?\n1위 +${rw.first}P / 2위 +${rw.second}P / 3위 +${rw.third}P / 완주 +${rw.clear}P`)) return;
       try {
         for (let i = 0; i < sorted.length; i++) {
           const p = sorted[i];
@@ -2634,6 +2785,10 @@
             itemsCount: i < 3 ? curItems + 1 : curItems,
             updatedAt: serverTimestamp()
           }, { merge: true });
+        }
+        if (!rewardedRounds.includes(roundId)) {
+          gmConfig.rewardedRounds = [...rewardedRounds, roundId];
+          await setDoc(doc(db, 'game_config', 'main'), { rewardedRounds: gmConfig.rewardedRounds, updatedAt: serverTimestamp() }, { merge: true });
         }
         toast('🏆 순위 보상 포인트와 상위권 기념 배지가 지급되었습니다!');
         await loadMembersData();
@@ -2747,13 +2902,13 @@
                 <span class="text-[11px] text-ink-muted">${esc(fmtAdminTime(p.createdAt))}</span>
               </div>
               <div class="flex items-center gap-1.5">
-                <button type="button" onclick="adminTogglePinPost('${esc(p.id)}')" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${p.pinned ? 'bg-tov-tint text-tov-deep border-tov/40' : 'bg-white text-ink-secondary border-cream-border'}">
+                <button type="button" data-id="${esc(p.id)}" onclick="adminTogglePinPost(this.dataset.id)" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border ${p.pinned ? 'bg-tov-tint text-tov-deep border-tov/40' : 'bg-white text-ink-secondary border-cream-border'}">
                   ${p.pinned ? '고정 해제' : '📌 상단 고정'}
                 </button>
-                <button type="button" onclick="adminOpenComments('${esc(p.id)}')" class="bg-white border border-cream-border text-ink-primary text-[11px] font-bold px-2.5 py-1 rounded-lg">
-                  💬 댓글 (${Number(p.commentCount || 0)})
+                <button type="button" data-id="${esc(p.id)}" onclick="adminOpenComments(this.dataset.id)" class="bg-white border border-cream-border text-ink-primary text-[11px] font-bold px-2.5 py-1 rounded-lg">
+                  💬 댓글 (${Math.max(0, Number(p.commentCount || 0))})
                 </button>
-                <button type="button" onclick="adminDeleteCommunityPost('${esc(p.id)}')" class="bg-red-50 hover:bg-red-100 text-red-500 text-[11px] font-bold px-2.5 py-1 rounded-lg">삭제</button>
+                <button type="button" data-id="${esc(p.id)}" onclick="adminDeleteCommunityPost(this.dataset.id)" class="bg-red-50 hover:bg-red-100 text-red-500 text-[11px] font-bold px-2.5 py-1 rounded-lg">삭제</button>
               </div>
             </div>
             ${p.content ? `<p class="text-xs text-ink-primary whitespace-pre-wrap break-words leading-relaxed bg-white border border-cream-border/70 rounded-xl p-3">${esc(p.content)}</p>` : ''}
@@ -2761,7 +2916,7 @@
             <div class="flex items-center gap-3 text-[11px] font-semibold text-ink-secondary">
               <span>❤️ 좋아요 ${Array.isArray(p.likedBy) ? p.likedBy.length : 0}</span>
               <span>🙏 함께 기도 ${Array.isArray(p.prayedBy) ? p.prayedBy.length : 0}</span>
-              <span>💬 댓글 ${Number(p.commentCount || 0)}</span>
+              <span>💬 댓글 ${Math.max(0, Number(p.commentCount || 0))}</span>
             </div>
           </div>
         `;
@@ -2826,7 +2981,7 @@
                   <span>${authTxt}</span>
                   <span class="text-[10.5px] text-ink-muted">${esc(fmtAdminTime(c.createdAt))}</span>
                 </div>
-                <button type="button" onclick="adminDeleteComment('${esc(d.id)}')" class="text-[11px] font-bold text-red-500 hover:underline">삭제</button>
+                <button type="button" data-id="${esc(d.id)}" onclick="adminDeleteComment(this.dataset.id)" class="text-[11px] font-bold text-red-500 hover:underline">삭제</button>
               </div>
               <p class="text-xs text-ink-primary whitespace-pre-wrap break-words">${esc(c.content)}</p>
             </div>
