@@ -2933,11 +2933,6 @@
         const isLiked = myId && likedBy.includes(myId);
         const isPrayed = myId && prayedBy.includes(myId);
         const cat = p.category || '일상·나눔';
-        const roleBadge = !isAnon && p.authorAdminLevel === 'super'
-          ? '<span class="text-[9.5px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">👑 총괄</span>'
-          : (!isAnon && p.authorAdminLevel === 'admin'
-            ? '<span class="text-[9.5px] font-extrabold bg-tov text-white px-1.5 py-0.5 rounded-full">🛡️ 관리자</span>'
-            : '');
         const bodyHtml = p.content
           ? `<p class="text-[13.5px] text-ink-primary leading-relaxed whitespace-pre-wrap break-words">${qLower ? highlightText(p.content, commSearchQuery) : esc(p.content)}</p>`
           : '';
@@ -2953,7 +2948,6 @@
                 <div class="min-w-0">
                   <div class="flex items-center gap-1.5 flex-wrap">
                     <span class="text-[13px] font-extrabold text-ink-primary truncate">${esc(dispAuthor)}</span>
-                    ${roleBadge}
                     ${p.pinned ? '<span class="text-[9.5px] font-extrabold bg-tov-tint text-tov-deep px-1.5 py-0.5 rounded-full">📌 고정</span>' : ''}
                   </div>
                   <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
@@ -3228,7 +3222,7 @@
             images: imagesToSave,
             isAnonymous,
             authorName: isAnonymous ? '익명' : (u.name || '회원'),
-            authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+            authorAdminLevel: 'none',
             edited: true,
             updatedAt: serverTimestamp()
           };
@@ -3243,7 +3237,7 @@
             images: imagesToSave,
             authorId: u.id,
             authorName: isAnonymous ? '익명' : (u.name || '회원'),
-            authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+            authorAdminLevel: 'none',
             isAnonymous,
             pinned,
             likedBy: [],
@@ -3378,17 +3372,11 @@
           const isAnon = Boolean(c.isAnonymous);
           const author = isAnon ? '익명' : (c.authorName || '회원');
           const canDel = curUser.isAdmin || (curUser.id && c.authorId === curUser.id);
-          const badge = !isAnon && c.authorAdminLevel === 'super'
-            ? '<span class="text-[9.5px] font-extrabold bg-amber-100 text-amber-900 px-1.5 py-0.5 rounded-full">👑</span>'
-            : (!isAnon && c.authorAdminLevel === 'admin'
-              ? '<span class="text-[9.5px] font-extrabold bg-tov text-white px-1.5 py-0.5 rounded-full">🛡️</span>'
-              : '');
           return `
             <div class="bg-cream-light border border-cream-border/80 rounded-2xl px-3.5 py-2.5 space-y-1">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   <span class="text-xs font-extrabold text-ink-primary truncate">${esc(author)}</span>
-                  ${badge}
                   <span class="text-[10px] font-medium text-ink-muted">${esc(formatRelativeTime(c.createdAt))}</span>
                 </div>
                 ${canDel ? `<button type="button" onclick="deleteCommunityComment('${esc(d.id)}')" class="text-[10px] font-bold text-red-500 hover:underline shrink-0">삭제</button>` : ''}
@@ -3426,7 +3414,7 @@
           content,
           authorId: u.id,
           authorName: isAnonymous ? '익명' : (u.name || '회원'),
-          authorAdminLevel: isAnonymous ? 'none' : (u.adminLevel || 'none'),
+          authorAdminLevel: 'none',
           isAnonymous,
           createdAt: serverTimestamp()
         });
