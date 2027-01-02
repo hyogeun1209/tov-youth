@@ -2737,7 +2737,7 @@
       tapSyncTimer = setTimeout(() => {
         tapSyncTimer = null;
         saveAndBroadcast();
-      }, 250);
+      }, 350);
     }
 
     function saveAndBroadcast(ephemeralEvent = null) {
@@ -2801,7 +2801,8 @@
 
       if (msg.action === "TAP") {
         if (state.scene === "question" && tile.type === "tap_race" && state.tapRace.running && state.tapRace.remaining > 0) {
-          state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + 1;
+          const delta = Math.max(1, Math.min(50, parseInt(msg.count, 10) || 1));
+          state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + delta;
           renderAll();
           scheduleTapBroadcast();
         }
@@ -5404,7 +5405,8 @@
       btn.classList.remove("is-disabled");
 
       if (state.scene === "question" && tile.type === "tap_race") {
-        const myCnt = (state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0;
+        if (!state.tapRace.running && pendingTapCount > 0) flushPendingTaps();
+        const myCnt = ((state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0) + (state.tapRace.running ? pendingTapCount : 0);
         badge.textContent = "⚡ 60초 광클 버튼 대결";
         if (state.tapRace.running) {
           mainTxt.textContent = `남은 시간 ${state.tapRace.remaining}초!`;
@@ -5495,6 +5497,36 @@
       renderPlayerScreen();
     }
 
+    // 60초 광클 대결 배치 전송 (0.4초마다 모아 전송하여 Firestore 할당량 보호)
+    let pendingTapCount = 0;
+    let tapBatchTimer = null;
+
+    function flushPendingTaps() {
+      if (tapBatchTimer) {
+        clearTimeout(tapBatchTimer);
+        tapBatchTimer = null;
+      }
+      if (pendingTapCount <= 0 || !playerSession.joined) {
+        pendingTapCount = 0;
+        return;
+      }
+      const batchCount = pendingTapCount;
+      pendingTapCount = 0;
+      const payload = {
+        type: "PLAYER_ACTION",
+        actionId: "tap_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        action: "TAP",
+        count: batchCount,
+        teamId: playerSession.teamId,
+        playerName: playerSession.name,
+        clientTime: Date.now()
+      };
+      if (bc) bc.postMessage(payload);
+      if (window.__fbSendPlayerAction) window.__fbSendPlayerAction(payload);
+    }
+
+    window.addEventListener("pagehide", flushPendingTaps);
+
     function onPlayerRedButtonDown(e) {
       if (e) e.preventDefault();
       const btn = document.getElementById("player-red-btn");
@@ -5507,6 +5539,24 @@
       let action = "BUZZ";
       if (state.scene === "question" && tile.type === "tap_race") action = "TAP";
       else if (state.scene === "question" && tile.type === "blind_timer") action = "STOP_TIMER";
+
+      if (action === "TAP") {
+        pendingTapCount++;
+        // 즉각적인 체감 반응(낙관적 UI 갱신)
+        const myTeam = getTeam(playerSession.teamId) || state.teams[0];
+        const optimisticCnt = ((state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0) + pendingTapCount;
+        const subTxt = document.getElementById("pl-status-sub");
+        const btnSub = document.getElementById("pl-btn-sub");
+        if (subTxt) subTxt.textContent = `우리 팀 누적 클릭: ${optimisticCnt.toLocaleString()}회`;
+        if (btnSub) btnSub.textContent = `${optimisticCnt}회`;
+
+        if (pendingTapCount >= 15) {
+          flushPendingTaps();
+        } else if (!tapBatchTimer) {
+          tapBatchTimer = setTimeout(flushPendingTaps, 400);
+        }
+        return;
+      }
 
       const payload = {
         type: "PLAYER_ACTION",
@@ -6527,6 +6577,7 @@
         await addDoc(ACTIONS_COL, {
           actionId: payload.actionId,
           action: payload.action,
+          count: typeof payload.count === "number" ? payload.count : 1,
           teamId: payload.teamId,
           playerName: payload.playerName,
           clientTime: payload.clientTime,
