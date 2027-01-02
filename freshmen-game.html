@@ -1807,9 +1807,10 @@
               <span>이 빙고 칸 점령 처리</span>
             </label>
           </div>
-          <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
-            <button onclick="adminAwardScore()" class="abtn abtn-emerald" style="padding:9px;">✨ 점수 부여 & 송출</button>
+          <button onclick="adminAwardScore()" class="abtn abtn-emerald w-full" style="padding:9px;">✨ 점수 부여 & 송출</button>
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
             <button onclick="adminReleaseTile()" class="abtn">점령 해제</button>
+            <button onclick="adminCloseTile()" class="abtn" title="실수로 연 칸을 숫자 앞면으로 되돌립니다">🔒 칸 다시 닫기</button>
           </div>
         </div>
       </div>
@@ -2496,7 +2497,12 @@
     let buzzerBannerTimer = null;
     let lastBuzzerShownKey = null;
     let tapRaceInterval = null;
+    let tapRaceEndedAtMs = 0;
+    let lastSeenTapResetSeq = -1;
     let blindClockRaf = null;
+    let localBlindStartRef = { key: 0, localStartMs: 0 };
+    let awardRevealTimer = null;
+    let pendingAwardRevealId = null;
     let overlayFilterOnly = false;
     let activePasteTarget = null; // { tileId, qIdx, slot: 'problem'|'answer'|'layer'|'image' }
 
@@ -2683,6 +2689,7 @@
         running: false,
         duration: 30,
         remaining: 30,
+        resetSeq: 0,
         counts: {} // teamId -> number
       },
       teamRoster: JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER)),
@@ -2731,7 +2738,8 @@
       }
       if (typeof state.welcomeQuizEnabled !== "boolean") state.welcomeQuizEnabled = true;
       if (!state.buzzer) state.buzzer = { locked: false, winner: null };
-      if (!state.tapRace) state.tapRace = { running: false, duration: 30, remaining: 30, counts: {} };
+      if (!state.tapRace) state.tapRace = { running: false, duration: 30, remaining: 30, resetSeq: 0, counts: {} };
+      if (typeof state.tapRace.resetSeq !== "number") state.tapRace.resetSeq = 0;
       if (state.tapRace.duration === 60) {
         state.tapRace.duration = 30;
         if (!state.tapRace.running && state.tapRace.remaining > 30) state.tapRace.remaining = 30;
@@ -3015,13 +3023,23 @@
       }, 350);
     }
 
-    function saveAndBroadcast(ephemeralEvent = null) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      if (bc) bc.postMessage({ type: "STATE_SYNC", state, ephemeralEvent });
-      if (window.__fbPushState && (viewMode === "split" || viewMode === "admin")) {
-        window.__fbPushState(state, ephemeralEvent);
+    function normalizeEphemeralEvents(ephemeralEvent) {
+      if (!ephemeralEvent) return null;
+      if (Array.isArray(ephemeralEvent)) {
+        const list = ephemeralEvent.filter(Boolean);
+        return list.length > 0 ? list : null;
       }
-      if (ephemeralEvent) handleEphemeralEvent(ephemeralEvent);
+      return [ephemeralEvent];
+    }
+
+    function saveAndBroadcast(ephemeralEvent = null) {
+      const evPayload = normalizeEphemeralEvents(ephemeralEvent);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (bc) bc.postMessage({ type: "STATE_SYNC", state, ephemeralEvent: evPayload });
+      if (window.__fbPushState && (viewMode === "split" || viewMode === "admin")) {
+        window.__fbPushState(state, evPayload);
+      }
+      if (evPayload) handleEphemeralEvent(evPayload);
       renderAll();
     }
 
@@ -3090,7 +3108,8 @@
       }
 
       if (msg.action === "TAP") {
-        if (state.scene === "question" && tile.type === "tap_race" && state.tapRace.running && state.tapRace.remaining > 0) {
+        const inGrace = !state.tapRace.running && state.tapRace.remaining === 0 && tapRaceEndedAtMs > 0 && (Date.now() - tapRaceEndedAtMs <= 2200);
+        if (state.scene === "question" && tile.type === "tap_race" && ((state.tapRace.running && state.tapRace.remaining > 0) || inGrace)) {
           if (!isPlayerDesignatedRep(team.id, msg.playerId, pName)) return;
           const delta = Math.max(1, Math.min(50, parseInt(msg.count, 10) || 1));
           state.tapRace.counts[team.id] = (state.tapRace.counts[team.id] || 0) + delta;
@@ -3143,6 +3162,15 @@
     }
 
     function handleEphemeralEvent(ev) {
+      if (!ev) return;
+      if (Array.isArray(ev)) {
+        ev.forEach(item => handleEphemeralEvent(item));
+        return;
+      }
+      if (Array.isArray(ev.events)) {
+        ev.events.forEach(item => handleEphemeralEvent(item));
+        return;
+      }
       const canFX = (viewMode === "display" || viewMode === "split");
       if (ev.kind === "SFX_STOP" && canPlayLocalAudio()) {
         stopLongSfx();
@@ -3625,21 +3653,33 @@
     };
 
     // -------------------- MP3 BGM PLAYER ENGINE (입장 / 긴장 / 시상식) --------------------
+    function buildBgmPaths(file) {
+      const bases = [`./${file}`, `./bgm/${file}`, `./assets/${file}`];
+      const out = [];
+      bases.forEach(p => {
+        const nfc = p.normalize ? p.normalize("NFC") : p;
+        const nfd = p.normalize ? p.normalize("NFD") : p;
+        if (!out.includes(nfc)) out.push(nfc);
+        if (!out.includes(nfd)) out.push(nfd);
+      });
+      return out;
+    }
+
     const BGM_TRACK_META = {
       welcome: {
         label: "🎉 입장 BGM 재생",
         file: "입장.mp3",
-        paths: ["./입장.mp3", "./bgm/입장.mp3", "./assets/입장.mp3"]
+        paths: buildBgmPaths("입장.mp3")
       },
       tension: {
         label: "💓 긴장 BGM 재생",
         file: "긴장.mp3",
-        paths: ["./긴장.mp3", "./bgm/긴장.mp3", "./assets/긴장.mp3"]
+        paths: buildBgmPaths("긴장.mp3")
       },
       awards: {
         label: "🏆 시상식 BGM 재생",
         file: "시상식.mp3",
-        paths: ["./시상식.mp3", "./bgm/시상식.mp3", "./assets/시상식.mp3"]
+        paths: buildBgmPaths("시상식.mp3")
       }
     };
 
@@ -3824,19 +3864,28 @@
       updateAudioUnlockPill();
     }
 
+    let stageAudioUnlocked = false;
+
     function updateAudioUnlockPill() {
       const pill = document.getElementById("stage-audio-unlock");
       if (!pill) return;
-      const needsBgm = !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off";
-      const blocked = bgmNeedsUserUnlock || (needsBgm && (!currentBgmAudio || currentBgmAudio.paused) && !bgmMissingTrack);
-      pill.classList.toggle("hidden", !(needsBgm && blocked && (viewMode === "display" || viewMode === "split")));
+      const isStageView = (viewMode === "display" || viewMode === "split");
+      if (!isStageView || state.soundMuted || !canPlayLocalAudio()) {
+        pill.classList.add("hidden");
+        return;
+      }
+      const needsBgm = state.bgmMode !== "off";
+      const bgmBlocked = bgmNeedsUserUnlock || (needsBgm && (!currentBgmAudio || currentBgmAudio.paused) && !bgmMissingTrack);
+      const sfxBlocked = !stageAudioUnlocked || (audioCtx && audioCtx.state === "suspended");
+      pill.classList.toggle("hidden", !(bgmBlocked || sfxBlocked));
     }
 
     function unlockStageAudio() {
+      stageAudioUnlocked = true;
       const ctx = ensureAudioGraph();
       preloadCustomSfx();
       if (ctx && ctx.state === "suspended") {
-        ctx.resume().catch(() => {});
+        ctx.resume().then(() => updateAudioUnlockPill()).catch(() => {});
       }
       bgmNeedsUserUnlock = false;
       syncBgmPlayback();
@@ -3845,8 +3894,16 @@
 
     ["pointerdown", "keydown"].forEach(evtName => {
       document.addEventListener(evtName, () => {
-        if (audioCtx && audioCtx.state === "suspended") {
-          audioCtx.resume().catch(() => {});
+        if (!stageAudioUnlocked && (viewMode === "display" || viewMode === "split")) {
+          stageAudioUnlocked = true;
+          const ctx = ensureAudioGraph();
+          preloadCustomSfx();
+          if (ctx && ctx.state === "suspended") {
+            ctx.resume().then(() => updateAudioUnlockPill()).catch(() => {});
+          }
+          updateAudioUnlockPill();
+        } else if (audioCtx && audioCtx.state === "suspended") {
+          audioCtx.resume().then(() => updateAudioUnlockPill()).catch(() => {});
         }
         if (bgmNeedsUserUnlock && !state.soundMuted && canPlayLocalAudio() && state.bgmMode !== "off") {
           bgmNeedsUserUnlock = false;
@@ -5332,7 +5389,11 @@
       const nextTarget = revOrder.find(t => !state.awardsRevealedRankIds.includes(t.id));
       const nextBtn = document.getElementById("btn-reveal-next-rank");
       if (nextBtn) {
-        if (nextTarget) {
+        if (pendingAwardRevealId) {
+          const pTeam = getTeam(pendingAwardRevealId);
+          nextBtn.textContent = `🥁 두구두구 재생 중... (${pTeam ? pTeam.name : "공개 대기"})`;
+          nextBtn.className = "abtn abtn-gold";
+        } else if (nextTarget) {
           nextBtn.textContent = nextTarget.rank === 1
             ? `🔥 대망의 1위 공개 (${nextTarget.name})`
             : `▶ ${nextTarget.rank}위 공개 (${nextTarget.name})`;
@@ -5345,10 +5406,11 @@
 
       document.getElementById("awards-reveal-buttons").innerHTML = revOrder.map(t => {
         const done = state.awardsRevealedRankIds.includes(t.id);
+        const pending = pendingAwardRevealId === t.id;
         return `
-          <button onclick="revealAwardRank('${t.id}', ${t.rank})" class="abtn w-full flex justify-between items-center" style="padding:8px 11px; ${done ? "background:rgba(52,211,153,0.18); color:#6EE7B7; border-color:rgba(52,211,153,0.4);" : ""}">
+          <button onclick="revealAwardRank('${t.id}', ${t.rank})" class="abtn w-full flex justify-between items-center" style="padding:8px 11px; ${done ? "background:rgba(52,211,153,0.18); color:#6EE7B7; border-color:rgba(52,211,153,0.4);" : (pending ? "background:rgba(245,196,81,0.22); color:#FEF08A; border-color:rgba(245,196,81,0.65);" : "")}">
             <span>${t.rank === 1 ? "🔥 대망의 1위 공개" : `🥁 ${t.rank}위 공개`} (${escapeHtml(t.name)} · ${t.score}점)</span>
-            <span>${done ? "✓ 공개됨" : "송출"}</span>
+            <span>${done ? "✓ 공개됨" : (pending ? "🥁 대기 중" : "송출")}</span>
           </button>
         `;
       }).join("");
@@ -5367,7 +5429,16 @@
        ========================================================================= */
     function setScene(sc) {
       state.scene = sc;
-      if (sc !== "question") state.photoExpanded = false;
+      if (sc !== "question") {
+        state.photoExpanded = false;
+        if (state.timerRunning) {
+          stopLocalTimer();
+          state.timerRunning = false;
+        }
+      }
+      if (sc !== "awards") {
+        cancelPendingAwardReveal();
+      }
       if (sc === "awards" && state.awardsStep !== 1 && state.awardsStep !== 2) {
         state.awardsStep = 1;
       }
@@ -5443,11 +5514,21 @@
       state.zoomLevel = 5;
       state.scatterSeed = Math.floor(Math.random() * 1000000);
 
-      // 60초 광클 대결 / 숨겨진 시간 맞추기 A↔B 전환 시 이전 라운드 기록 자동 초기화
-      if (prevTileId !== tileId && nextTile.type === "tap_race") {
+      if (state.timerRunning) {
+        stopLocalTimer();
+        state.timerRunning = false;
+      }
+      if (prevTileId !== tileId && state.tapRace.running) {
         stopTapRaceTimer();
         state.tapRace.running = false;
+      }
+      // 30초 광클 대결 / 숨겨진 시간 맞추기 A↔B 전환 시 이전 라운드 기록 자동 초기화
+      if (prevTileId !== tileId && nextTile.type === "tap_race") {
+        stopTapRaceTimer();
+        tapRaceEndedAtMs = 0;
+        state.tapRace.running = false;
         state.tapRace.remaining = state.tapRace.duration || 30;
+        state.tapRace.resetSeq = (state.tapRace.resetSeq || 0) + 1;
         state.tapRace.counts = {};
         state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
       }
@@ -5673,7 +5754,13 @@
           btnSub.textContent = "눌러서 확인";
         }
       } else if (state.scene === "question" && tile.type === "tap_race") {
-        if (!state.tapRace.running && pendingTapCount > 0) flushPendingTaps();
+        const curResetSeq = state.tapRace.resetSeq || 0;
+        if (lastSeenTapResetSeq !== curResetSeq) {
+          lastSeenTapResetSeq = curResetSeq;
+          pendingTapCount = 0;
+          if (tapBatchTimer) { clearTimeout(tapBatchTimer); tapBatchTimer = null; }
+        }
+        if (!state.tapRace.running && state.tapRace.remaining === 0 && pendingTapCount > 0) flushPendingTaps();
         const myCnt = ((state.tapRace.counts && state.tapRace.counts[myTeam.id]) || 0) + (state.tapRace.running ? pendingTapCount : 0);
         badge.textContent = "⚡ 30초 광클 버튼 대결";
         if (!isMyRep) {
@@ -5845,8 +5932,11 @@
       if (window.__fbSendPlayerAction) window.__fbSendPlayerAction(payload);
     }
 
-    // Spacebar shortcut in Player Mode
+    // Spacebar shortcut in Player Mode (입력창 및 웰컴 퀴즈 잠금 화면에서는 무시)
     window.addEventListener("keydown", (e) => {
+      const tag = (e.target && e.target.tagName) || "";
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      if (state.welcomeQuizEnabled !== false && !welcomeQuizUnlocked) return;
       if (viewMode === "player" && playerSession.joined && e.code === "Space" && !e.repeat) {
         onPlayerRedButtonDown(e);
       }
@@ -5872,7 +5962,13 @@
         state.tapRace.running = false;
         saveAndBroadcast();
       } else {
-        if (state.tapRace.remaining <= 0) state.tapRace.remaining = state.tapRace.duration;
+        if (state.tapRace.remaining <= 0) {
+          state.tapRace.remaining = state.tapRace.duration || 30;
+          state.tapRace.resetSeq = (state.tapRace.resetSeq || 0) + 1;
+          state.tapRace.counts = {};
+          state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
+        }
+        tapRaceEndedAtMs = 0;
         state.scene = "question";
         state.tapRace.running = true;
         saveAndBroadcast({ kind: "SFX", name: "ding" });
@@ -5884,9 +5980,9 @@
           if (state.tapRace.remaining <= 0) {
             state.tapRace.remaining = 0;
             state.tapRace.running = false;
+            tapRaceEndedAtMs = Date.now();
             stopTapRaceTimer();
-            ev = { kind: "SFX", name: "fanfare" };
-            saveAndBroadcast({ kind: "CONFETTI" });
+            ev = [{ kind: "SFX", name: "fanfare" }, { kind: "CONFETTI" }];
           }
           saveAndBroadcast(ev);
         }, 1000);
@@ -5894,8 +5990,10 @@
     }
     function resetTapRace() {
       stopTapRaceTimer();
+      tapRaceEndedAtMs = 0;
       state.tapRace.running = false;
       state.tapRace.remaining = state.tapRace.duration || 30;
+      state.tapRace.resetSeq = (state.tapRace.resetSeq || 0) + 1;
       state.tapRace.counts = {};
       state.teams.forEach(t => { state.tapRace.counts[t.id] = 0; });
       saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "30초 광클 카운트가 초기화되었습니다!" });
@@ -5931,10 +6029,12 @@
         state.blindTimer.running = false;
         saveAndBroadcast({ kind: "SFX", name: "buzzer" });
       } else {
+        const now = Date.now();
         state.scene = "question";
         state.answerRevealed = false;
         state.blindTimer.records = {};
-        state.blindTimer.startTimeMs = Date.now();
+        state.blindTimer.startTimeMs = now;
+        localBlindStartRef = { key: now, localStartMs: now };
         state.blindTimer.running = true;
         saveAndBroadcast({ kind: "SFX", name: "ding" });
         startBlindClockLoop();
@@ -5943,6 +6043,7 @@
     function resetBlindTimer() {
       state.blindTimer.running = false;
       state.blindTimer.startTimeMs = 0;
+      localBlindStartRef = { key: 0, localStartMs: 0 };
       state.blindTimer.records = {};
       state.answerRevealed = false;
       saveAndBroadcast({ kind: "TOAST", icon: "↺", text: "숨겨진 시간 맞추기가 초기화되었습니다!" });
@@ -5960,9 +6061,11 @@
       if (bestId) {
         selectedAwardTeamId = bestId;
         state.answerRevealed = true;
-        saveAndBroadcast({ kind: "SFX", name: "fanfare" });
-        saveAndBroadcast({ kind: "CONFETTI" });
-        saveAndBroadcast({ kind: "TOAST", icon: "🏆", text: `1등: ${getTeam(bestId).name} (오차 ${bestDiff.toFixed(2)}초!)` });
+        saveAndBroadcast([
+          { kind: "SFX", name: "fanfare" },
+          { kind: "CONFETTI" },
+          { kind: "TOAST", icon: "🏆", text: `1등: ${getTeam(bestId).name} (오차 ${bestDiff.toFixed(2)}초!)` }
+        ]);
       }
     }
 
@@ -5973,7 +6076,12 @@
           blindClockRaf = null;
           return;
         }
-        const elapsed = Math.max(0, (Date.now() - state.blindTimer.startTimeMs) / 1000);
+        const key = state.blindTimer.startTimeMs || 0;
+        if (localBlindStartRef.key !== key) {
+          localBlindStartRef = { key, localStartMs: Date.now() };
+        }
+        const baseMs = (viewMode === "split" || viewMode === "admin") ? key : localBlindStartRef.localStartMs;
+        const elapsed = Math.max(0, (Date.now() - baseMs) / 1000);
         const hidden = elapsed >= state.blindTimer.hideAfterSec;
         const displayStr = hidden ? "??.?? 초" : `${elapsed.toFixed(2)} 초`;
 
@@ -6155,9 +6263,11 @@
       }
       closeShuffleModal();
       state.scene = "board";
-      saveAndBroadcast({ kind: "SFX", name: "flip" });
-      saveAndBroadcast({ kind: "SHUFFLE_FX" });
-      saveAndBroadcast({ kind: "TOAST", icon: "🔀", text: mode === "all" ? "빙고판 25칸을 랜덤으로 섞었습니다!" : "아직 안 연 칸들만 안전하게 섞었습니다!" });
+      saveAndBroadcast([
+        { kind: "SFX", name: "flip" },
+        { kind: "SHUFFLE_FX" },
+        { kind: "TOAST", icon: "🔀", text: mode === "all" ? "빙고판 25칸을 랜덤으로 섞었습니다!" : "아직 안 연 칸들만 안전하게 섞었습니다!" }
+      ]);
     }
 
     // Image Compression Helper (Storage 결제 없이 로컬/경로 중심으로 동작)
@@ -6353,6 +6463,23 @@
     // Score & Bingo
     function selectAdminTeam(id) { selectedAwardTeamId = id; renderAdminLive(); }
     function setAwardPts(pts) { document.getElementById("ar-pts-input").value = pts; }
+    const BINGO_LINES = [
+      [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
+      [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
+      [0,6,12,18,24],[4,8,12,16,20]
+    ];
+
+    function pruneCompletedBingoKeys() {
+      state.completedBingoKeys = (state.completedBingoKeys || []).filter(key => {
+        const m = /^(.+)_line_(\d+)$/.exec(key);
+        if (!m) return false;
+        const tid = m[1];
+        const line = BINGO_LINES[parseInt(m[2], 10)];
+        if (!line) return false;
+        return line.every(pos => state.tileStates[state.tiles[pos].id]?.claimedBy === tid);
+      });
+    }
+
     function adminAwardScore() {
       const team = getTeam(selectedAwardTeamId);
       const tile = getTile(state.activeTileId);
@@ -6362,37 +6489,48 @@
 
       team.score += pts; team.basePts += pts;
       state.logs.unshift({ id: "lg_" + Date.now(), teamId: team.id, teamName: team.name, teamColor: team.color, points: pts, kind: "base", tileTitle: tile.title });
-      if (claim) state.tileStates[tile.id] = { opened: true, claimedBy: team.id };
+      if (claim) {
+        state.tileStates[tile.id] = { opened: true, claimedBy: team.id };
+        pruneCompletedBingoKeys();
+      }
 
-      saveAndBroadcast({ kind: "SFX", name: "ding" });
-      saveAndBroadcast({ kind: "TOAST", icon: "✨", text: `${pts > 0 ? "+" : ""}${pts}점! ${team.name} 획득!` });
-      saveAndBroadcast({ kind: "CONFETTI" });
-      if (claim) checkBingoLines(team.id);
+      const bingoResult = claim ? checkBingoLines(team.id) : { count: 0 };
+      const events = [
+        { kind: "SFX", name: bingoResult.count > 0 ? "fanfare" : "ding" },
+        { kind: "CONFETTI" },
+        bingoResult.count > 0
+          ? { kind: "TOAST", icon: "🎉", text: `BINGO!! ${team.name} ${bingoResult.count}줄 완성 (+${state.bingoBonus * bingoResult.count}점)`, duration: 4200 }
+          : { kind: "TOAST", icon: "✨", text: `${pts > 0 ? "+" : ""}${pts}점! ${team.name} 획득!` }
+      ];
+      saveAndBroadcast(events);
     }
     function adminReleaseTile() {
       if (state.tileStates[state.activeTileId]) state.tileStates[state.activeTileId].claimedBy = null;
+      pruneCompletedBingoKeys();
       saveAndBroadcast();
     }
+    function adminCloseTile() {
+      if (state.tileStates[state.activeTileId]) {
+        state.tileStates[state.activeTileId] = { opened: false, claimedBy: null };
+      }
+      pruneCompletedBingoKeys();
+      saveAndBroadcast({ kind: "TOAST", icon: "🔒", text: "선택한 빙고 칸을 다시 닫았습니다." });
+    }
     function checkBingoLines(teamId) {
-      const lines = [
-        [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
-        [0,5,10,15,20],[1,6,11,16,21],[2,7,12,17,22],[3,8,13,18,23],[4,9,14,19,24],
-        [0,6,12,18,24],[4,8,12,16,20]
-      ];
       const team = getTeam(teamId);
-      if (!team) return;
-      lines.forEach((line, idx) => {
+      if (!team) return { count: 0 };
+      let newLines = 0;
+      BINGO_LINES.forEach((line, idx) => {
         const key = `${teamId}_line_${idx}`;
         if (state.completedBingoKeys.includes(key)) return;
         if (line.every(pos => state.tileStates[state.tiles[pos].id]?.claimedBy === teamId)) {
           state.completedBingoKeys.push(key);
+          newLines++;
           team.score += state.bingoBonus; team.bingoPts += state.bingoBonus;
-          state.logs.unshift({ id: "bg_" + Date.now() + "_" + idx, teamId: team.id, teamName: team.name, teamColor: team.color, points: state.bingoBonus, kind: "bingo", tileTitle: "빙고 완성 보너스" });
-          saveAndBroadcast({ kind: "SFX", name: "fanfare" });
-          saveAndBroadcast({ kind: "CONFETTI" });
-          saveAndBroadcast({ kind: "TOAST", icon: "🎉", text: `BINGO!! ${team.name} 한 줄 완성 (+${state.bingoBonus}점)`, duration: 4000 });
+          state.logs.unshift({ id: "bg_" + Date.now() + "_" + idx, teamId: team.id, teamName: team.name, teamColor: team.color, points: state.bingoBonus, kind: "bingo", bingoKey: key, tileTitle: "빙고 완성 보너스" });
         }
       });
+      return { count: newLines };
     }
 
     // Roster, Auto-Team Assign & Designated Rep Helpers
@@ -6601,8 +6739,10 @@
       if (!t || isNaN(pts) || pts === 0) return;
       t.score += pts; t.bonusPts += pts;
       state.logs.unshift({ id: "bn_" + Date.now(), teamId: t.id, teamName: t.name, teamColor: t.color, points: pts, kind: "bonus", tileTitle: memo });
-      saveAndBroadcast({ kind: "SFX", name: "ding" });
-      saveAndBroadcast({ kind: "TOAST", icon: "🎁", text: `${t.name} ${memo} +${pts}점!` });
+      saveAndBroadcast([
+        { kind: "SFX", name: "ding" },
+        { kind: "TOAST", icon: "🎁", text: `${t.name} ${memo} +${pts}점!` }
+      ]);
     }
     function undoLog(logId) {
       const idx = state.logs.findIndex(l => l.id === logId);
@@ -6611,17 +6751,40 @@
       const t = getTeam(l.teamId);
       if (t) {
         t.score -= l.points;
-        if (l.kind === "bingo") t.bingoPts -= l.points;
+        if (l.kind === "bingo") {
+          t.bingoPts -= l.points;
+          if (l.bingoKey) {
+            state.completedBingoKeys = (state.completedBingoKeys || []).filter(k => k !== l.bingoKey);
+          }
+        }
         else if (l.kind === "bonus") t.bonusPts -= l.points;
         else t.basePts -= l.points;
       }
       state.logs.splice(idx, 1);
+      pruneCompletedBingoKeys();
       saveAndBroadcast();
     }
 
     // Awards
+    function cancelPendingAwardReveal() {
+      if (awardRevealTimer) {
+        clearTimeout(awardRevealTimer);
+        awardRevealTimer = null;
+      }
+      pendingAwardRevealId = null;
+    }
+
+    function getDrumrollDurationMs() {
+      const buf = customSfxBuffers && customSfxBuffers.drumroll;
+      if (buf && typeof buf.duration === "number" && buf.duration > 0.5) {
+        return Math.round(buf.duration * 1000);
+      }
+      return 6560; // 두구두구.mp3 실제 길이 (6.56초)
+    }
+
     function setAwardsStep(step) {
       getAudio();
+      cancelPendingAwardReveal();
       state.scene = "awards";
       state.awardsStep = step === 2 ? 2 : 1;
       if (state.awardsStep === 1) {
@@ -6633,6 +6796,7 @@
 
     function showMvpAnnouncement() {
       getAudio();
+      cancelPendingAwardReveal();
       state.scene = "awards";
       state.awardsStep = 2;
       state.awardsMvpRevealed = false;
@@ -6641,11 +6805,14 @@
 
     function revealFreshmenMvp() {
       getAudio();
+      cancelPendingAwardReveal();
       state.scene = "awards";
       state.awardsStep = 2;
       state.awardsMvpRevealed = true;
-      saveAndBroadcast({ kind: "SFX", name: "fanfare" });
-      saveAndBroadcast({ kind: "CONFETTI" });
+      saveAndBroadcast([
+        { kind: "SFX", name: "fanfare" },
+        { kind: "CONFETTI" }
+      ]);
       setTimeout(() => saveAndBroadcast({ kind: "CONFETTI" }), 900);
     }
 
@@ -6657,15 +6824,22 @@
         saveAndBroadcast();
         return;
       }
+      if (pendingAwardRevealId === teamId) return;
+      cancelPendingAwardReveal();
+      pendingAwardRevealId = teamId;
+      const durMs = getDrumrollDurationMs();
       saveAndBroadcast({ kind: "SFX", name: "drumroll" });
-      setTimeout(() => {
+      awardRevealTimer = setTimeout(() => {
+        awardRevealTimer = null;
+        pendingAwardRevealId = null;
         if (!state.awardsRevealedRankIds.includes(teamId)) state.awardsRevealedRankIds.push(teamId);
-        saveAndBroadcast({ kind: "SFX", name: rank === 1 ? "fanfare" : "reveal" });
-        if (rank === 1) saveAndBroadcast({ kind: "CONFETTI" });
-      }, 1150);
+        // 두구두구.mp3가 끝남과 동시에 다른 효과음 없이 순위 공개 (1위는 축포 효과만 함께 발사)
+        saveAndBroadcast(rank === 1 ? [{ kind: "CONFETTI" }] : null);
+      }, durMs);
     }
 
     function revealNextAwardRank() {
+      if (pendingAwardRevealId) return;
       const ranked = getRankedTeamsDesc();
       const revOrder = [...ranked].reverse();
       const nextTarget = revOrder.find(t => !state.awardsRevealedRankIds.includes(t.id));
@@ -6677,10 +6851,11 @@
     }
 
     function resetAwardReveals() {
+      cancelPendingAwardReveal();
       state.scene = "awards";
       state.awardsStep = 1;
       state.awardsRevealedRankIds = [];
-      saveAndBroadcast();
+      saveAndBroadcast({ kind: "SFX_STOP" });
     }
 
     function updateFreshmenMvp(idx, val) {
@@ -6722,6 +6897,9 @@
     function confirmReset() {
       stopLocalTimer();
       stopTapRaceTimer();
+      cancelPendingAwardReveal();
+      tapRaceEndedAtMs = 0;
+      localBlindStartRef = { key: 0, localStartMs: 0 };
       state.scene = "blackout"; state.activeQIdx = 0; state.answerRevealed = false;
       state.photoExpanded = false; state.photoScale = 100; state.photoFit = "contain"; state.photoPosX = 50; state.photoPosY = 50;
       state.awardsStep = 1; state.awardsRevealedRankIds = []; state.awardsMvpRevealed = false; state.completedBingoKeys = []; state.logs = [];
@@ -6730,7 +6908,7 @@
       stopBgmEngine(0.2);
       stopLongSfx();
       state.buzzer = { locked: false, winner: null };
-      state.tapRace = { running: false, duration: 30, remaining: 30, counts: {} };
+      state.tapRace = { running: false, duration: 30, remaining: 30, resetSeq: ((state.tapRace && state.tapRace.resetSeq) || 0) + 1, counts: {} };
       state.blindTimer = { running: false, targetSec: 10.0, hideAfterSec: 3.0, startTimeMs: 0, records: {} };
       state.teams.forEach(t => {
         t.score = 0; t.basePts = 0; t.bingoPts = 0; t.bonusPts = 0;
@@ -6911,6 +7089,7 @@
       switchViewMode(initialMode);
       setAdminTab("live");
       syncFullscreenUI();
+      updateAudioUnlockPill();
 
       // 송출 전용 모드에서 화면 빈 공간 더블클릭 시 전체화면 토글
       const stageBox = document.getElementById("stage-16-9");
@@ -7024,10 +7203,19 @@
           setCloudPill("☁️ 실시간 연동됨", true);
         }
 
-        const evPayload = ephemeralEvent
-          ? { ...ephemeralEvent, eventId: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6) }
+        const evList = Array.isArray(ephemeralEvent)
+          ? ephemeralEvent.filter(Boolean)
+          : (ephemeralEvent ? [ephemeralEvent] : []);
+        const evPayload = evList.length > 0
+          ? { eventId: "ev_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6), events: evList }
           : null;
-        if (evPayload) handledEventIds.add(evPayload.eventId);
+        if (evPayload) {
+          handledEventIds.add(evPayload.eventId);
+          if (handledEventIds.size > 500) {
+            const firstId = handledEventIds.values().next().value;
+            handledEventIds.delete(firstId);
+          }
+        }
         await setDoc(STATE_DOC, {
           stateJson,
           ephemeralEvent: evPayload,
@@ -7074,7 +7262,11 @@
           let ev = null;
           if (data.ephemeralEvent && data.ephemeralEvent.eventId && !handledEventIds.has(data.ephemeralEvent.eventId)) {
             handledEventIds.add(data.ephemeralEvent.eventId);
-            ev = data.ephemeralEvent;
+            if (handledEventIds.size > 500) {
+              const firstId = handledEventIds.values().next().value;
+              handledEventIds.delete(firstId);
+            }
+            ev = Array.isArray(data.ephemeralEvent.events) ? data.ephemeralEvent.events : data.ephemeralEvent;
           }
           if (window.__onRemoteState && parsedState) {
             window.__onRemoteState(parsedState, ev);
