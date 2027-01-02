@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>토브 신입생 게임 — TOV 청년부 5×5 빙고 게임쇼</title>
+  <title>2027 신입생 환영회 — TOV 청년부 5×5 빙고 게임쇼</title>
   <style>
     :root {
       --bg-outer: #040611;
@@ -1260,7 +1260,7 @@
   <nav id="top-bar">
     <div class="flex items-center gap-2">
       <div class="brand-logo">T</div>
-      <span class="brand-title">토브 신입생 게임</span>
+      <span class="brand-title">2027 신입생 환영회</span>
       <span id="cloud-sync-pill" class="sync-pill">☁️ 클라우드 연결 중...</span>
     </div>
 
@@ -2501,44 +2501,148 @@
     };
 
     const DEFAULT_TEAM_ROSTER = {
-      t1: [
-        { name: "강동우", id: "0809196378" },
-        { name: "김예빈", id: "" },
-        { name: "김미현", id: "" },
-        { name: "박다융", id: "" },
-        { name: "이원빈", id: "" },
-        { name: "장건희", id: "" }
-      ],
-      t2: [
-        { name: "허다원", id: "0703125272" },
-        { name: "이유경", id: "" },
-        { name: "김규희", id: "" },
-        { name: "김종웅", id: "" },
-        { name: "송다운", id: "" },
-        { name: "명수호", id: "" }
-      ],
-      t3: [
-        { name: "서지혜", id: "0811195397" },
-        { name: "라윤진", id: "" },
-        { name: "박주늬", id: "" },
-        { name: "최준호", id: "" },
-        { name: "한민준", id: "" }
-      ],
-      t4: [
-        { name: "최승주", id: "" },
-        { name: "송예지", id: "" },
-        { name: "서은지", id: "" },
-        { name: "김동호", id: "" },
-        { name: "김동석", id: "" },
-        { name: "고동현", id: "" }
-      ]
+          "t1": [
+                {
+                      "name": "강동우",
+                      "id": "0809196378",
+                      "phone": ""
+                },
+                {
+                      "name": "김예빈",
+                      "id": "0011074596",
+                      "phone": "010-9435-4596"
+                },
+                {
+                      "name": "김미현",
+                      "id": "0006295628",
+                      "phone": "010-2956-5628"
+                },
+                {
+                      "name": "박다융",
+                      "id": "9611288356",
+                      "phone": "010-7703-8356"
+                },
+                {
+                      "name": "이원빈",
+                      "id": "0009194125",
+                      "phone": "010-5712-4125"
+                },
+                {
+                      "name": "장건희",
+                      "id": "9605133293",
+                      "phone": "010-4493-3293"
+                }
+          ],
+          "t2": [
+                {
+                      "name": "허다원",
+                      "id": "0703125272",
+                      "phone": ""
+                },
+                {
+                      "name": "이유경",
+                      "id": "8811053115",
+                      "phone": "010-2735-3115"
+                },
+                {
+                      "name": "김규희",
+                      "id": "9804138488",
+                      "phone": "010-3619-8488"
+                },
+                {
+                      "name": "김종웅",
+                      "id": "9710193175",
+                      "phone": "010-9579-3175"
+                },
+                {
+                      "name": "송다운",
+                      "id": "9409292341",
+                      "phone": "010-7556-2341"
+                },
+                {
+                      "name": "명수호",
+                      "id": "0704210498",
+                      "phone": "010-3700-0498"
+                }
+          ],
+          "t3": [
+                {
+                      "name": "서지혜",
+                      "id": "0811195397",
+                      "phone": ""
+                },
+                {
+                      "name": "라윤진",
+                      "id": "9405064060",
+                      "phone": "010-8626-4060"
+                },
+                {
+                      "name": "박주늬",
+                      "id": "0004147558",
+                      "phone": "010-3273-7558"
+                },
+                {
+                      "name": "최준호",
+                      "id": "9702034758",
+                      "phone": "010-4926-4758"
+                },
+                {
+                      "name": "한민준",
+                      "id": "0705212654",
+                      "phone": "010-2969-2654"
+                }
+          ],
+          "t4": [
+                {
+                      "name": "최승주",
+                      "id": "0506203006",
+                      "phone": "010-9943-3006"
+                },
+                {
+                      "name": "송예지",
+                      "id": "9312044146",
+                      "phone": "010-8601-4146"
+                },
+                {
+                      "name": "서은지",
+                      "id": "9404147353",
+                      "phone": "010-2809-7353"
+                },
+                {
+                      "name": "김동호",
+                      "id": "0708154248",
+                      "phone": "010-3372-4248"
+                },
+                {
+                      "name": "김동석",
+                      "id": "0306207124",
+                      "phone": "010-7237-7124"
+                },
+                {
+                      "name": "고동현",
+                      "id": "9306011351",
+                      "phone": "010-3806-1351"
+                }
+          ]
     };
 
     const DEFAULT_TEAM_REPS = {
-      t1: { name: "강동우", id: "0809196378" },
-      t2: { name: "허다원", id: "0703125272" },
-      t3: { name: "서지혜", id: "0811195397" },
-      t4: { name: "최승주", id: "" }
+          "t1": {
+                "name": "강동우",
+                "id": "0809196378"
+          },
+          "t2": {
+                "name": "허다원",
+                "id": "0703125272"
+          },
+          "t3": {
+                "name": "서지혜",
+                "id": "0811195397"
+          },
+          "t4": {
+                "name": "최승주",
+                "id": "0506203006"
+          }
     };
 
     let state = {
@@ -2625,6 +2729,15 @@
         Object.keys(DEFAULT_TEAM_ROSTER).forEach(tid => {
           if (!Array.isArray(state.teamRoster[tid])) {
             state.teamRoster[tid] = JSON.parse(JSON.stringify(DEFAULT_TEAM_ROSTER[tid]));
+          } else {
+            // 기존 저장된 명단에 아이디/전화번호가 비어 있으면 기본값으로 자동 보완
+            state.teamRoster[tid].forEach(m => {
+              const def = DEFAULT_TEAM_ROSTER[tid].find(d => d.name === m.name);
+              if (def) {
+                if (!m.id && def.id) m.id = def.id;
+                if (!m.phone && def.phone) m.phone = def.phone;
+              }
+            });
           }
         });
       }
